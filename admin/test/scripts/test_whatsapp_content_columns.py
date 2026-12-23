@@ -180,15 +180,15 @@ class WhatsAppTests(unittest.TestCase):
     def test_one_to_one_content_columns(self):
         self._build()
         headers, rows, _ = self._run(module.get_whatsapp_one_to_one_messages)
-        self.assertEqual(len(headers), 22)
+        self.assertEqual(len(headers), 24)
         self.assertEqual(headers[8], 'Message Type')
         self.assertEqual(headers[9:14], module._CONTENT_HEADERS)  # pylint: disable=protected-access
         self.assertEqual(headers[14], 'Local Path To Media')
-        self.assertEqual(headers[-1], 'Other Participant JID')
+        self.assertEqual(headers[-3:], ('Other Participant JID', 'Conversation Key', 'Android User'))
         self.assertTrue(all(len(row) == len(headers) for row in rows))
         by_text = {row[5]: row for row in rows if row[5]}
         self.assertEqual(by_text['hello'][9:14], ('', '', '', '+1 Self', ''))
-        self.assertEqual(by_text['hello'][-1], PEER)
+        self.assertEqual(by_text['hello'][-3], PEER)
         self.assertEqual(by_text['reply'][10:12], (PEER, 'hello'))
         picture = next(row for row in rows if row[8] == 'Picture')
         self.assertEqual((picture[13], picture[6], picture[14]), ('AQID', f'ref:{PICTURE}', PICTURE))
@@ -199,15 +199,15 @@ class WhatsAppTests(unittest.TestCase):
     def test_group_content_column_and_channel_columns_unchanged(self):
         self._build()
         headers, rows, _ = self._run(module.get_whatsapp_group_messages)
-        self.assertEqual((len(headers), headers[9], headers[10], headers[-1]),
-                         (23, 'Message Type', 'Content', 'Group JID'))
+        self.assertEqual((len(headers), headers[9], headers[10], headers[-3]),
+                         (25, 'Message Type', 'Content', 'Group JID'))
         self.assertEqual([(row[9], row[10]) for row in rows], [
             ('System Message', 'System event: contact added to the group or community (action type 12); '
                                f'chat_participant: user_jid {LID}')])
-        self.assertEqual({row[-1] for row in rows}, {GROUP})
+        self.assertEqual({row[-3] for row in rows}, {GROUP})
 
         headers, rows, _ = self._run(module.get_whatsapp_channel_messages)
-        self.assertEqual((len(headers), headers[6], headers[7]), (12, 'Message Type', 'Channel JID'))
+        self.assertEqual((len(headers), headers[6], headers[7]), (14, 'Message Type', 'Channel JID'))
         self.assertEqual([(row[4], row[7]) for row in rows], [('news', CHANNEL)])
 
     def test_lid_map(self):

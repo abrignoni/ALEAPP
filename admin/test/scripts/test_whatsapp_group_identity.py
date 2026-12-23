@@ -40,20 +40,20 @@ class WhatsAppGroupIdentity(unittest.TestCase):
         con.close()
         Context.set_files_found([fixture.msgstore, fixture.wa])
         headers, rows, _ = get_whatsapp_group_messages.__wrapped__(Context)
-        self.assertEqual(len(headers), 23)
-        self.assertEqual(headers[-1], 'Group JID')
+        self.assertEqual(len(headers), 25)
+        self.assertEqual(headers[-3], 'Group JID')
         self.assertEqual(headers[5], 'Conversation Name')
         self.assertEqual(headers[8], 'Sending Party JID')
         self.assertEqual(len(rows), 15)  # Three original group rows plus twelve new ones.
         for index, subject in enumerate(subjects, 10):
-            selected = [row for row in rows if row[-1] == f'1203630000000000{index}@g.us']
+            selected = [row for row in rows if row[-3] == f'1203630000000000{index}@g.us']
             self.assertEqual(len(selected), 2)
             self.assertEqual({row[3] for row in selected}, {'Incoming', 'Outgoing'})
             self.assertEqual([row[5] for row in selected], [subject, subject])
-        identity_counts = collections.Counter(row[-1] for row in rows)
+        identity_counts = collections.Counter(row[-2] for row in rows)
         self.assertEqual(len(identity_counts), 7)
         view = __artifacts_v2__['get_whatsapp_group_messages']['data_views']['conversation']
-        self.assertEqual(view['conversationDiscriminatorColumn'], 'Group JID')
+        self.assertEqual(view['conversationDiscriminatorColumn'], 'Conversation Key')
         self.assertEqual(view['conversationLabelColumn'], 'Conversation Name')
         # Use the actual report writer, including its column-name sanitization.
         lavafuncs.initialize_lava(fixture.tmp.name, fixture.tmp.name, 'fs')
@@ -66,10 +66,10 @@ class WhatsAppGroupIdentity(unittest.TestCase):
                 data_views=copy.deepcopy({'conversation': view}))
             lavafuncs.lava_insert_sqlite_data(table, rows, object_columns, headers, column_map)
             stored_view = lavafuncs.lava_data['artifacts']['WhatsApp'][0]['data_views']['conversation']
-            self.assertEqual(stored_view['conversationDiscriminatorColumn'], 'group_jid')
+            self.assertEqual(stored_view['conversationDiscriminatorColumn'], 'conversation_key')
             self.assertEqual(stored_view['conversationLabelColumn'], 'conversation_name')
             grouped = lavafuncs.lava_db.execute(
-                f'SELECT group_jid, COUNT(*) FROM "{table}" GROUP BY group_jid').fetchall()
+                f'SELECT conversation_key, COUNT(*) FROM "{table}" GROUP BY conversation_key').fetchall()
             self.assertEqual(dict(grouped), dict(identity_counts))
         finally:
             lavafuncs.lava_db.close()

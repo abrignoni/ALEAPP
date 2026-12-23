@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "module_name": "djiFlightRecordTxt",
+    "artifact_name": "DJI Drone - Flight Events",
+    "function_name": "djiFlightEvents",
+    "case_number": "case3",
+    "number_of_columns": 8,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 441,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/djiFlightRecordTxt/testdata.djiFlightRecordTxt.djiFlightEvents.case3.zip",
+    "start_time": "2026-12-22T19:03:47.292704+00:00",
+    "end_time": "2026-12-22T19:03:47.320519+00:00",
+    "run_time_seconds": 0.0016350746154785156,
+    "last_commit": {
+      "hash": "ae994802ea8b09d07de950f63b84662d2b28826b",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-22T13:56:31-05:00",
+      "message": "DJI TXT flight records: track, positions, events and saved videos"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Event",
+    "Detail",
+    "Home Latitude",
+    "Home Longitude",
+    "Log File",
+    "DJI App Folder",
+    "Android User"
+  ],
+  "data": [
+    [
+      1529448518,
+      "Home Point",
+      "Return height 49 m",
+      39.96119911714223,
+      -106.21646208123082,
+      "DJIFlightRecord_2018-06-19_[18-48-38].txt",
+      "dji.go.v4",
+      ""
+    ],
+    [
+      1507651343,
+      "Home Point",
+      "Return height 20 m",
+      39.961247606244875,
+      -106.21630127453149,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
+    ],
+    [
+      1507651345,
+      "App Warning",
+      "Return-to-Home Altitude:65FT",
+      null,
+      null,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
+    ],
+    [
+      1507651345,
+      "App Tip",
+      "Taking off",
+      null,
+      null,
+      "DJIFlightRecord_2017-10-10_[10-02-22].txt",
+      "dji.pilot",
+      ""
+    ]
+  ]
+}

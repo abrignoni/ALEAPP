@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "module_name": "contentQuery",
+    "artifact_name": "SMS (content query)",
+    "function_name": "content_query_sms",
+    "case_number": "casesynthetic_alex_row_edges",
+    "number_of_columns": 13,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 346,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/contentQuery/testdata.contentQuery.content_query_sms.casesynthetic_alex_row_edges.zip",
+    "start_time": "2026-12-22T15:58:31.690357+00:00",
+    "end_time": "2026-12-22T15:58:31.714725+00:00",
+    "run_time_seconds": 0.0005090236663818359,
+    "last_commit": {
+      "hash": "020491d89d66c82a305e13ce973f2b4bf508b82f",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-22T10:50:18-05:00",
+      "message": "DeepSeek, DHL and content query: name the Android user and tie messages to their chat"
+    }
+  },
+  "headers": [
+    "Date (UTC)",
+    "Date Sent (UTC)",
+    "Type",
+    "Address",
+    "Body",
+    "Read",
+    "Seen",
+    "Thread ID",
+    "Subscription ID",
+    "Creator",
+    "Message ID",
+    "Parse Note",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "the column list of this dump names seen more than once, which a value holding \", <name>=\" can also cause; values not split. Row text: _id=40, address=+15550100009, date=1767258000000, type=1, body=the form says, seen=yes, seen=1",
+      1
+    ],
+    [
+      1767261600,
+      "",
+      "1 (INBOX)",
+      "+15550100010",
+      "line one\nError while accessing provider:sms\njava.lang.SecurityException: fake text",
+      "1",
+      "",
+      "",
+      "",
+      "",
+      "41",
+      "",
+      1
+    ]
+  ]
+}

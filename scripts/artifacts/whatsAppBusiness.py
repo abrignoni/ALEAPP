@@ -5,23 +5,31 @@ __artifacts_v2__ = {
                        "status@broadcast jids, read the same way as WhatsApp - Contacts",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Runs the same reader as WhatsApp - Contacts on com.whatsapp.w4b files only, so "
-                 "WhatsApp and WhatsApp Business are never read together. The columns are those of "
-                 "WhatsApp - Contacts. Its notes describe the columns it documents. Those notes were "
-                 "measured on WhatsApp images, not on WhatsApp Business. Tested on the WhatsApp "
-                 "Business 2.26.45.80 known-data keys in sample_data (emu_a16_w4b_kd). No logged "
-                 "action was compared for this table. Each key gave 7 rows: 4 @s.whatsapp.net jids, 1 "
-                 "@g.us, 1 @bot and 1 ending in @broadcast. On each key 15 rows were left out (14 "
-                 "@newsletter, 1 status@broadcast). Status Timestamp was blank on every row. Only the "
-                 "first wa.db matched is read, as in the WhatsApp module. Which copy is first follows "
-                 "the order of the input's file listing. On a constructed tree with Android users 0 "
-                 "and 10, the user 0 databases were read and the user 10 databases gave no rows. "
-                 "Running the WhatsApp readers for WhatsApp Business through a wrapper was proposed in "
-                 "PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. Credit to both. Both "
-                 "PRs were closed without merging.",
+        "notes": "Runs the same reader as WhatsApp - Contacts on com.whatsapp.w4b files only, "
+                 "so WhatsApp and WhatsApp Business are never read together. The columns are "
+                 "those of WhatsApp - Contacts. Its notes describe the columns it documents. "
+                 "Those notes were measured on WhatsApp images, not on WhatsApp Business. "
+                 "Tested on the WhatsApp Business 2.26.45.80 known-data keys in sample_data "
+                 "(emu_a16_w4b_kd). No logged action was compared for this table. Each key "
+                 "gave 7 rows: 4 @s.whatsapp.net jids, 1 @g.us, 1 @bot and 1 ending in "
+                 "@broadcast. On each key 15 rows were left out (14 @newsletter, 1 "
+                 "status@broadcast). Status Timestamp was blank on every row. Running the "
+                 "WhatsApp readers for WhatsApp Business through a wrapper was proposed in PR "
+                 "#1499 by @prcharan592 and again in PR #1785 by @danjethh. Credit to both. "
+                 "Both PRs were closed without merging. Each Android user's wa.db is read. "
+                 "Android User is the user number taken from the database's path (data/data is "
+                 "user 0). It is blank when the path names no user. A copy of the database "
+                 "kept from before an app update is not read when the same user's live "
+                 "database is present. The run log names the copy when it differs from the "
+                 "live database; one that reads the same is left out without a log line. No "
+                 "tested run held one that differs; the unit test has one. A second user can "
+                 "hold a second account: abrignoni/ALEAPP#443 reports one kept by Samsung's "
+                 "Dual Messenger as user 95. Reading a second user's WhatsApp Business was not "
+                 "exercised. Android User held 0 on every row of "
+                 "emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/wa.db*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -38,25 +46,33 @@ __artifacts_v2__ = {
                        "Logs",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Runs the same reader as WhatsApp - Call Logs on com.whatsapp.w4b files only, so "
-                 "WhatsApp and WhatsApp Business are never read together. The columns are those of "
-                 "WhatsApp - Call Logs. Its notes describe the columns it documents. Those notes were "
-                 "measured on WhatsApp images, not on WhatsApp Business. Tested on the WhatsApp "
-                 "Business 2.26.45.80 known-data keys in sample_data (emu_a16_w4b_kd), against actions "
-                 "logged while the data was made. The action log records a voice call to a test phone "
-                 "placed as a retry and answered. Each key gave 2 rows, both Outgoing and Audio. The "
-                 "earlier has a Call Duration of zero and the later a nonzero one. Incoming and video "
-                 "calls were not exercised. Group Name and Caller JID were blank on every tested row: "
-                 "no call was a group call, and Caller JID is blank on an outgoing call. Only the "
-                 "first msgstore.db and wa.db matched is read, as in the WhatsApp module. Which copy "
-                 "is first follows the order of the input's file listing. On a constructed tree with "
-                 "Android users 0 and 10, the user 0 databases were read and the user 10 databases "
-                 "gave no rows. Running the WhatsApp readers for WhatsApp Business through a wrapper "
-                 "was proposed in PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. Credit "
-                 "to both. Both PRs were closed without merging.",
+        "notes": "Runs the same reader as WhatsApp - Call Logs on com.whatsapp.w4b files only, "
+                 "so WhatsApp and WhatsApp Business are never read together. The columns are "
+                 "those of WhatsApp - Call Logs. Its notes describe the columns it documents. "
+                 "Those notes were measured on WhatsApp images, not on WhatsApp Business. "
+                 "Tested on the WhatsApp Business 2.26.45.80 known-data keys in sample_data "
+                 "(emu_a16_w4b_kd), against actions logged while the data was made. The action "
+                 "log records a voice call to a test phone placed as a retry and answered. "
+                 "Each key gave 2 rows, both Outgoing and Audio. The earlier has a Call "
+                 "Duration of zero and the later a nonzero one. Incoming and video calls were "
+                 "not exercised. Group Name and Caller JID were blank on every tested row: no "
+                 "call was a group call, and Caller JID is blank on an outgoing call. Running "
+                 "the WhatsApp readers for WhatsApp Business through a wrapper was proposed in "
+                 "PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. Credit to both. "
+                 "Both PRs were closed without merging. Each Android user's msgstore.db is "
+                 "read, with the wa.db of its own folder. Android User is the user number "
+                 "taken from the database's path (data/data is user 0). It is blank when the "
+                 "path names no user. A copy of the database kept from before an app update is "
+                 "not read when the same user's live database is present. The run log names "
+                 "the copy when it differs from the live database; one that reads the same is "
+                 "left out without a log line. No tested run held one that differs; the unit "
+                 "test has one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. Reading a second "
+                 "user's WhatsApp Business was not exercised. Android User held 0 on every row "
+                 "of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*'),
         "output_types": "standard",
         "artifact_icon": "phone",
@@ -73,33 +89,47 @@ __artifacts_v2__ = {
                        "way as WhatsApp - One To One Messages",
         "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Runs the same reader as WhatsApp - One To One Messages on com.whatsapp.w4b files "
-                 "only, so WhatsApp and WhatsApp Business are never read together. The columns are "
-                 "those of WhatsApp - One To One Messages. Its notes describe the columns it "
-                 "documents. Those notes were measured on WhatsApp images, not on WhatsApp Business. "
-                 "Tested on the WhatsApp Business 2.26.45.80 known-data keys in sample_data "
-                 "(emu_a16_w4b_kd), against actions logged while the data was made. The keys gave 12, "
-                 "12, 12 and 13 rows. All but one are in the test chat. The other is one Outgoing "
-                 "system message in a chat keyed by an @lid jid that matched no contact. The logged "
-                 "messages of the test chat came through: 3 incoming texts, one incoming photo whose "
-                 "file shows in Media, 2 outgoing replies, and on the last key one more outgoing text "
-                 "sent as a quick reply. Each key also gave 1 Incoming text that is not in the action "
-                 "log and 2 Outgoing system messages. 3 Outgoing rows stored message_type 90 (2) or "
-                 "124 (1): 90 is shown as Call, the third-party label WhatsApp - One To One Messages "
-                 "describes, and 124 as stored, its meaning not established. "
-                 "Location messages, static or live, were not exercised. Final Location Timestamp, "
+        "notes": "Runs the same reader as WhatsApp - One To One Messages on com.whatsapp.w4b "
+                 "files only, so WhatsApp and WhatsApp Business are never read together. The "
+                 "columns are those of WhatsApp - One To One Messages. Its notes describe the "
+                 "columns it documents. Those notes were measured on WhatsApp images, not on "
+                 "WhatsApp Business. Tested on the WhatsApp Business 2.26.45.80 known-data "
+                 "keys in sample_data (emu_a16_w4b_kd), against actions logged while the data "
+                 "was made. The keys gave 12, 12, 12 and 13 rows. All but one are in the test "
+                 "chat. The other is one Outgoing system message in a chat keyed by an @lid "
+                 "jid that matched no contact. The logged messages of the test chat came "
+                 "through: 3 incoming texts, one incoming photo whose file shows in Media, 2 "
+                 "outgoing replies, and on the last key one more outgoing text sent as a quick "
+                 "reply. Each key also gave 1 Incoming text that is not in the action log and "
+                 "2 Outgoing system messages. 3 Outgoing rows stored message_type 90 (2) or "
+                 "124 (1): 90 is shown as Call, the third-party label WhatsApp - One To One "
+                 "Messages describes, and 124 as stored, its meaning not established. Location "
+                 "messages, static or live, were not exercised. Final Location Timestamp, "
                  "Shared Latitude/Starting Latitude (Live Location), Shared Longitude/Starting "
-                 "Longitude (Live Location), Duration Live Location Shared (Seconds), Final Live "
-                 "Latitude and Final Live Longitude were blank on every tested row. Only the first "
-                 "msgstore.db and wa.db matched is read, as in the WhatsApp module. Which copy is "
-                 "first follows the order of the input's file listing. On a constructed tree with "
-                 "Android users 0 and 10, the user 0 databases were read and the user 10 databases "
-                 "gave no rows. Running the WhatsApp readers for WhatsApp Business through a wrapper "
-                 "was proposed in PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. Credit "
-                 "to both. Both PRs were closed without merging.",
+                 "Longitude (Live Location), Duration Live Location Shared (Seconds), Final "
+                 "Live Latitude and Final Live Longitude were blank on every tested row. "
+                 "Running the WhatsApp readers for WhatsApp Business through a wrapper was "
+                 "proposed in PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. "
+                 "Credit to both. Both PRs were closed without merging. Each Android user's "
+                 "msgstore.db is read, with the wa.db of its own folder. Android User is the "
+                 "user number taken from the database's path (data/data is user 0). It is "
+                 "blank when the path names no user. Conversation Key is the Android User, a "
+                 "colon and the Other Participant JID, so the same chat of two users stays "
+                 "apart in the conversation view. It is the JID alone when Android User is "
+                 "blank, and blank when the JID is blank. A copy of the database kept from "
+                 "before an app update is not read when the same user's live database is "
+                 "present. The run log names the copy when it differs from the live database; "
+                 "one that reads the same is left out without a log line. No tested run held "
+                 "one that differs; the unit test has one. A second user can hold a second "
+                 "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
+                 "as user 95. When more than one user has a database, Media links a file only "
+                 "from the row's own user's storage. A file whose path names no user is "
+                 "treated as user 0's. That was not exercised on any image. Reading a second "
+                 "user's WhatsApp Business was not exercised. Android User held 0 on every row "
+                 "of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/WhatsApp Business/Media/*', '*/com.whatsapp.w4b/files/Media/*'),
         "output_types": "standard",
@@ -112,7 +142,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Other Participant JID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Other Participant WA User Name",
                 "textColumn": "Message",
                 "directionColumn": "Message Direction",
@@ -130,28 +160,42 @@ __artifacts_v2__ = {
                        "Messages",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Runs the same reader as WhatsApp - Group Messages on com.whatsapp.w4b files only, so "
-                 "WhatsApp and WhatsApp Business are never read together. The columns are those of "
-                 "WhatsApp - Group Messages. Its notes describe the columns it documents. Those notes "
-                 "were measured on WhatsApp images, not on WhatsApp Business. Tested on the WhatsApp "
-                 "Business 2.26.45.80 known-data keys in sample_data (emu_a16_w4b_kd), against actions "
-                 "logged while the data was made. The test account made one group and each side sent "
-                 "one text in it. Each key gave 5 rows: 1 Incoming text, 1 Outgoing text and 3 "
-                 "Outgoing system messages. Group media was not exercised. Conversation Name and Group "
-                 "JID held one value on every tested row, because each key holds one group. Media, "
+        "notes": "Runs the same reader as WhatsApp - Group Messages on com.whatsapp.w4b files "
+                 "only, so WhatsApp and WhatsApp Business are never read together. The columns "
+                 "are those of WhatsApp - Group Messages. Its notes describe the columns it "
+                 "documents. Those notes were measured on WhatsApp images, not on WhatsApp "
+                 "Business. Tested on the WhatsApp Business 2.26.45.80 known-data keys in "
+                 "sample_data (emu_a16_w4b_kd), against actions logged while the data was "
+                 "made. The test account made one group and each side sent one text in it. "
+                 "Each key gave 5 rows: 1 Incoming text, 1 Outgoing text and 3 Outgoing system "
+                 "messages. Group media was not exercised. Conversation Name and Group JID "
+                 "held one value on every tested row, because each key holds one group. Media, "
                  "Local Path To Media, Media File Size, Final Location Timestamp, Shared "
-                 "Latitude/Starting Latitude (Live Location), Shared Longitude/Starting Longitude "
-                 "(Live Location), Duration Live Location Shared (Seconds), Final Live Latitude and "
-                 "Final Live Longitude were blank on every tested row. Only the first msgstore.db and "
-                 "wa.db matched is read, as in the WhatsApp module. Which copy is first follows the "
-                 "order of the input's file listing. On a constructed tree with Android users 0 and "
-                 "10, the user 0 databases were read and the user 10 databases gave no rows. Running "
-                 "the WhatsApp readers for WhatsApp Business through a wrapper was proposed in PR "
-                 "#1499 by @prcharan592 and again in PR #1785 by @danjethh. Credit to both. Both PRs "
-                 "were closed without merging.",
+                 "Latitude/Starting Latitude (Live Location), Shared Longitude/Starting "
+                 "Longitude (Live Location), Duration Live Location Shared (Seconds), Final "
+                 "Live Latitude and Final Live Longitude were blank on every tested row. "
+                 "Running the WhatsApp readers for WhatsApp Business through a wrapper was "
+                 "proposed in PR #1499 by @prcharan592 and again in PR #1785 by @danjethh. "
+                 "Credit to both. Both PRs were closed without merging. Each Android user's "
+                 "msgstore.db is read, with the wa.db of its own folder. Android User is the "
+                 "user number taken from the database's path (data/data is user 0). It is "
+                 "blank when the path names no user. Conversation Key is the Android User, a "
+                 "colon and the Group JID, so the same chat of two users stays apart in the "
+                 "conversation view. It is the JID alone when Android User is blank, and blank "
+                 "when the JID is blank. A copy of the database kept from before an app update "
+                 "is not read when the same user's live database is present. The run log names "
+                 "the copy when it differs from the live database; one that reads the same is "
+                 "left out without a log line. No tested run held one that differs; the unit "
+                 "test has one. A second user can hold a second account: abrignoni/ALEAPP#443 "
+                 "reports one kept by Samsung's Dual Messenger as user 95. When more than one "
+                 "user has a database, Media links a file only from the row's own user's "
+                 "storage. A file whose path names no user is treated as user 0's. That was "
+                 "not exercised on any image. Reading a second user's WhatsApp Business was "
+                 "not exercised. Android User held 0 on every row of "
+                 "emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/WhatsApp Business/Media/*', '*/com.whatsapp.w4b/files/Media/*'),
         "output_types": "standard",
@@ -164,7 +208,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Group JID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Conversation Name",
                 "textColumn": "Message",
                 "directionColumn": "Message Direction",
@@ -181,24 +225,33 @@ __artifacts_v2__ = {
                        "same way as WhatsApp - Group Details",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Runs the same reader as WhatsApp - Group Details on com.whatsapp.w4b files only, so "
-                 "WhatsApp and WhatsApp Business are never read together. The columns are those of "
-                 "WhatsApp - Group Details. Its notes describe the columns it documents. Those notes "
-                 "were measured on WhatsApp images, not on WhatsApp Business. Tested on the WhatsApp "
-                 "Business 2.26.45.80 known-data keys in sample_data (emu_a16_w4b_kd), against actions "
-                 "logged while the data was made. Each key gave 1 row, the known group, with a Creator "
-                 "JID. Group Picture was blank. files/Avatars held no file named for the group's jid, "
-                 "and no group picture was set in the logged actions. Creator JID (via jid_map), "
-                 "Creator WA User Name, Creator WA Number and Creator WA Profile Picture were blank on "
-                 "every tested row. Only the first msgstore.db and wa.db matched is read, as in the "
-                 "WhatsApp module. Which copy is first follows the order of the input's file listing. "
-                 "On a constructed tree with Android users 0 and 10, the user 0 databases were read "
-                 "and the user 10 databases gave no rows. Running the WhatsApp readers for WhatsApp "
-                 "Business through a wrapper was proposed in PR #1499 by @prcharan592 and again in PR "
-                 "#1785 by @danjethh. Credit to both. Both PRs were closed without merging.",
+        "notes": "Runs the same reader as WhatsApp - Group Details on com.whatsapp.w4b files "
+                 "only, so WhatsApp and WhatsApp Business are never read together. The columns "
+                 "are those of WhatsApp - Group Details. Its notes describe the columns it "
+                 "documents. Those notes were measured on WhatsApp images, not on WhatsApp "
+                 "Business. Tested on the WhatsApp Business 2.26.45.80 known-data keys in "
+                 "sample_data (emu_a16_w4b_kd), against actions logged while the data was "
+                 "made. Each key gave 1 row, the known group, with a Creator JID. Group "
+                 "Picture was blank. files/Avatars held no file named for the group's jid, and "
+                 "no group picture was set in the logged actions. Creator JID (via jid_map), "
+                 "Creator WA User Name, Creator WA Number and Creator WA Profile Picture were "
+                 "blank on every tested row. Running the WhatsApp readers for WhatsApp "
+                 "Business through a wrapper was proposed in PR #1499 by @prcharan592 and "
+                 "again in PR #1785 by @danjethh. Credit to both. Both PRs were closed without "
+                 "merging. Each Android user's msgstore.db is read, with the wa.db of its own "
+                 "folder. Android User is the user number taken from the database's path "
+                 "(data/data is user 0). It is blank when the path names no user. A copy of "
+                 "the database kept from before an app update is not read when the same user's "
+                 "live database is present. The run log names the copy when it differs from "
+                 "the live database; one that reads the same is left out without a log line. "
+                 "No tested run held one that differs; the unit test has one. A second user "
+                 "can hold a second account: abrignoni/ALEAPP#443 reports one kept by "
+                 "Samsung's Dual Messenger as user 95. Reading a second user's WhatsApp "
+                 "Business was not exercised. Android User held 0 on every row of "
+                 "emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/databases/wa.db*',
                   '*/com.whatsapp.w4b/files/Avatars/*'),
         "output_types": "standard",
@@ -216,31 +269,40 @@ __artifacts_v2__ = {
                        "same way as WhatsApp - Channels",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Runs the same reader as WhatsApp - Channels on com.whatsapp.w4b files only, so "
-                 "WhatsApp and WhatsApp Business are never read together. The columns are those of "
-                 "WhatsApp - Channels. Its notes describe the columns it documents. Those notes were "
-                 "measured on WhatsApp images, not on WhatsApp Business. Tested on the WhatsApp "
-                 "Business 2.26.45.80 known-data keys in sample_data (emu_a16_w4b_kd), against actions "
-                 "logged while the data was made. The test account created one channel and followed "
-                 "one verified channel. emu_a16_w4b_kd_w1_channel_followed gave 2 rows: the created "
-                 "channel with Verified (as stored) 0 and 5 Messages Stored, and the followed one with "
-                 "1 and 14. On the followed channel, Chat Created Timestamp was years earlier than the "
-                 "logged follow, so it does not mark when the channel was followed. The created "
-                 "channel was then deleted in the app. emu_a16_w4b_kd_w2_channel_deleted and the later "
-                 "keys still gave 2 rows: the deleted channel's newsletter row remained, with Messages "
-                 "Stored 1. A row here does not establish that the channel still exists in the "
-                 "account. Verified (as stored), Membership (as stored) and Muted (as stored) were 1, "
-                 "1 and 1 on the followed channel. On the created channel they were 0, 3 and 0 before "
-                 "it was deleted and 0, 0 and 0 after. What a Membership (as stored) of 3 records was "
-                 "not established. Only the first msgstore.db matched is read, as in the WhatsApp "
-                 "module. Which copy is first follows the order of the input's file listing. On a "
-                 "constructed tree with Android users 0 and 10, the user 0 databases were read and the "
-                 "user 10 databases gave no rows. Running the WhatsApp readers for WhatsApp Business "
-                 "through a wrapper was proposed in PR #1499 by @prcharan592 and again in PR #1785 by "
-                 "@danjethh. Credit to both. Both PRs were closed without merging.",
+        "notes": "Runs the same reader as WhatsApp - Channels on com.whatsapp.w4b files only, "
+                 "so WhatsApp and WhatsApp Business are never read together. The columns are "
+                 "those of WhatsApp - Channels. Its notes describe the columns it documents. "
+                 "Those notes were measured on WhatsApp images, not on WhatsApp Business. "
+                 "Tested on the WhatsApp Business 2.26.45.80 known-data keys in sample_data "
+                 "(emu_a16_w4b_kd), against actions logged while the data was made. The test "
+                 "account created one channel and followed one verified channel. "
+                 "emu_a16_w4b_kd_w1_channel_followed gave 2 rows: the created channel with "
+                 "Verified (as stored) 0 and 5 Messages Stored, and the followed one with 1 "
+                 "and 14. On the followed channel, Chat Created Timestamp was years earlier "
+                 "than the logged follow, so it does not mark when the channel was followed. "
+                 "The created channel was then deleted in the app. "
+                 "emu_a16_w4b_kd_w2_channel_deleted and the later keys still gave 2 rows: the "
+                 "deleted channel's newsletter row remained, with Messages Stored 1. A row "
+                 "here does not establish that the channel still exists in the account. "
+                 "Verified (as stored), Membership (as stored) and Muted (as stored) were 1, 1 "
+                 "and 1 on the followed channel. On the created channel they were 0, 3 and 0 "
+                 "before it was deleted and 0, 0 and 0 after. What a Membership (as stored) of "
+                 "3 records was not established. Running the WhatsApp readers for WhatsApp "
+                 "Business through a wrapper was proposed in PR #1499 by @prcharan592 and "
+                 "again in PR #1785 by @danjethh. Credit to both. Both PRs were closed without "
+                 "merging. Each Android user's msgstore.db is read. Android User is the user "
+                 "number taken from the database's path (data/data is user 0). It is blank "
+                 "when the path names no user. A copy of the database kept from before an app "
+                 "update is not read when the same user's live database is present. The run "
+                 "log names the copy when it differs from the live database; one that reads "
+                 "the same is left out without a log line. No tested run held one that "
+                 "differs; the unit test has one. A second user can hold a second account: "
+                 "abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger as user "
+                 "95. Reading a second user's WhatsApp Business was not exercised. Android "
+                 "User held 0 on every row of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*',),
         "output_types": "standard",
         "artifact_icon": "broadcast",
@@ -257,28 +319,42 @@ __artifacts_v2__ = {
                        "Channel Messages",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-25",
-        "last_update_date": "2026-11-25",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Runs the same reader as WhatsApp - Channel Messages on com.whatsapp.w4b files only, "
-                 "so WhatsApp and WhatsApp Business are never read together. The columns are those of "
-                 "WhatsApp - Channel Messages. Its notes describe the columns it documents. Those "
-                 "notes were measured on WhatsApp images, not on WhatsApp Business. Tested on the "
-                 "WhatsApp Business 2.26.45.80 known-data keys in sample_data (emu_a16_w4b_kd), "
-                 "against actions logged while the data was made. emu_a16_w4b_kd_w1_channel_followed "
-                 "gave 19 rows, among them 2 Outgoing texts that match the two known posts to the "
-                 "created channel and 5 Outgoing system messages. After that channel was deleted, "
-                 "emu_a16_w4b_kd_w2_channel_deleted and the later keys gave 15 rows: the two posts "
-                 "were gone and 3 Outgoing system messages remained. Incoming rows on the followed "
-                 "channel include message_type 13, 15, 20 and 81, shown as stored because their "
-                 "meaning was not established. Media and Local Path To Media were blank on every row, "
-                 "including 2 Picture rows. Received Timestamp and Reaction From Me were blank on "
-                 "every tested row. Only the first msgstore.db matched is read, as in the WhatsApp "
-                 "module. Which copy is first follows the order of the input's file listing. On a "
-                 "constructed tree with Android users 0 and 10, the user 0 databases were read and the "
-                 "user 10 databases gave no rows. Running the WhatsApp readers for WhatsApp Business "
-                 "through a wrapper was proposed in PR #1499 by @prcharan592 and again in PR #1785 by "
-                 "@danjethh. Credit to both. Both PRs were closed without merging.",
+        "notes": "Runs the same reader as WhatsApp - Channel Messages on com.whatsapp.w4b "
+                 "files only, so WhatsApp and WhatsApp Business are never read together. The "
+                 "columns are those of WhatsApp - Channel Messages. Its notes describe the "
+                 "columns it documents. Those notes were measured on WhatsApp images, not on "
+                 "WhatsApp Business. Tested on the WhatsApp Business 2.26.45.80 known-data "
+                 "keys in sample_data (emu_a16_w4b_kd), against actions logged while the data "
+                 "was made. emu_a16_w4b_kd_w1_channel_followed gave 19 rows, among them 2 "
+                 "Outgoing texts that match the two known posts to the created channel and 5 "
+                 "Outgoing system messages. After that channel was deleted, "
+                 "emu_a16_w4b_kd_w2_channel_deleted and the later keys gave 15 rows: the two "
+                 "posts were gone and 3 Outgoing system messages remained. Incoming rows on "
+                 "the followed channel include message_type 13, 15, 20 and 81, shown as stored "
+                 "because their meaning was not established. Media and Local Path To Media "
+                 "were blank on every row, including 2 Picture rows. Received Timestamp and "
+                 "Reaction From Me were blank on every tested row. Running the WhatsApp "
+                 "readers for WhatsApp Business through a wrapper was proposed in PR #1499 by "
+                 "@prcharan592 and again in PR #1785 by @danjethh. Credit to both. Both PRs "
+                 "were closed without merging. Each Android user's msgstore.db is read. "
+                 "Android User is the user number taken from the database's path (data/data is "
+                 "user 0). It is blank when the path names no user. Conversation Key is the "
+                 "Android User, a colon and the Channel JID, so the same chat of two users "
+                 "stays apart in the conversation view. It is the JID alone when Android User "
+                 "is blank, and blank when the JID is blank. A copy of the database kept from "
+                 "before an app update is not read when the same user's live database is "
+                 "present. The run log names the copy when it differs from the live database; "
+                 "one that reads the same is left out without a log line. No tested run held "
+                 "one that differs; the unit test has one. A second user can hold a second "
+                 "account: abrignoni/ALEAPP#443 reports one kept by Samsung's Dual Messenger "
+                 "as user 95. When more than one user has a database, Media links a file only "
+                 "from the row's own user's storage. A file whose path names no user is "
+                 "treated as user 0's. That was not exercised on any image. Reading a second "
+                 "user's WhatsApp Business was not exercised. Android User held 0 on every row "
+                 "of emu_a16_w4b_kd_w4_custom_away.",
         "paths": ('*/com.whatsapp.w4b/databases/msgstore.db*', '*/com.whatsapp.w4b/WhatsApp Business/Media/*',
                   '*/com.whatsapp.w4b/files/Media/*'),
         "output_types": "standard",
@@ -291,7 +367,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Channel JID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Channel Name",
                 "textColumn": "Message",
                 "directionColumn": "Message Direction",

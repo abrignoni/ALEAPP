@@ -82,8 +82,8 @@ class WhatsAppContactsExcludedJidsTest(unittest.TestCase):
         Context.set_files_found([self.wa])
         headers, rows, _source = _CONTACTS(Context)
         self.assertEqual(headers, (('Status Timestamp', 'datetime'), 'Name', 'WhatsApp Name', 'JID',
-                                   'Number', 'Status Text'))
-        self.assertEqual(rows, EXPECTED)
+                                   'Number', 'Status Text', 'Android User'))
+        self.assertEqual([r[:-1] for r in rows], EXPECTED)
 
     def test_wa_name_is_its_own_column_and_number_is_as_stored(self):
         self._build()
@@ -105,7 +105,7 @@ class WhatsAppContactsExcludedJidsTest(unittest.TestCase):
         self._build(with_wa_name=False)
         Context.set_files_found([self.wa])
         _headers, rows, _source = _CONTACTS(Context)
-        self.assertEqual(rows, [(None, r[1], None, r[3], r[4], None) for r in EXPECTED])
+        self.assertEqual([r[:-1] for r in rows], [(None, r[1], None, r[3], r[4], None) for r in EXPECTED])
 
 
 if __name__ == '__main__':

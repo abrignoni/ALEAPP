@@ -111,11 +111,11 @@ class TextNow(unittest.TestCase):
                                   datetime.datetime.fromtimestamp(1700000260, UTC),
                                   None, '+15550101', 'Outgoing', 'Contact B')])
         headers, messages, _ = self.run_artifact(module.get_textnow_messages, [self.db])
-        self.assertEqual(headers[-1], 'Contact Name')
-        self.assertEqual([(row[4], row[5], row[-1]) for row in messages],
+        self.assertEqual(headers[1:4], ('Direction', 'Contact Name', 'Message'))
+        self.assertEqual([(row[1], row[3], row[2]) for row in messages],
                          [('Incoming', 'hello', 'Contact A'), ('Outgoing', 'reply', '')])
-        self.assertEqual(headers[-3:-1], ('Message Type (as stored)', 'Message ID'))
-        self.assertEqual([row[-3:-1] for row in messages], [(1, 1001), (1, 1002)])
+        self.assertEqual(headers[-2:], ('Message Type (as stored)', 'Message ID'))
+        self.assertEqual([row[-2:] for row in messages], [(1, 1001), (1, 1002)])
 
     def test_a_messages_table_without_contact_name_keeps_its_rows(self):
         con = sqlite3.connect(self.db)
@@ -125,7 +125,7 @@ class TextNow(unittest.TestCase):
         _, calls, _ = self.run_artifact(module.get_textnow_call_logs, [self.db])
         self.assertEqual([(row[4], row[5]) for row in calls], [('Outgoing', None)])
         _, messages, _ = self.run_artifact(module.get_textnow_messages, [self.db])
-        self.assertEqual([(row[5], row[-1]) for row in messages], [('hello', None), ('reply', None)])
+        self.assertEqual([(row[3], row[2]) for row in messages], [('hello', None), ('reply', None)])
 
     def test_conversation_files(self):
         headers, rows, source = self.run_artifact(module.textnow_conversation_files, [self.prefs, self.broken])

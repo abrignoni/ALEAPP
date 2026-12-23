@@ -21,7 +21,7 @@ def user_tag_rows(file_id, sec_media_id, linked_id):
         db.execute('INSERT INTO usertag VALUES (1, ?, ?, 1700000000000)', (linked_id, 'tag'))
         db.commit()
         db.close()
-        context = SimpleNamespace(get_files_found=lambda: [str(path)])
+        context = SimpleNamespace(get_files_found=lambda: [str(path)], get_relative_path=str)
         headers, rows, _source = cmhTags.cmh_user_tags.__wrapped__(context)
     names = [h[0] if isinstance(h, tuple) else h for h in headers]
     return [dict(zip(names, row)) for row in rows]

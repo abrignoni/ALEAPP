@@ -19,31 +19,31 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 697 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 489 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 270 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
-| 188 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
-| 151 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
-| 111 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
-| 81 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
-| 60 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
+| 704 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 509 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 264 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 194 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
+| 157 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
+| 121 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
+| 78 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
+| 66 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
+| 45 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
 | 44 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
-| 42 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
-| 38 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
-| 37 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
-| 35 | `checkabx` | `checkabx(in_path)` | (no docstring) |
+| 39 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
+| 38 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
+| 36 | `checkabx` | `checkabx(in_path)` | (no docstring) |
 | 25 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
-| 23 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
-| 19 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
+| 22 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
+| 18 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
 | 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
 | 8 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
-| 8 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
+| 7 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
 | 6 | `logdevinfo` | `logdevinfo(message='')` | (no docstring) |
-| 5 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
-| 5 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
 | 4 | `device_info` | `device_info(category, label, value, source_file='')` | Stores device information in the identifiers dictionary |
 | 3 | `alex_default_row_filter` | `alex_default_row_filter(path, table, alias=None)` | A SQL condition that leaves out the rows of an ALEX rebuild that are not records. |
 | 3 | `attach_sqlite_db_readonly` | `attach_sqlite_db_readonly(path, db_name)` | Return the query to attach a sqlite db in read-only mode. |
+| 3 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
+| 3 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
 | 3 | `get_txt_file_content` | `get_txt_file_content(file_path)` | (no docstring) |
 | 2 | `get_file_path_list_checking_uid` | `get_file_path_list_checking_uid(files_found, filename, position, skip=False)` | Returns a list containing the paths of the searched filename after checking |
 | 1 | `convert_local_to_utc` | `convert_local_to_utc(local_timestamp_str)` | (no docstring) |
@@ -93,13 +93,15 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 366 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 87 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 84 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 61 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
-| 40 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
-| 5 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
-| 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
+| 376 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 152 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 99 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 90 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 56 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
+| 12 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
+| 8 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
+| 4 | `shared_storage_files` | `shared_storage_files(context, recorded)` | The staged copies of a shared-storage file an app recorded by its on-device path. |
+| 3 | `app_folders` | `app_folders(relative_path, package)` | Where to look for an app's other files, given one of them: its own data folder, the same for |
 
 ## `scripts.dumpstate_reader`
 
@@ -217,6 +219,14 @@ Imported as a module by 14 artifact module(s), whose uses of its names are not c
 | | `Context.get_relative_path` | `get_relative_path(full_path)` | Converts a full on-disk path into one that carries none of the |
 | | `Context.clear` | `clear()` | Resets all context-related class variables to None, effectively |
 
+## `scripts.artifacts.fcmQueuedRecords`
+
+`scripts/artifacts/fcmQueuedRecords.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 9 | `fcm_records` | `fcm_records(context, packages=None)` | ([FcmPush], store folders read as newline joined text). |
+
 ## `scripts.filetype`
 
 `scripts/filetype.py`
@@ -285,7 +295,19 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 5 | `decrypt_sqlcipher_db` | `decrypt_sqlcipher_db(encrypted_path, passphrase, output_path, page_size=DEFAULT_PAGE_SIZE, kdf_iterations=1, hmac_algorithm='sha1', kdf_algorithm='sha1', raw_key=False, apply_wal=True, plaintext_header_size=0, external_salt=None)` | Decrypt a SQLCipher database to a plaintext SQLite file. |
+| 6 | `decrypt_sqlcipher_db` | `decrypt_sqlcipher_db(encrypted_path, passphrase, output_path, page_size=DEFAULT_PAGE_SIZE, kdf_iterations=1, hmac_algorithm='sha1', kdf_algorithm='sha1', raw_key=False, apply_wal=True, plaintext_header_size=0, external_salt=None)` | Decrypt a SQLCipher database to a plaintext SQLite file. |
+
+## `scripts.mmkv_parser`
+
+`scripts/mmkv_parser.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 4 | class `MMKVError` | | Raised when a file cannot be read as an MMKV store. |
+| 3 | `decode_value` | `decode_value(container)` | Decode a value container to a str or an int. |
+| 3 | `read_dict` | `read_dict(path, key=None, aes256=False, recover=False)` | Return {key: decoded value} using the last occurrence of each key. |
+| 3 | `read_entries` | `read_entries(path, key=None, aes256=False, recover=False)` | Return every (key, raw_value_container) entry in file order. |
+| 1 | `carve_slack` | `carve_slack(path)` | Return records carved from the space past the recorded data region. |
 
 ## `scripts.realm_parser`
 
@@ -367,18 +389,6 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | | `TraceReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `VmTracesAtLastAnrReader` | | (no docstring) |
 | 0 | `warn_full` | `warn_full(report, name, limit)` | Say once on the report that table ``name`` stopped at ``limit`` rows. |
-
-## `scripts.mmkv_parser`
-
-`scripts/mmkv_parser.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 3 | `decode_value` | `decode_value(container)` | Decode a value container to a str or an int. |
-| 3 | class `MMKVError` | | Raised when a file cannot be read as an MMKV store. |
-| 3 | `read_entries` | `read_entries(path, key=None, aes256=False, recover=False)` | Return every (key, raw_value_container) entry in file order. |
-| 2 | `read_dict` | `read_dict(path, key=None, aes256=False, recover=False)` | Return {key: decoded value} using the last occurrence of each key. |
-| 1 | `carve_slack` | `carve_slack(path)` | Return records carved from the space past the recorded data region. |
 
 ## `scripts.android_boot_reason`
 
@@ -495,12 +505,12 @@ Imported as a module by 2 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 2 | `read_navigation_entries` | `read_navigation_entries(path)` | Every decodable command 1 entry in the file. |
 | 2 | class `SNSSError` | | Raised for a file that is not a readable SNSS session file. |
-| 1 | `read_selected_navigations` | `read_selected_navigations(path)` | Every decodable command 4 record in the file. |
-| 0 | `decode_navigation_entry` | `decode_navigation_entry(payload)` | One command 1 payload as a dict. `unread` is 0 when the pickle was consumed exactly. |
-| 0 | `decode_selected_navigation` | `decode_selected_navigation(payload)` | One command 4 payload: the tab, its selected navigation index, and the stored timestamp. |
-| 0 | `read_commands` | `read_commands(path)` | Yield (command id, payload) for every command in the file, in file order. |
+| 1 | `decode_navigation_entry` | `decode_navigation_entry(payload)` | One command 1 payload as a dict. `unread` is 0 when the pickle was consumed exactly. |
+| 1 | `decode_selected_navigation` | `decode_selected_navigation(payload)` | One command 4 payload: the tab, its selected navigation index, and the stored timestamp. |
+| 1 | `read_commands` | `read_commands(path)` | Yield (command id, payload) for every command in the file, in file order. |
+| 1 | `read_navigation_entries` | `read_navigation_entries(path)` | Every decodable command 1 entry in the file. |
+| 0 | `read_selected_navigations` | `read_selected_navigations(path)` | Every decodable command 4 record in the file. |
 
 ## `scripts.android_memory`
 
@@ -581,6 +591,18 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `mark_history` | `mark_history(rows, history)` | Set in_history ('yes' / 'not in the rows read' / '' when no history of that browser and user was read) on each |
 | 0 | `parse_search` | `parse_search(url)` | (engine host, kind, search terms) of a search URL, or None. |
 | 0 | `scan` | `scan(k, mm, log=print)` | Rows (COLUMNS + offset) of searches found in the memory of browser processes. |
+
+## `scripts.android_memory.java_serial`
+
+`scripts/android_memory/java_serial.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | class `Error` | | (no docstring) |
+| 0 | `loads` | `loads(b)` | All top-level values of a serialization stream. Raises Error if b is not one. |
+| 0 | `mutf8` | `mutf8(b)` | Java's modified UTF-8 (java.io.DataInput, "Modified UTF-8"): NUL is the two bytes C0 80, and a character |
 
 ## `scripts.android_memory.media_carve`
 
@@ -947,24 +969,31 @@ artifact modules importing any one name from it, or the module itself.
 
 | Used by | Module | Kind |
 | ---: | --- | --- |
-| 17 | `scripts.artifacts.chrome` | artifact module |
+| 14 | `scripts.artifacts.chrome` | artifact module |
 | 11 | `scripts.blackboxprotobuf` | vendored or generated |
 | 10 | `scripts.vendor.ccl.ccl_leveldb` | vendored or generated |
-| 9 | `scripts.ccl.ccl_android_fcm_queued_messages` | vendored or generated |
 | 7 | `scripts.artifacts.settingsSecure` | artifact module |
 | 4 | `scripts.artifacts.burner` | artifact module |
 | 4 | `scripts.artifacts.gmailEmails` | artifact module |
+| 3 | `scripts.artifacts.ChessComGames` | artifact module |
 | 3 | `scripts.artifacts.appOpsAccesses` | artifact module |
+| 3 | `scripts.artifacts.discordAccounts` | artifact module |
+| 3 | `scripts.artifacts.discordServers` | artifact module |
+| 2 | `scripts.artifacts.Deepseek_ChatInfo` | artifact module |
 | 2 | `scripts.artifacts.burnerMessages` | artifact module |
-| 2 | `scripts.artifacts.discordServers` | artifact module |
 | 2 | `scripts.vendor.chromiumcacheprobe` | vendored or generated |
+| 1 | `scripts.artifacts.FCMQueuedMessagesGroupMe` | artifact module |
+| 1 | `scripts.artifacts.TorBrowser` | artifact module |
 | 1 | `scripts.artifacts.WhatsApp` | artifact module |
 | 1 | `scripts.artifacts.accounts_ce` | artifact module |
 | 1 | `scripts.artifacts.androidDropbox` | artifact module |
+| 1 | `scripts.artifacts.appOpsHistoryDb` | artifact module |
 | 1 | `scripts.artifacts.chromeSyncSessions` | artifact module |
 | 1 | `scripts.artifacts.chromiumHttpCache` | artifact module |
+| 1 | `scripts.artifacts.cmh` | artifact module |
 | 1 | `scripts.artifacts.exoplayerCachedMedia` | artifact module |
 | 1 | `scripts.artifacts.gmail` | artifact module |
+| 1 | `scripts.artifacts.googleMapsSearches` | artifact module |
 | 1 | `scripts.artifacts.googleQuickSearchboxZeroPrefix` | artifact module |
 | 1 | `scripts.artifacts.hldPrivacySafe` | artifact module |
 | 1 | `scripts.artifacts.netstats` | artifact module |

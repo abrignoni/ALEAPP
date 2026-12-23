@@ -3,14 +3,15 @@ __artifacts_v2__ = {
         "name": "TOR Thumbnails",
         "description": "Thumbnail files from the Tor Browser folder "
                        "mozac_browser_thumbnails/thumbnails, under cache or no_backup. File Modified is the modification "
-                       "time the tool reads from the input for the file; files that do not open "
+                       "time the tool reads from the input for the file; files that do not decode "
                        "as images are not listed.",
         "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2021-12-23",
-        "last_update_date": "2026-12-18",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "File Modified is the modification time the tool reads from the input for the "
+        "notes": "Thumbnail is the file as found, not converted. "
+                 "File Modified is the modification time the tool reads from the input for the "
                  "file as a UTC time, to the whole second, such as from a tar header or a zip "
                  "entry's NTFS or extended timestamp field. When the tool reads no UTC time, File"
                  " Modified is blank and Modified (no zone, as stored) shows the date and time "
@@ -44,12 +45,11 @@ __artifacts_v2__ = {
 }
 
 import datetime
-import io
 import os
 
 from PIL import Image, UnidentifiedImageError
 
-from scripts.ilapfuncs import artifact_processor, logfunc, check_in_embedded_media
+from scripts.ilapfuncs import artifact_processor, logfunc, check_in_media
 from scripts.artifacts.storagePathViews import unique_files
 
 
@@ -103,17 +103,15 @@ def get_torThumbs(context):
         location = os.path.dirname(file_found)
         source_paths.add(file_found)
 
-        # The .0 thumbnail files are image blobs without an extension; decode to
-        # PNG bytes and register them as embedded media for the LAVA media store.
+        # Decoded only to leave out files that are not readable images; the file itself is checked in.
         try:
-            img = Image.open(file_found)
-            buf = io.BytesIO()
-            img.save(buf, format='PNG')
+            with Image.open(file_found) as img:
+                img.load()
         except (UnidentifiedImageError, OSError) as ex:
             logfunc(f'Could not open TOR thumbnail as image: {file_found} ({ex})')
             continue
 
-        media = check_in_embedded_media(file_found, buf.getvalue(), f'{filename}.png')
+        media = check_in_media(file_found, filename)
         modified, no_zone = _file_times(context.get_seeker(), file_found)
         data_list.append((_sec_to_utc(modified), no_zone, media, filename,
                           context.get_relative_path(location)))

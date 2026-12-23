@@ -1,42 +1,60 @@
-# pylint: disable=W0612
 __artifacts_v2__ = {
     "get_discreteNative": {
-        "name": "DiscreteNative",
-        "description": "Parses the discrete app-ops entries in the files of the system appops discrete folder, one row per entry: the nt time, package, the at attribute as stored, the operation (named for ops 1, 26 and 27, otherwise the stored number) and the nd value in seconds.",
+        "name": "App Camera, Microphone and Location Use",
+        "description": "Times an app's use of the location, camera or microphone was recorded in the app ops discrete files, with the operation, the state the app was in and the duration when stored. Any other operation a file holds is reported too.",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2022-01-19",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "Op 1 is shown as Fine Location, op 26 as Camera and op 27 as Microphone; AOSP "
-                 "names them FINE_LOCATION, CAMERA and RECORD_AUDIO. Any other op is shown as its "
-                 "stored number. References: AOSP AppOpsManager.java at tag "
-                 "android-9.0.0_r1, which writes those op numbers out "
-                 "(https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-9.0.0_r1/core/java/android/app/AppOpsManager.java#200), "
-                 "and the app-op enum at tag android-12.0.0_r1, which gives the same three "
-                 "numbers "
-                 "(https://android.googlesource.com/platform/frameworks/proto_logging/+/refs/tags/android-12.0.0_r1/stats/enums/app/enums.proto#111). "
-                 "The at, nt and nd attributes are defined in DiscreteRegistry.java at tag "
-                 "android-12.0.0_r1 "
-                 "(https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-12.0.0_r1/services/core/java/com/android/server/appop/DiscreteRegistry.java#162). "
-                 "That file names at the attribution tag, nt the note time and nd the note "
-                 "duration, and writes nd only when the duration is not -1. The module reads nt "
-                 "as Unix milliseconds and divides nd by 1000 to report seconds. Each entry "
-                 "element is one row; an op element that holds no entry gives no row (one such "
-                 "element on russell_pixel6a_a13, none on the other seven tested images). The "
-                 "Attribution Tag (at) column is blank where the entry's parent element has no at "
-                 "attribute. The us, f, af and ci attributes of an entry are not reported.",
+        "notes": "Read from the files of system/appops/discrete, one row per entry (e "
+                 "element). On the 19 tested images the operations were FINE_LOCATION, "
+                 "COARSE_LOCATION, CAMERA, RECORD_AUDIO (the microphone), "
+                 "PHONE_CALL_MICROPHONE and RECEIVE_SOUNDTRIGGER_AUDIO. AOSP's constant for "
+                 "the last is OP_RECEIVE_AMBIENT_TRIGGER_AUDIO.\n"
+                 "Operation is the AOSP name of the stored op number, or the number when the "
+                 "table has no name for it. App State is the process state AOSP names for the "
+                 "stored us value. AOSP describes TOP as the top foreground app, FOREGROUND as "
+                 "a foreground app, BACKGROUND as a background app, CACHED as a cached app and "
+                 "PERSISTENT as a foreground persistent app. Access Flag is the name of the "
+                 "stored f value. SELF is an access the app made for itself, a PROXY name an "
+                 "access the app made on behalf of another app, and a PROXIED name an access "
+                 "another app made on this app's behalf. A value AOSP does not name is shown "
+                 "as its number; no tested image held one. The names and references are in the "
+                 "App Ops Recent Accesses artifact.\n"
+                 "Android User is the UID divided by 100000 and rounded down, the range AOSP "
+                 "gives each user. Timestamp is the note time (nt) in Unix milliseconds. "
+                 "Duration is nd, in milliseconds, divided by 1000 and rounded to one decimal "
+                 "place. It is blank when the entry has no nd.\n"
+                 "The list is not a count of accesses. By default AOSP does not add a second "
+                 "access in the same clock minute when the app, operation, attribution tag, "
+                 "state, flag, attribution flags, chain id and rounded duration are all the "
+                 "same, and it deletes files past an age limit. The attribution flags (af) and "
+                 "chain id (ci) of an entry are not reported. Reference: AOSP, "
+                 "DiscreteRegistry.java at android-15.0.0_r1, "
+                 "https://android.googlesource.com/platform/frameworks/base/+/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/services/core/java/com/android/server/appop/DiscreteRegistry.java#83",
         "paths": ('*/system/appops/discrete/**',),
         "output_types": "standard",
-        "artifact_icon": "file",
+        "artifact_icon": "camera",
         "sample_data": {
+            "adams_ss135dl_a13": "Android 13 | 3376 rows",
             "anne_a15": "Android 15 | 6098 rows",
+            "emu_a15_oss_v6": "Android 15 | 63 rows",
+            "emu_a15_oss_v7": "Android 15 | 137 rows",
+            "emu_a15_oss_v9": "Android 15 | 156 rows",
+            "falken_a326u_a13": "Android 13 | 4588 rows",
+            "hickman_a13": "Android 13 | 6976 rows",
             "kevin_pocox7_a15": "Android 15 | 3939 rows",
+            "pixel3_a12": "Android 12 | 910 rows",
             "pixel7a_a14": "Android 14 | 12214 rows",
+            "russell_a14": "Android 14 | 684 rows",
+            "russell_pixel6a_a13": "Android 13 | 6777 rows",
+            "s20fe_a13": "Android 13 | 28 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 5952 rows",
             "samsunga53_a14": "Android 14 | 16 rows",
             "samsungs20_a13": "Android 13 | 296 rows",
+            "sharon_a13": "Android 13 | 4070 rows",
             "sharon_a14": "Android 14 | 662 rows",
-            "russell_pixel6a_a13": "Android 13 | 6777 rows",
             "userb2_a13": "Android 13 | 20 rows",
         },
     }
@@ -44,23 +62,20 @@ __artifacts_v2__ = {
 
 import datetime
 import os
-import pathlib
 import re
 import xml.etree.ElementTree as ET
 
+from scripts.artifacts.appOpsAccesses import OP_FLAGS
+from scripts.artifacts.appOpsHistoryDb import PER_USER_RANGE, _flag_names, _op_name, _uid_state
 from scripts.ilapfuncs import artifact_processor, abxread, checkabx, logfunc
 
 
-def oplist(opvalue):
-    thisdict = {
-        "26": "Camera",
-        "1": "Fine Location",
-        "27": "Microphone"
-    }
-    result = thisdict.get(opvalue)
-    if result is None:
-        return opvalue
-    return result
+def _user(uid):
+    """The Android user of a uid: UserHandle.PER_USER_RANGE uids each."""
+    try:
+        return str(int(uid) // PER_USER_RANGE)
+    except (TypeError, ValueError):
+        return ''
 
 
 def timestampcalc(timevalue):
@@ -94,7 +109,6 @@ def get_discreteNative(context):
     source_paths = []
     for file_found in files_found:
         file_found = str(file_found)
-        filename = str(pathlib.Path(file_found).name)
 
         if not os.path.isfile(file_found):
             continue
@@ -106,22 +120,21 @@ def get_discreteNative(context):
         else:
             root = _parse_xml(file_found)
 
-        for elem in root:
-            for subelem1 in elem:
-                ptagattrib = subelem1.attrib["pn"]
-                for subelem2 in subelem1:
-                    otagattrib = subelem2.attrib['op']
-                    for subelem3 in subelem2:
-                        atagattrib = subelem3.attrib.get('at', '')
-                        for subelem4 in subelem3:
-                            etagattrib = subelem4.attrib
-                            ntattrib = etagattrib.get('nt')
-                            ndattrib = etagattrib.get('nd')
-                            if ndattrib is None:
-                                ndattrib = ''
-                            else:
-                                ndattrib = round(int(ndattrib) / 1000, 1)
-                            data_list.append((timestampcalc(ntattrib), ptagattrib, atagattrib, oplist(otagattrib), ndattrib, filename))
+        for uid in root:
+            user = _user(uid.get('ui'))
+            for package in uid:
+                for operation in package:
+                    code = operation.get('op', '')
+                    name = _op_name(code) or code
+                    for tag in operation:
+                        for entry in tag:
+                            duration = entry.get('nd')
+                            data_list.append((
+                                timestampcalc(entry.get('nt')), package.get('pn', ''), name,
+                                _uid_state(entry.get('us')),
+                                '' if duration is None else round(int(duration) / 1000, 1),
+                                _flag_names(entry.get('f'), OP_FLAGS, '0'), tag.get('at', ''), user))
 
-    data_headers = (('Timestamp', 'datetime'), 'Bundle', 'Attribution Tag (at)', 'Operation', 'Note Duration in Seconds (nd)', 'Source Filename')
+    data_headers = (('Timestamp', 'datetime'), 'Package Name', 'Operation', 'App State',
+                    'Duration (Seconds)', 'Access Flag', 'Attribution Tag', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)

@@ -53,7 +53,7 @@ CREATE TABLE messages(timestamp_ms,sender,thread_key,text,snippet,attachments,sh
 INSERT INTO messages VALUES(1700000000000,'{"name":"name","user_key":"FACEBOOK:42"}','thread','legacy <message>','snippet','[{"filename":"file"}]','[{"name":"share","description":"desc","href":"link"}]','l1',NULL,0);
 INSERT INTO messages VALUES(1700000000000,'{"name":"name","user_key":"FACEBOOK:42"}','thread',NULL,NULL,NULL,NULL,'c1','{"call_duration":5,"caller_id":42,"video":false}',0);
 CREATE TABLE message_reactions(msg_id,reaction,reaction_timestamp);
-INSERT INTO message_reactions VALUES('l1','like',1700000001000);
+INSERT INTO message_reactions VALUES('l1','like',1700000031);
 CREATE TABLE thread_users(user_key,first_name,last_name,username,profile_pic_square,is_messenger_user,is_friend,friendship_status,contact_relationship_status);
 INSERT INTO thread_users VALUES('FACEBOOK:42','first','last','user','[]',1,1,0,0);
 ''')
@@ -116,12 +116,15 @@ class TestMessengerEvidenceScope(unittest.TestCase):
                 headers, rows = run(normal, files, key)
                 expected[key] = rows
                 self.assertEqual(len(rows), 5 if 'msys' in key else 8 if 'user_id' in key else 4)
-                source_index = headers.index('Source File')
-                self.assertTrue(all(not Path(r[source_index]).is_absolute() for r in rows))
+                self.assertEqual(headers[-2:], ['App', 'Android User'])
+                self.assertFalse(any('/' in str(value) for r in rows for value in r[-2:]))
+                self.assertTrue(any(r[-1] == '10' for r in rows))
                 if 'msys' in key:
-                    self.assertEqual(sum('com.facebook.katana' in r[-1] for r in rows), 1)
-                    self.assertTrue(any('data/user/10/' in r[-1] for r in rows))
-                    self.assertEqual(sum(r[-1].startswith('unknown') for r in rows), 2)
+                    self.assertEqual([('; '.join(sorted(r[-2].split('; '))), r[-1])
+                                      for r in rows if 'com.facebook.katana' in r[-2]],
+                                     [('com.facebook.katana; com.facebook.orca', '0')])
+                    # the two stores outside an app data directory name no user, and one names no app
+                    self.assertEqual(sorted(r[-2] for r in rows if r[-1] == ''), ['', 'com.facebook.orca'])
             for name in ['mirror-staging', 'staged/user/0']:
                 staged = Path(directory)/name
                 shutil.copytree(normal, staged)
@@ -147,7 +150,7 @@ class TestMessengerEvidenceScope(unittest.TestCase):
                     continue
                 headers, rows = run(directory, files, key)
                 self.assertEqual(len(rows), 6)
-                exclusive = [row for row in rows if 'katana/' in row[-1] and '; ' not in row[-1]]
+                exclusive = [row for row in rows if row[-2] == 'com.facebook.katana']
                 self.assertEqual(len(exclusive), 1)
                 if key in ('get_fb_msys_chats', 'get_fb_msys_client_chats'):
                     self.assertEqual(exclusive[0][headers.index('Message')], 'only in copy')
@@ -160,12 +163,123 @@ class TestMessengerEvidenceScope(unittest.TestCase):
                 headers, rows = run(directory, mirror, key)
                 self.assertEqual(len(rows), 2 if 'user_id' in key else 1)
                 if key == 'get_fb_threads_chats':
-                    self.assertEqual(headers[:2], ['Timestamp', 'Message Reaction Timestamp'])
-                    self.assertEqual(rows[0][1].timestamp(), 1700000001)
+                    self.assertEqual(headers[:3], ['Timestamp', 'Message Reaction Timestamp', 'Direction'])
+                    self.assertEqual(rows[0][1].timestamp(), 1700000031)
                     self.assertEqual(rows[0][headers.index('Message')], 'legacy <message>')
                 if key == 'get_fb_msys_contacts':
                     self.assertEqual(headers[:2], ['Birthdate (MM-DD)', 'Birthday Timestamp (as stored)'])
                     self.assertEqual(rows[0][:2], ('01-01', 0))
+
+    def test_threads_direction_and_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files = create_fixture(directory)
+            folder = Path(directory)/'B/data/data/com.facebook.orca/databases'
+            db = sqlite3.connect(folder/'threads_db2')
+            db.execute("INSERT INTO messages VALUES(1700000005000,'{\"name\":\"peer\",\"user_key\":\"FACEBOOK:43\"}',"
+                       "'thread','reply',NULL,NULL,NULL,'l2',NULL,0)")
+            db.commit()
+            db.close()
+            (folder/'threads_db2-uid').write_text('42', encoding='utf-8')
+            inside = [p for p in files if folder in p.parents]
+            headers, rows = run(directory, inside, 'get_fb_threads_chats')
+            self.assertEqual([r[headers.index('Direction')] for r in rows], ['Outgoing', 'Incoming'])
+            headers, rows = run(directory, inside, 'get_fb_threads_calls')
+            self.assertNotIn('Direction', headers)
+            # a storage copy with another account is compared with the uid file beside it
+            view = Path(directory)/'B/data/user/0/com.facebook.orca/databases'
+            view.mkdir(parents=True)
+            shutil.copy2(folder/'threads_db2', view/'threads_db2')
+            (view/'threads_db2-uid').write_text('43', encoding='utf-8')
+            db = sqlite3.connect(view/'threads_db2')
+            db.execute("UPDATE messages SET text='second ' || text")
+            db.commit()
+            db.close()
+            headers, rows = run(directory, inside + list(view.iterdir()), 'get_fb_threads_chats')
+            self.assertEqual([r[headers.index('Direction')] for r in rows],
+                             ['Outgoing', 'Incoming', 'Incoming', 'Outgoing'])
+            # without the uid file nothing says which side the account is on
+            headers, rows = run(directory, [folder/'threads_db2'], 'get_fb_threads_chats')
+            self.assertEqual([r[headers.index('Direction')] for r in rows], ['', ''])
+
+    def test_rollback_copy_and_a_second_account(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_fixture(root)
+            live = root/'A/data/data/com.facebook.orca/databases'
+            rollback = root/'A/data/misc_ce/0/rollback/7/com.facebook.orca/databases'
+            shutil.copytree(live, rollback)
+            for name in ('msys_database_42', 'threads_db2', 'reverb_db_42.db'):
+                # a changed copy is read; its rows repeat the live ones
+                db = sqlite3.connect(rollback/name)
+                db.execute('CREATE TABLE changed(x)')
+                db.commit()
+                db.close()
+            files = [p for folder in (live, rollback) for p in folder.iterdir()]
+            for key in KEYS:
+                _headers, rows = run(root, files, key)
+                self.assertEqual(len(rows), 2 if 'user_id' in key else 1, key)
+                self.assertEqual(rows[0][-2:], ('com.facebook.orca', '0'))
+            shutil.copy2(live/'msys_database_42', live/'msys_database_77')
+            db = sqlite3.connect(live/'msys_database_77')
+            db.execute("UPDATE messages SET text='second account'")
+            db.commit()
+            db.close()
+            headers, rows = run(root, files + [live/'msys_database_77'], 'get_fb_msys_chats')
+            self.assertEqual({r[headers.index('Message')]: r[headers.index('Account ID')] for r in rows},
+                             {'same <message>': '42', 'second account': '77'})
+
+    def test_users_and_accounts_keep_their_conversations_apart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files = create_fixture(directory)
+            for key in ('get_fb_msys_chats', 'get_fb_msys_client_chats', 'get_fb_threads_chats'):
+                view = messenger.__artifacts_v2__[key]['data_views']['conversation']
+                headers, rows = run(directory, files, key)
+                index = headers.index(view['conversationDiscriminatorColumn'])
+                label = headers.index(view['conversationLabelColumn'])
+                users = {}
+                for row in rows:
+                    self.assertTrue(row[index].endswith(str(row[label] or '')))
+                    users.setdefault(row[index], set()).add(row[-1])
+                self.assertGreater(len(users), 1)
+                self.assertTrue(all(len(found) == 1 for found in users.values()))
+
+    def test_a_message_two_accounts_hold_stays_in_each_conversation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            create_fixture(directory)
+            live = Path(directory)/'A/data/data/com.facebook.orca/databases/msys_database_42'
+            other = live.with_name('msys_database_77')
+            shutil.copy2(live, other)
+            for key in ('get_fb_msys_chats', 'get_fb_msys_client_chats'):
+                headers, rows = run(directory, [live, other], key)
+                self.assertEqual(sorted(r[headers.index('Account ID')] for r in rows), ['42', '77'])
+                self.assertEqual(len({r[headers.index('Conversation Key')] for r in rows}), 2)
+
+    def test_a_database_opened_alone(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_fixture(root/'made')
+            files = []
+            for name in ('msys_database_42', 'threads_db2', 'threads_db2-uid', 'reverb_db_42.db'):
+                files.append(root/name)
+                shutil.copy2(root/'made/A/data/data/com.facebook.orca/databases'/name, root/name)
+            for key in KEYS:
+                _headers, rows = run(root, files, key)
+                self.assertEqual(len(rows), 2 if 'user_id' in key else 1, key)
+                self.assertEqual(rows[0][-2:], ('', ''))
+
+    def test_a_damaged_store_does_not_hide_the_others(self):
+        with tempfile.TemporaryDirectory() as directory:
+            files = create_fixture(directory)
+            for name in ('msys_database_42', 'threads_db2'):
+                (Path(directory)/'A/data/user/10/com.facebook.orca/databases'/name).write_bytes(b'damaged' * 999)
+            missing = Path(directory)/'C/data/data/com.facebook.orca/databases/msys_database_42'
+            for key in KEYS:
+                if 'user_id' in key or 'reverb' in key:
+                    continue
+                with patch.object(messenger, 'logfunc'):
+                    _headers, rows = run(directory, files + [missing], key)
+                self.assertEqual(len(rows), 4 if 'msys' in key else 3)
+                self.assertFalse(any(r[-1] == '10' for r in rows))
 
 
 def build_client_store(folder, rows=()):
@@ -272,7 +386,7 @@ class TestMessengerClientMessages(unittest.TestCase):
             out = next(r for r in rows if r[col['Message']] == 'out')
             self.assertEqual(out[col['Message Timestamp']].timestamp(), 1700000005)
             self.assertEqual(out[col['Local Send Timestamp']].timestamp(), 1700000005)
-            self.assertIn('; ', out[-1])
+            self.assertIn('; ', out[-2])
             fallback = next(r for r in rows if r[col['Message']] == 'fallback')
             self.assertEqual(fallback[col['Message Timestamp']].timestamp(), 1700000009)
             self.assertEqual(fallback[col['Local Send Timestamp']], '')
@@ -332,7 +446,7 @@ class TestMessengerClientMessages(unittest.TestCase):
             _headers, rows = self._run(root, files)
             # two identical rows in one file stay two; the single copy row merges into one
             self.assertEqual(len(rows), 2)
-            self.assertEqual(sum('; ' in r[-1] for r in rows), 1)
+            self.assertEqual(sum('; ' in r[-2] for r in rows), 1)
 
 
 def _hash_name(data):
@@ -423,14 +537,24 @@ class TestMessengerMediaByHash(unittest.TestCase):
             self.assertEqual(prev['Linked By'], 'advanced_crypto_transport_attachments plaintext_hash')
             other = by_name['unnamed']
             self.assertEqual((other['Name Hash Matches Content'], other['Linked By']), ('', ''))
-            self.assertTrue(all(not Path(row[-1]).is_absolute() for row in rows))
+            self.assertEqual({row[-2:] for row in rows}, {('com.facebook.orca', '0')})
 
-    def test_media_bank_rows_name_the_linked_store(self):
+    def test_media_bank_lists_a_link_once_when_a_storage_copy_differs(self):
         with tempfile.TemporaryDirectory() as directory:
             files, _media, value = self._fixture(directory)
-            headers, rows = self._run(directory, files, 'facebook_messenger_media_bank')
-            att = next(r for r in rows if r[headers.index('File Name')] == f'att.{value}.jpg')
-            self.assertTrue(att[-1].endswith('; A/data/data/com.facebook.orca/databases/msys_database_42'))
+            original = Path(directory)/'A/data/data/com.facebook.orca/databases/msys_database_42'
+            alias = Path(directory)/'A/data/user/0/com.facebook.orca/databases/msys_database_42'
+            alias.parent.mkdir(parents=True)
+            shutil.copy2(original, alias)
+            db = sqlite3.connect(alias)
+            db.execute("INSERT INTO client_messages(pk,thread_pk,display_ts_ms,sender_contact_pk,text) "
+                       "VALUES(9,3,1700000009000,8,'only in the alias')")
+            db.commit()
+            db.close()
+            headers, rows = self._run(directory, files + [alias], 'facebook_messenger_media_bank')
+            self.assertEqual(sum(r[headers.index('File Name')] == f'att.{value}.jpg' for r in rows), 1)
+            headers, rows = self._run(directory, files + [alias], 'get_fb_msys_client_chats')
+            self.assertEqual(sorted(r[headers.index('Message')] for r in rows), ['only in the alias', 'photo'])
 
     def test_an_unreadable_file_does_not_drop_the_others(self):
         with tempfile.TemporaryDirectory() as directory:

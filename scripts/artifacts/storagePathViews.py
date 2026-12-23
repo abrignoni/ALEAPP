@@ -90,6 +90,7 @@ left as they are.
 """
 
 import filecmp
+import glob
 import os
 import re
 from collections import Counter
@@ -329,6 +330,48 @@ def android_user(relative_path):
         if match:
             return match.group(2) if match.lastindex and match.lastindex >= 2 else '0'
     return ''
+
+
+_RECORDED_SHARED = re.compile(r'^(?:file://)?/(?:storage/emulated|data/media)/(\d+)/(.+)$')
+
+
+def shared_storage_files(context, recorded):
+    """The staged copies of a shared-storage file an app recorded by its on-device path.
+
+    Takes /storage/emulated/<n>/..., /data/media/<n>/... or a file:// URI of either, already
+    percent-decoded. The seeker is asked for that one file, so an artifact does not have to
+    collect the whole Download or Pictures folder. Any other path gives []. A file under an app's
+    own data folder is left out: an app can keep a deleted copy there under the original path.
+    """
+    match = _RECORDED_SHARED.match(str(recorded or ''))
+    if not match:
+        return []
+    user, below = match.groups()
+    ends = (f'/media/{user}/{below}', f'/emulated/{user}/{below}')
+    seeker = context.get_seeker()
+    found = seeker.search(f'*/{user}/{glob.escape(below)}') or []
+    # The staged name can differ from the evidence name, so the seeker's own record comes first.
+    infos = getattr(seeker, 'file_infos', None) or {}
+
+    def evidence_path(path):
+        recorded_path = getattr(infos.get(path), 'source_path', None) or context.get_relative_path(path)
+        return '/' + str(recorded_path).replace('\\', '/')
+
+    def is_shared(path):
+        end = next((end for end in ends if path.endswith(end)), None)
+        # Only what comes before the shared storage folder says whose file it is: a backup kept
+        # inside shared storage can hold folders named like an app's own.
+        above = path[:len(path) - len(end)] + '/' if end else ''
+        return end is not None and snapshot_key(above) is None and not any(view.search(above) for _, view in _VIEWS)
+
+    return sorted({str(path) for path in found if os.path.isfile(str(path)) and is_shared(evidence_path(path))})
+
+
+def app_folders(relative_path, package):
+    """Where to look for an app's other files, given one of them: its own data folder, the same for
+    every storage view, then the live folder when the file is in a rollback snapshot."""
+    keys = (canonical_path(relative_path)[0], snapshot_key(relative_path))
+    return tuple(key.split(f'/{package}/')[0] for key in keys if key)
 
 
 def user_files(context, name, files=None, keep_differing_views=False):

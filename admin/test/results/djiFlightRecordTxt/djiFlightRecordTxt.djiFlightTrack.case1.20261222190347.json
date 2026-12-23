@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "module_name": "djiFlightRecordTxt",
+    "artifact_name": "DJI Drone - Flight Track",
+    "function_name": "djiFlightTrack",
+    "case_number": "case1",
+    "number_of_columns": 12,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 184,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/djiFlightRecordTxt/testdata.djiFlightRecordTxt.djiFlightTrack.case1.zip",
+    "start_time": "2026-12-22T19:03:47.187818+00:00",
+    "end_time": "2026-12-22T19:03:47.220581+00:00",
+    "run_time_seconds": 0.0004050731658935547,
+    "last_commit": {
+      "hash": "ae994802ea8b09d07de950f63b84662d2b28826b",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-22T13:56:31-05:00",
+      "message": "DJI TXT flight records: track, positions, events and saved videos"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Latitude",
+    "Longitude",
+    "Relative Height (m)",
+    "Horizontal Speed (m/s, derived)",
+    "Vertical Speed (m/s)",
+    "Yaw (degrees)",
+    "GPS Satellites",
+    "Flight Time (s)",
+    "Log File",
+    "DJI App Folder",
+    "Android User"
+  ],
+  "data": [
+    [
+      null,
+      40.0,
+      -105.00000000000001,
+      12.3,
+      5.0,
+      -1.0,
+      90.5,
+      12,
+      15.5,
+      "DJIFlightRecord_synthetic_v6.txt",
+      "dji.go.v4",
+      ""
+    ],
+    [
+      1530000000,
+      40.0,
+      -105.00000000000001,
+      12.3,
+      5.0,
+      -1.0,
+      90.5,
+      12,
+      15.5,
+      "DJIFlightRecord_synthetic_v6.txt",
+      "dji.go.v4",
+      ""
+    ]
+  ]
+}

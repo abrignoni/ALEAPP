@@ -143,38 +143,45 @@ __artifacts_v2__ = {
     },
     "redditCachedVideos": {
         "name": "Reddit - Cached Videos (ExoPlayer)",
-        "description": "Videos held in the Reddit app's ExoPlayer cache (cache/reddit-video), indexed in "
-                       "databases/exoplayer_internal.db, one row per v.redd.it video id with the earliest "
-                       "and latest time a cached span was touched, and the rejoined video where one file carries "
-                       "that id.",
+        "description": "Videos held in the Reddit app's ExoPlayer cache (cache/reddit-video), "
+                       "indexed in databases/exoplayer_internal.db, one row per v.redd.it video or "
+                       "other cached Reddit file with the earliest and latest time a cached span "
+                       "was touched, and the rejoined video where exactly one matches.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-26",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Social Media",
         "notes": "The index is the SQLite storage of ExoPlayer's cache (androidx media3 1.11.0 "
                  "CachedContentIndex.DatabaseStorage, present in google/ExoPlayer "
                  "CachedContentIndex.java at tag r2.10.0 and absent at r2.9.6): the "
                  "ExoPlayerCacheIndex<uid> table maps an id to the cache key (the segment URL) and "
-                 "ExoPlayerCacheFileMetadata<uid> records each span file's length and last touch in Unix "
-                 "milliseconds. The span files sit in external storage "
-                 "(Android/data/com.reddit.frontpage/cache/reddit-video) while the database is in the app's data "
-                 "folder, so files are grouped by Android user. Video ID is the path segment after v.redd.it in "
-                 "the URL, as stored. Segments counts the index entries under that video id, Span Files and Bytes "
-                 "Cached the span files found. On the 3 tested images holding the cache, 77 rows, every one with "
-                 "span files. The ExoPlayerDownloads table in the same database was empty on the one public image "
-                 "and is not read. Whether a cached video was watched is not established by the cache. Media is "
-                 "the file ExoPlayer - Rejoined Cached Media joined for this video id, shown only when exactly one "
-                 "playable joined file for the same Android user carries the id in its key: 39 of 42 rows on "
-                 "russell_a14, 33 of 34 on russell_pixel6a_a13 and 1 of 1 on pixel7a_a14. Of the other four, two ids "
-                 "had two playable joined files each, both in that artifact, and two had none. "
-                 "Android User names the user whose folder the cache is in when the table holds rows from more than "
-                 "one user, and is blank when every row comes from one user, as on every tested image.",
+                 "ExoPlayerCacheFileMetadata<uid> records each span file's length and last touch "
+                 "in Unix milliseconds. The span files sit in external storage "
+                 "(Android/data/com.reddit.frontpage/cache/reddit-video) while the database is in "
+                 "the app's data folder, so files are grouped by Android user. Video ID is the "
+                 "first path segment of the address, as stored, for the hosts v.redd.it, "
+                 "packaged-media.redd.it and preview.redd.it; any other key is shown whole, up to "
+                 "its query string. Segments of one v.redd.it video are one row. Each "
+                 "packaged-media.redd.it or preview.redd.it address is its own row, so two "
+                 "addresses with the same first segment show the same ID (one ID on two rows on "
+                 "russell_a14). On the images checked a preview.redd.it ID is a file name ending "
+                 "in .gif. Segments counts the index entries under that video id, Span Files and "
+                 "Bytes Cached the span files found. The ExoPlayerDownloads table in the same "
+                 "database is not read. Whether a cached video was watched is not established by "
+                 "the cache. Media is the file ExoPlayer - Rejoined Cached Media joined for this "
+                 "video id, shown only when exactly one playable joined file for the same Android "
+                 "user carries the id in its key. It was filled on 164 of 168 rows on the four "
+                 "images listed in sample_data. An ID with two playable joined files shows none "
+                 "here; both are in that artifact. Android User names the user whose folder the "
+                 "cache is in when the table holds rows from more than one user, and is blank when "
+                 "every row comes from one user, as on every tested image.",
         "paths": ('*/com.reddit.frontpage/databases/exoplayer_internal.db*',
                   '*/com.reddit.frontpage/cache/reddit-video/*'),
         "output_types": "standard",
         "artifact_icon": "film",
         "sample_data": {
+            "hickman_a13": "Android 13 | com.reddit.frontpage | 91 rows",
             "pixel7a_a14": "Android 14 | com.reddit.frontpage | 1 row",
             "russell_a14": "Android 14 | com.reddit.frontpage | 42 rows",
             "russell_pixel6a_a13": "Android 13 | com.reddit.frontpage | 34 rows",
@@ -201,6 +208,8 @@ _VERSION_METADATA_INTRODUCED = 2
 _TWITTER_MEDIA = re.compile(r'^https?://([^/]+)/(?:[^/?]+/)*?(amplify_video|ext_tw_video|tweet_video|dm_gif|dm_video)/([^/?.]+)')
 _INSTAGRAM_KEY = re.compile(r'^(\d+)_(\d+)[._]')
 _REDDIT_VIDEO = re.compile(r'^https?://v\.redd\.it/([^/?]+)')
+# One file per address on these two hosts, so rows are kept per address and only the ID is shortened.
+_REDDIT_FILE = re.compile(r'^https?://(?:packaged-media|preview)\.redd\.it/([^/?]+)')
 
 
 def _utc_millis(value):
@@ -518,6 +527,12 @@ def _video_id(key):
     return match.group(1) if match else (key or '').split('?')[0]
 
 
+def _shown_id(video):
+    """The ID to show for a _video_id value: the first path segment of a Reddit file address."""
+    match = _REDDIT_FILE.match(video)
+    return match.group(1) if match else video
+
+
 def _reddit_index(db_path):
     """({id: key}, {span name: (length, last touch ms)}) from exoplayer_internal.db, or (None, None)."""
     db = open_sqlite_db_readonly(db_path)
@@ -590,7 +605,7 @@ def redditCachedVideos(context):
                 found = media.get((user, video), [])
                 data_list.append((
                     first, last, media_ref(found[0]) if len(found) == 1 else '',
-                    video, record['segments'], len(record['spans']),
+                    _shown_id(video), record['segments'], len(record['spans']),
                     sum(s for _p, _t, s, _f in record['spans']), record['sample'], user,
                 ))
     return data_headers, _users_column(data_list), '\n'.join(context.get_relative_path(p) for p in sources)

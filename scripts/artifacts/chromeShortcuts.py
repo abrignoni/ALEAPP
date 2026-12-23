@@ -8,55 +8,51 @@ __artifacts_v2__ = {
                        "and transition, the hit count and the last access time.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Reads the omni_box_shortcuts table of each Shortcuts database in an app_chrome/Default "
                  "profile folder; one row per table row. Browser Package is the app folder that holds "
-                 "app_chrome, and Android User is the user whose app data folder holds it (data/data "
-                 "and userdata/data are user 0; data/user/N and data_mirror/data_ce/<volume>/N are "
-                 "user N). The same database seen under data/data, data/user/0 and data_mirror is read "
-                 "once. Chromium source is cited at commit 33f34ef179f55596f6c2fc8a55878b7ccf6276e4. "
-                 "The writer binds each column in order, transition, type, keyword, last_access_time "
-                 "and number_of_hits included "
+                 "app_chrome, and Android User is the user whose app data folder holds it (data/data and "
+                 "userdata/data are user 0; data/user/N and data_mirror/data_ce/<volume>/N are user N). The "
+                 "same database seen under data/data, data/user/0 and data_mirror is read once. Chromium "
+                 "source is cited at commit 33f34ef179f55596f6c2fc8a55878b7ccf6276e4. The writer binds each "
+                 "column in order, transition, type, keyword, last_access_time and number_of_hits included "
                  "(https://chromium.googlesource.com/chromium/src/+/33f34ef179f55596f6c2fc8a55878b7ccf6276e4/components/omnibox/browser/shortcuts_database.cc#36). "
-                 "Last Access Time is last_access_time, bound with BindTime and read as microseconds "
-                 "since 1601-01-01 UTC, the same reading as DLEAPP's Chromium Omnibox Shortcuts; "
-                 "across the tested images the values decode to dates from 2024 to 2026. The header "
-                 "comment in shortcuts_database.h at the same commit still says the time is stored in "
-                 "seconds; the decoded dates show microseconds. Match Type is the type "
-                 "column, an AutocompleteMatchType value, shown as stored with the name the enum gives "
-                 "it; the header says these values are stored in ShortcutsDatabase and cannot be "
-                 "renumbered "
+                 "Last Access Time is last_access_time, bound with BindTime and read as microseconds since "
+                 "1601-01-01 UTC, the same reading as DLEAPP's Chromium Omnibox Shortcuts; across the tested "
+                 "images the values decode to dates from 2024 to 2026. The header comment in "
+                 "shortcuts_database.h at the same commit still says the time is stored in seconds; the "
+                 "decoded dates show microseconds. Match Type is the type column, an AutocompleteMatchType "
+                 "value, shown as stored with the name the enum gives it; the header says these values are "
+                 "stored in ShortcutsDatabase and cannot be renumbered "
                  "(https://chromium.googlesource.com/chromium/src/+/33f34ef179f55596f6c2fc8a55878b7ccf6276e4/components/omnibox/browser/autocomplete_match_type.h#16). "
-                 "The names are those of the current enum. The writer's version 1 migration rewrote "
-                 "stored types 9 to 12 as 13 to 16 "
-                 "(https://chromium.googlesource.com/chromium/src/+/33f34ef179f55596f6c2fc8a55878b7ccf6276e4/components/omnibox/browser/shortcuts_database.cc#390), so in a database with no "
-                 "meta table, or whose meta table carries no readable version, neither of which has run it, "
-                 "values 9 to 12 are named by the value they migrate "
-                 "to and marked as pre-migration numbering; no tested database was at that version. "
-                 "Transition is the transition column, a ui::PageTransition value: the name is that of "
-                 "its low byte, the core value, and any higher qualifier bits are shown in hex as the "
-                 "unsigned 32-bit value "
+                 "The names are those of the current enum. The writer's version 1 migration rewrote stored "
+                 "types 9 to 12 as 13 to 16 "
+                 "(https://chromium.googlesource.com/chromium/src/+/33f34ef179f55596f6c2fc8a55878b7ccf6276e4/components/omnibox/browser/shortcuts_database.cc#390), "
+                 "so in a database with no meta table, or whose meta table carries no readable version, "
+                 "neither of which has run it, values 9 to 12 are named by the value they migrate to and "
+                 "marked as pre-migration numbering; no tested database was at that version. Transition is the "
+                 "transition column, a ui::PageTransition value: the name is that of its low byte, the core "
+                 "value, and any higher qualifier bits are shown in hex as the unsigned 32-bit value "
                  "(https://chromium.googlesource.com/chromium/src/+/33f34ef179f55596f6c2fc8a55878b7ccf6276e4/ui/base/page_transition_types.h#113). "
-                 "On the tested images only two pairs occur: 7 (SEARCH_HISTORY) with 5 (GENERATED) on "
-                 "42 rows and 1 (HISTORY_URL) with 1 (TYPED) on 4 rows; no qualifier bits were set, so the "
-                 "qualifier branch is unexercised. "
-                 "Match Type and Transition each held one value on every row of adams_ss135dl_a13, "
-                 "anne_a15, russell_a14, s20fe_a13, samsunga53_a14 and samsungs20_a13, which carry "
-                 "only the first pair. Input Text, Fill Into Edit, URL, "
-                 "Contents, Description and Keyword are the text, fill_into_edit, url, contents, "
-                 "description and keyword columns as stored, and Hits is number_of_hits as stored. "
-                 "Keyword was blank on 4 of the 46 tested rows. Not reported: document_type, which "
-                 "held 0 on every tested row, and contents_class and description_class. Tested on "
-                 "Chrome (com.android.chrome), Brave "
-                 "(com.brave.browser) and Edge (com.microsoft.emmx), including a Brave profile under "
-                 "Android user 150; a constructed tree with the Chrome store under data/data, "
-                 "data/user/0 and data/user/10 and a decoy Shortcuts file outside app_chrome returned "
-                 "the first copy once, the user 10 copy separately, and nothing from the decoy. Not "
-                 "read: Shortcuts files in profiles other than Default, Samsung Internet "
-                 "(app_sbrowser), Opera (app_opera) and Android System WebView (app_webview) folders, "
-                 "none of which held a Shortcuts database on the tested images.",
+                 "On the tested images only two pairs occur: 7 (SEARCH_HISTORY) with 5 (GENERATED) on 44 rows "
+                 "and 1 (HISTORY_URL) with 1 (TYPED) on 6 rows; no qualifier bits were set, so the qualifier "
+                 "branch is unexercised. Match Type and Transition each held one value on every row of "
+                 "adams_ss135dl_a13, anne_a15, dragna_pixel9a_a16, russell_a14, s20fe_a13, samsunga53_a14 and "
+                 "samsungs20_a13, which carry only the first pair, and of emu_a16_chrome_cache_known_20261209, "
+                 "hc_pixel8pro_a16 and hc_pixel8pro_a17, one row each, which carry only the second. Input "
+                 "Text, Fill Into Edit, URL, Contents, Description and Keyword are the text, fill_into_edit, "
+                 "url, contents, description and keyword columns as stored, and Hits is number_of_hits as "
+                 "stored. Keyword was blank on 6 of the 50 tested rows. Not reported: document_type, which "
+                 "held 0 on every tested row, and contents_class and description_class. Tested on Chrome "
+                 "(com.android.chrome), Brave (com.brave.browser) and Edge (com.microsoft.emmx), including a "
+                 "Brave profile under Android user 150; a constructed tree with the Chrome store under "
+                 "data/data, data/user/0 and data/user/10 and a decoy Shortcuts file outside app_chrome "
+                 "returned the first copy once, the user 10 copy separately, and nothing from the decoy. Not "
+                 "read: Shortcuts files in profiles other than Default, Samsung Internet (app_sbrowser), Opera "
+                 "(app_opera) and Android System WebView (app_webview) folders, none of which held a Shortcuts "
+                 "database on the tested images.",
         "paths": ('*/app_chrome/Default/Shortcuts*',),
         "output_types": "standard",
         "artifact_icon": "search",
@@ -72,6 +68,9 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | 11 rows",
             "sharon_a14": "Android 14 | 3 rows",
             "userb2_a13": "Android 13 | 4 rows",
+            "dragna_pixel9a_a16": "Android 16 | 2 rows",
+            "emu_a16_chrome_cache_known_20261209": "Android 16 | 1 row",
+            "hc_pixel8pro_a16": "Android 16 | 1 row",
         },
     }
 }

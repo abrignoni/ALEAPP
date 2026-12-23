@@ -1,0 +1,70 @@
+{
+  "metadata": {
+    "module_name": "googleTimelineExport",
+    "artifact_name": "Google Timeline Export - Trip Summaries",
+    "function_name": "googleTimelineExportTrips",
+    "case_number": "casesynthetic_android16",
+    "number_of_columns": 9,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 340,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/googleTimelineExport/testdata.googleTimelineExport.googleTimelineExportTrips.casesynthetic_android16.zip",
+    "start_time": "2026-12-22T23:40:07.329555+00:00",
+    "end_time": "2026-12-22T23:40:07.509727+00:00",
+    "run_time_seconds": 0.00829315185546875,
+    "last_commit": {
+      "hash": "7d89b17a882fd0b7a1fa587c182f514f70ddf020",
+      "author_name": "Maximiliano Telmo",
+      "author_email": "50964800+Maxitelmo@users.noreply.github.com",
+      "date": "2026-12-22T20:06:04-03:00",
+      "message": "Google Timeline Export: log a file or a section that could not be read"
+    }
+  },
+  "headers": [
+    "Start Time",
+    "End Time",
+    "Start Time (as recorded)",
+    "End Time (as recorded)",
+    "Start UTC Offset Minutes",
+    "End UTC Offset Minutes",
+    "Distance From Origin (km)",
+    "Destination Count",
+    "Destination Place IDs"
+  ],
+  "data": [
+    [
+      1741575600,
+      1742007600,
+      "2025-03-10T00:00:00.000-03:00",
+      "2025-03-15T00:00:00.000-03:00",
+      -180,
+      -180,
+      12,
+      2,
+      "ChIJSYNTH21MXlPq2Ymk-yE9fz1, ChIJSYNTH3vL4NUyv_D8FnyVVdB"
+    ],
+    [
+      1741575600,
+      1741662000,
+      "2025-03-10T00:00:00.000-03:00",
+      "2025-03-11T00:00:00.000-03:00",
+      "",
+      "",
+      4,
+      1,
+      "ChIJSYNTH4dzst6iAxQa2H9uZ0_"
+    ],
+    [
+      1741575600,
+      1741593600,
+      "2025-03-10T00:00:00.000-03:00",
+      "2025-03-10T05:00:00.000-03:00",
+      -180,
+      -180,
+      0,
+      0,
+      ""
+    ]
+  ]
+}

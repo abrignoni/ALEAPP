@@ -1,14 +1,14 @@
-"""Actual LevelDB log/protobuf fixtures retain recognized raw FCM observations."""
-import collections
+"""Skype and Teams pushes read through a real LevelDB log: messages, calls, shared locations,
+group changes and payloads cut short. All values here are made up."""
 import json
 from pathlib import Path
 import shutil
 import struct
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 from scripts.artifacts import FCMQueuedMessagesSkype as skype
-from scripts.ccl.ccl_android_fcm_queued_messages import FcmIterator
 from admin.test.scripts.test_history_doclist_all_sources import Context as BaseContext
 
 
@@ -58,6 +58,7 @@ def create_fcm_fixture(root):
                     'content': 'existing message', 'originalarrivaltime': '1700000000000'})}),
                    ('com.skype.raider', {'eventType': '107', 'convoId': 'chat',
                     'callId': 'call', 'callerId': 'sender'}),
+                   ('com.skype.raider', {'eventType': '110', 'callId': 'call', 'reason': 'Declined'}),
                    ('com.skype.raider', {'eventType': '404', 'title': 'notice', 'msg': 'text'}),
                    ('com.skype.raider', {'eventType': '405'}),
                    ('unrelated.package', {'eventType': '308'})]
@@ -80,36 +81,83 @@ def create_fcm_fixture(root):
     return files
 
 
-class TestFcmSkypeRawEvents(unittest.TestCase):
-    def test_actual_decoder_raw_values_duplicates_and_sources(self):
+LOCATION = ('<location isUserLocation="1" latitude="10500000" longitude="-20250000" timeStamp="1700000000000" '
+            'address="1 Main St"><a href="https://maps.example/">1 Main St</a></location>')
+CARD = ('[{"content":{"body":[{"selectAction":{"url":"https://maps.example/?rtp=adr.~pos.10.5_-20.25_1%20Main"}},'
+        '{"text":"My current location","type":"TextBlock"},{"text":"1 Main St","type":"TextBlock"}]}}]')
+
+
+def push(raw):
+    return SimpleNamespace(key='key', user='0', timestamp=None, package='com.microsoft.teams', key_values={
+        'eventType': '200', 'conversationId': '19:chat', 'rawPayload': raw})
+
+
+class TestFcmSkypeAndTeams(unittest.TestCase):
+    def message(self, raw):
+        with patch.object(skype, 'fcm_records', return_value=([push(raw)], 'store')):
+            headers, rows, _source = skype.get_fcm_skype.__wrapped__(None)
+        return dict(zip([h[0] if isinstance(h, tuple) else h for h in headers], rows[0]))
+
+    def test_every_user_once_through_the_store(self):
         with tempfile.TemporaryDirectory() as directory:
             files = create_fcm_fixture(directory)
-            headers, rows, sources = skype.get_fcm_skype_other_events.__wrapped__(Context(directory, files))
-            self.assertEqual(headers[0], ('FCM Timestamp', 'datetime'))
-            self.assertEqual(len(rows), 10)
+            headers, rows, sources = skype.get_fcm_skype.__wrapped__(Context(directory, files))
+            self.assertEqual([row[-1] for row in rows].count('10'), 3)
+            self.assertEqual(len(rows), 6)
             self.assertEqual(len(sources.splitlines()), 2)
-            self.assertEqual(collections.Counter(row[2] for row in rows),
-                             {'308': 4, '115': 2, '801': 2, '803': 2})
-            self.assertEqual(len({row[-1] for row in rows}), 2)
-            for row in rows:
-                self.assertFalse(Path(row[-1]).is_absolute())
-                self.assertTrue((Path(directory)/row[-1]).is_file())
-                self.assertEqual(json.loads(row[4])['eventType'], row[2])
-            duplicate = [row for row in rows if row[2] == '308']
-            self.assertEqual(duplicate[0], duplicate[1])
-            self.assertEqual(json.loads(duplicate[0][4])['payload'],
-                             'not JSON: <raw> "é", =: \\n')
-            with FcmIterator(files[0].parent) as iterator:
-                self.assertEqual(len(list(iterator)), 10)
-            self.assertEqual(len(skype.get_fcm_skype.__wrapped__(Context(directory, files))[1]), 4)
+            notice = next(row for row in rows if row[headers.index('Content')] == 'Call notice')
+            self.assertEqual((notice[headers.index('Conversation ID')], notice[headers.index('Sender')]),
+                             ('chat', 'sender'))
             self.assertEqual(len(skype.get_fcm_skype_notifications.__wrapped__(Context(directory, files))[1]), 2)
 
-    def test_failed_directory_does_not_drop_healthy_events(self):
-        with tempfile.TemporaryDirectory() as directory:
-            files = create_fcm_fixture(directory)
-            bad = Path(directory)/'A/fcm_queued_messages.ldb/missing.log'
-            with patch.object(skype, 'logfunc') as logs:
-                rows = skype.get_fcm_skype_other_events.__wrapped__(Context(directory, [bad,*files]))[1]
-            self.assertEqual(len(rows), 10)
-            self.assertIn('A/fcm_queued_messages.ldb', logs.call_args[0][0])
-            self.assertEqual(skype.get_fcm_skype_other_events.__wrapped__(Context(directory, []))[1], [])
+    def test_a_shared_location_in_skype(self):
+        row = self.message(json.dumps({'content': LOCATION, 'originalarrivaltime': '2023-11-14T22:13:20.7110000Z'}))
+        self.assertEqual((row['Content'], row['Latitude'], row['Longitude']),
+                         ('Shared location: 1 Main St', 10.5, -20.25))
+        self.assertEqual(row['Original Timestamp'].isoformat(), '2023-11-14T22:13:20.711000+00:00')
+
+    def test_a_shared_location_in_teams_is_in_the_card(self):
+        row = self.message(json.dumps({'content': '<div><span></span></div>', 'properties': {'cards': CARD}}))
+        self.assertEqual((row['Content'], row['Latitude'], row['Longitude']),
+                         ('Shared location: My current location, 1 Main St', 10.5, -20.25))
+
+    def test_card_text_with_other_spacing_and_escapes(self):
+        card = json.dumps(json.loads(CARD.replace('1 Main St', '1 Caf\u00e9 "St"'.replace('"', '\\"'))))
+        raw = json.dumps({'content': '', 'properties': {'cards': card + ' '}, 'to': 'someone'})
+        for text in (raw, raw[:raw.index(' "}')]):
+            self.assertEqual(self.message(text)['Content'], 'Shared location: My current location, 1 Caf\u00e9 "St"')
+
+    def test_a_time_in_another_form_is_kept_as_stored(self):
+        row = self.message(json.dumps({'content': 'text', 'originalarrivaltime': '1700000000000'}))
+        self.assertEqual((row['Original Timestamp'], row['Metadata']), ('', 'Original Timestamp (as stored): 1700000000000'))
+
+    def test_a_payload_cut_short_keeps_what_comes_before_the_cut(self):
+        raw = json.dumps({'content': '<div></div>', 'imdisplayname': 'Name', 'from': 'x/contacts/8:id',
+                          'properties': {'cards': CARD + ' '}, 'to': 'someone'})
+        cut = self.message(raw[:raw.index(' "}')])
+        self.assertEqual((cut['Sender'], cut['Latitude']), ('Name\n8:id', 10.5))
+        self.assertIn('1 Main St', cut['Content'])
+        self.assertIn('cut short', cut['Metadata'])
+        after = self.message(raw[:-3])
+        self.assertEqual(after['Latitude'], 10.5)
+
+    def test_every_cut_is_named(self):
+        raw = json.dumps({'content': 'text', 'id': 12345})
+        for end in (', ', '"id', '"id": '):
+            with self.subTest(end=end):
+                row = self.message(raw[:raw.index(end) + len(end)])
+                self.assertEqual(row['Content'], 'text')
+                self.assertIn('cut short', row['Metadata'])
+        self.assertIn('cut short', self.message(raw[:-3])['Metadata'])
+        self.assertNotIn('cut short', self.message(raw)['Metadata'])
+
+    def test_group_changes_and_html_read_as_text(self):
+        row = self.message(json.dumps({'content': '<topicupdate><eventtime>1700000000000</eventtime>'
+                                                  '<initiator>8:id</initiator><value>New</value></topicupdate>'}))
+        self.assertEqual(row['Content'], 'Group topic: New\nInitiator: 8:id\nEvent Time: 2023-11-14 22:13:20.000 UTC')
+        self.assertEqual(self.message(json.dumps({'content': '<div>a &amp; b</div>'}))['Content'], 'a & b')
+        self.assertEqual(self.message(json.dumps({'content': 'plain'}))['Content'], 'plain')
+
+
+if __name__ == '__main__':
+    unittest.main()
