@@ -73,9 +73,143 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "users",
     },
+    "get_googlePay_messages": {
+        "name": "Google Pay Messages",
+        "description": "Parses the text messages among Google Pay's conversation cards (data.db): the card's time, "
+                       "who posted it, the conversation's other end and the text.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-23",
+        "last_update_date": "2026-12-23",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "One row per conversation card whose body carries field 207, read as a text message because its "
+                 "first subfield held the text the conversation showed. Cards for payments, bills, rewards and "
+                 "games are not messages and are left to the other artifacts or left out. Message Time is the "
+                 "card_creation_timestamp column, read as Unix milliseconds in UTC as the Transactions artifact "
+                 "reads it. Direction is derived, not stored: Received when the card's poster is the "
+                 "conversation's other end (the same actor ID in both places), Sent when it is someone else, "
+                 "blank when either ID is missing. Message Code is the second subfield as stored; on the "
+                 "sample it was 1 on every Received row and 2 on every Sent row, and no source names its "
+                 "values. Posted By and Conversation With are the names the card stores for each and are blank "
+                 "when the card stores none, as 3 of the sample's 51 cards did. Session is the folder under "
+                 "sessions that holds the database; the sample had one, so Session held one value. Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic. "
+                 "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py as the "
+                 "Transactions artifact describes.",
+        "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',),
+        "output_types": "standard",
+        "artifact_icon": "message-square",
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Conversation ID",
+                "conversationLabelColumn": "Conversation With",
+                "textColumn": "Text",
+                "directionColumn": "Direction",
+                "directionSentValue": "Sent",
+                "timeColumn": "Message Time",
+                "senderColumn": "Posted By",
+            }
+        },
+    },
+    "get_googlePay_cached_search_transactions": {
+        "name": "Google Pay Cached Search Transactions",
+        "description": "Parses the transaction entries in Google Pay's cached transaction search results "
+                       "(financialInferenceConfigs protocache data.db): time, direction, amount, the name shown "
+                       "and the transaction and card IDs.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-23",
+        "last_update_date": "2026-12-23",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "These rows come from a cache of search results, not from the conversation cards, and the same "
+                 "payment can also be a row of Google Pay Transactions: do not add the two tables together. In "
+                 "Conversation Cards says Yes when the entry's Transaction ID is the ID of a payment card in the "
+                 "same session's conversation/data.db, No when that database was read and holds no such card, and "
+                 "is blank when the entry has no Transaction ID or that database was not found. An entry is "
+                 "reported once per Card ID however many cached results hold it; Cached Results counts them and "
+                 "Last Cached is the latest write_ms of those cache rows, read as Unix milliseconds in UTC. A "
+                 "cache row is whatever search the app last stored under that key, so the table is not a "
+                 "transaction history and an absent payment means nothing. Transaction Time is the entry's "
+                 "own seconds and nanoseconds, read as Unix time in UTC. Direction names field 6 as 1 Sent and 2 "
+                 "Received and is blank when the field is absent. That naming has no app source: on the sample "
+                 "all 150 entries with 1 that linked to a payment card linked to one the Transactions artifact "
+                 "reads as sent, and all 30 with 2 to one it reads as received. It is the reverse of the "
+                 "numbering of the card's own direction code. Currency was INR on every row of the sample. "
+                 "Amount Style Code is a code stored with the amount, reported as stored; no source names its "
+                 "values. Transaction ID is read from the first field of the entry's base64 payment reference "
+                 "and is blank when the entry has none. An entry carries no UPI ID, UPI reference or bank "
+                 "account. The search text and filters in the cache key are not reported. Session is the folder "
+                 "under sessions that holds the database; the sample had one, so Session held one value. "
+                 "Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic.",
+        "paths": (
+            '*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/financialInferenceConfigs/protocache/data.db*',
+            '*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',
+        ),
+        "output_types": "standard",
+        "artifact_icon": "search",
+    },
+    "get_googlePay_linked_accounts": {
+        "name": "Google Pay Linked Accounts",
+        "description": "Parses the payment instruments in Google Pay's cached list of registered instruments "
+                       "(upiConfigs protocache data.db): type, bank, masked account, UPI ID, holder name, IFSC "
+                       "and phone number.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-23",
+        "last_update_date": "2026-12-23",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "One row per instrument and UPI ID in the cache rows named "
+                 "proto_cache.get_all_registered_instruments; an account reachable through several UPI IDs has a "
+                 "row for each. This is the list as the app last cached it, so it shows what was registered at "
+                 "List Cached (write_ms, read as Unix milliseconds in UTC) and not when an account was added or "
+                 "removed. Account is the masked number as stored and Last Digits a shorter label stored beside "
+                 "it. Type is the label the app stores, such as a savings account or a credit card. Related "
+                 "Instrument ID is field 8 of an entry with no account of its own; on the sample it was the "
+                 "Instrument ID of another row and the entry's Type was a UPI Lite balance, and what the link "
+                 "means has no source. Session is the folder under sessions that holds the database; the sample had "
+                 "one, so Session, List Cached and Phone Number each held one value. The "
+                 "artifact has no timeline output because its only time is the cache write. "
+                 "Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic.",
+        "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/upiConfigs/protocache/data.db*',),
+        "output_types": ["html", "tsv", "lava"],
+        "artifact_icon": "credit-card",
+    },
+    "get_googlePay_autopay_mandates": {
+        "name": "Google Pay Autopay Mandates",
+        "description": "Parses the UPI Autopay mandates in Google Pay's cached mandate list and cached mandate "
+                       "details (upiConfigs protocache data.db): merchant, payee UPI ID, limit, status line and, "
+                       "where the details are cached, the dates, payment method and reference numbers.",
+        "author": "@ganeshbs17, Claude",
+        "creation_date": "2026-12-23",
+        "last_update_date": "2026-12-23",
+        "requirements": "none",
+        "category": "Finance & Payments",
+        "notes": "One row per mandate in the cache rows named proto_cache.list_mandates, as the app last cached "
+                 "the list at List Cached (write_ms, read as Unix milliseconds in UTC). Merchant, Payee UPI ID, "
+                 "Frequency, Status and Last Activity are the lines the list stores for display, reported as "
+                 "stored; Last Activity is a sentence with a date in the app's own wording and time zone. Limit "
+                 "and Currency are read from the amount inside the limit line and Limit Qualifier is the words "
+                 "before it. The columns from Start Date to Description are filled only for a mandate whose "
+                 "details are also cached (proto_cache.get_mandate) and are blank otherwise; on the sample 13 "
+                 "of 57 mandates had them. They are found by their English labels (Start date, End date, "
+                 "Payment method, Unique Autopay number, Merchant reference ID, Notes/description), so details "
+                 "cached in another language stay blank. Start Date and End Date are Unix milliseconds shown in "
+                 "UTC; the app formats them as dates. On the sample 8 of the 13 starts were at 00:00 UTC, 4 at "
+                 "18:30 UTC and 1 at another time, so the date the app showed can be a day off the UTC date. A cached mandate records that the "
+                 "app listed it, not that a payment was taken. Session is the folder under sessions that holds "
+                 "the database; the sample had one, so Session and List Cached each held one value, and on it "
+                 "Currency was INR and Limit Qualifier was Up to on every row. The artifact has no timeline output because the one time every row has is the "
+                 "cache write. "
+                 "Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic.",
+        "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/upiConfigs/protocache/data.db*',),
+        "output_types": ["html", "tsv", "lava"],
+        "artifact_icon": "repeat",
+    },
 }
 
+import base64
+import binascii
 import datetime
+import html
 import os
 import re
 
@@ -484,5 +618,281 @@ def get_googlePay_upi_ids(context):
     data_headers = (
         ('Last Seen', 'datetime'), ('First Seen', 'datetime'), 'UPI ID', 'Name', 'Name at Bank', 'Masked Phone',
         'Kind', 'Device Owner', 'Cards', 'Payments',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+# --- Messages, cached search results, linked accounts and Autopay mandates ---
+
+#: In a card body: the conversation (its ID at .1), the poster and the other end (each an actor ID at .7),
+#: and a text message (the text, then a code).
+_CONVERSATION, _POSTER, _OTHER, _CHAT = 4, 6, 81, 207
+#: The cache rows read from the protocache databases (table CacheData).
+_SEARCH_CACHE = 'financial_inference_engine.unified_search'
+_INSTRUMENTS_CACHE = 'proto_cache.get_all_registered_instruments'
+_MANDATE_LIST_CACHE = 'proto_cache.list_mandates'
+_MANDATE_CACHE = 'proto_cache.get_mandate'
+#: Field 6 of a cached search entry. It runs the other way from a payment card's direction code: on the
+#: sample every entry with 1 linked to a card read as sent and every entry with 2 to one read as received.
+_SEARCH_DIRECTIONS = {1: 'Sent', 2: 'Received'}
+#: The labels of the mandate details read, as the app wrote them in English.
+_MANDATE_LABELS = ('Start date', 'End date', 'Payment method', 'Unique Autopay number', 'Merchant reference ID',
+                   'Notes/description')
+
+
+def _session(path, depth):
+    """The folder under ``sessions`` holding the database ``depth`` folders below it, or ''."""
+    parts = re.split(r'[\\/]', str(path))
+    if len(parts) > depth + 2 and parts[-depth - 3] == 'sessions':
+        return parts[-depth - 2]
+    return ''
+
+
+def _seconds(stamp):
+    """A UTC datetime from a (seconds, nanoseconds) message, or ''."""
+    seconds = _int(stamp, 1)
+    if seconds is None:
+        return ''
+    try:
+        return (datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc)
+                + datetime.timedelta(microseconds=(_int(stamp, 2) or 0) // 1000))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ''
+
+
+def _plain(markup):
+    """The text of a line of the app's display markup, tags removed."""
+    return html.unescape(re.sub(r'<[^>]+>', '', markup or '')).strip()
+
+
+def _cache_rows(path, cache_name):
+    """(value_data, write_ms) of the rows of one cache, oldest first; [] when the file has no CacheData."""
+    if os.path.basename(path) != 'data.db' or 'CacheData' not in _tables(path):
+        return []
+    return _committed_rows(
+        path, f"SELECT value_data, write_ms FROM CacheData WHERE cache_name = '{cache_name}' ORDER BY write_ms")
+
+
+def _payment_ids(path):
+    """The transaction IDs of the payment cards in a conversation database, as text."""
+    ids = set()
+    if 'conversation_card' not in _tables(path):
+        return ids
+    for card_id, blob, created_ms in _committed_rows(
+            path, 'SELECT card_id, paisa_conversation_card, card_creation_timestamp FROM conversation_card'):
+        got = _row(card_id, blob, created_ms)
+        if got is not None and got[1] is not None:
+            ids.add(str(got[1]))
+    return ids
+
+
+def _reference_id(reference):
+    """The transaction ID in a base64 payment reference (its first field, all digits), or ''."""
+    if not reference:
+        return ''
+    try:
+        raw = base64.urlsafe_b64decode(reference + '=' * (-len(reference) % 4))
+    except (binascii.Error, ValueError):
+        return ''
+    value = _text(raw, 1)
+    return value if value.isdigit() else ''
+
+
+@artifact_processor
+def get_googlePay_messages(context):
+    """One row per conversation card that holds a text message."""
+    data_list = []
+    sources = []
+    for file_found in unique_files(context):
+        file_found = str(file_found)
+        if os.path.basename(file_found) != 'data.db' or 'conversation_card' not in _tables(file_found):
+            continue
+        sources.append(file_found)
+        session = _session(file_found, 1)
+        for card_id, blob, created_ms in _committed_rows(file_found, """
+                SELECT card_id, paisa_conversation_card, card_creation_timestamp
+                FROM conversation_card ORDER BY card_creation_timestamp"""):
+            body = _sub(blob, _CARD)
+            if _CHAT not in body:
+                continue
+            poster_id, other_id = _text(body, _POSTER, 7), _text(body, _OTHER, 7)
+            direction = ''
+            if poster_id and other_id:
+                direction = 'Received' if poster_id == other_id else 'Sent'
+            code = _int(body, _CHAT, 2)
+            data_list.append((
+                _utc(created_ms), direction, _text(body, _POSTER, 8, 1),
+                _text(body, _OTHER, 8, 1) or _text(body, _OTHER, 10, 1), _text(body, _CHAT, 1),
+                code if code is not None else '', _text(body, _CONVERSATION, 1), card_id, session,
+            ))
+
+    data_headers = (
+        ('Message Time', 'datetime'), 'Direction', 'Posted By', 'Conversation With', 'Text', 'Message Code',
+        'Conversation ID', 'Card ID', 'Session',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+@artifact_processor
+def get_googlePay_cached_search_transactions(context):
+    """One row per transaction entry in the cached search results, whichever results hold it."""
+    files = [str(f) for f in unique_files(context) if os.path.basename(str(f)) == 'data.db']
+    # Each session's conversation database, by the session folder's own path.
+    conversations = {os.path.dirname(os.path.dirname(f)): f for f in files
+                     if os.path.basename(os.path.dirname(f)) == 'conversation'}
+    data_list = []
+    sources = []
+    for file_found in files:
+        folder = os.path.dirname(file_found)
+        if os.path.basename(folder) != 'protocache' or \
+                os.path.basename(os.path.dirname(folder)) != 'financialInferenceConfigs':
+            continue
+        cached = _cache_rows(file_found, _SEARCH_CACHE)
+        if not cached:
+            continue
+        sources.append(file_found)
+        session = _session(file_found, 2)
+        conversation = conversations.get(os.path.dirname(os.path.dirname(folder)))
+        payment_ids = _payment_ids(conversation) if conversation else None
+        if conversation:
+            sources.append(conversation)
+        entries = {}
+        for value, write_ms in cached:
+            for entry in _every(value, 1, 22):
+                where = _sub(entry, 13)
+                amount, currency = _money(_sub(entry, 5, 2))
+                card_id = _text(where, 5)
+                txn_id = _reference_id(_text(entry, 7, 3, 1, 8, 1, 1))
+                key = card_id or txn_id or (_int(where, 1, 1), _int(where, 1, 2), amount, _text(entry, 1))
+                held = entries.setdefault(key, {'count': 0, 'last': None})
+                held['count'] += 1
+                if isinstance(write_ms, int) and (held['last'] is None or write_ms >= held['last']):
+                    held['last'] = write_ms
+                style = _int(entry, 5, 9, 1)
+                in_cards = ''
+                if txn_id and payment_ids is not None:
+                    in_cards = 'Yes' if txn_id in payment_ids else 'No'
+                held['row'] = (
+                    _seconds(_sub(where, 1)), _SEARCH_DIRECTIONS.get(_int(entry, 6), ''), amount, currency,
+                    _text(entry, 1), style if style is not None else '', in_cards, txn_id, card_id)
+        rows = [e['row'] + (_utc(e['last']), e['count'], session) for e in entries.values()]
+        data_list.extend(sorted(rows, key=lambda r: str(r[0])))
+
+    data_headers = (
+        ('Transaction Time', 'datetime'), 'Direction', 'Amount', 'Currency', 'Name Shown', 'Amount Style Code',
+        'In Conversation Cards', 'Transaction ID', 'Card ID', ('Last Cached', 'datetime'), 'Cached Results',
+        'Session',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+def _phone(number):
+    """"+91 9876543210" from a (country code, number) message, or ''."""
+    code, national = _int(number, 1), _int(number, 2)
+    if national is None:
+        return ''
+    return f'+{code} {national}' if code is not None else str(national)
+
+
+@artifact_processor
+def get_googlePay_linked_accounts(context):
+    """One row per registered instrument and UPI ID in the cached list."""
+    data_list = []
+    sources = []
+    for file_found in unique_files(context):
+        file_found = str(file_found)
+        cached = _cache_rows(file_found, _INSTRUMENTS_CACHE)
+        if not cached:
+            continue
+        sources.append(file_found)
+        session = _session(file_found, 2)
+        seen = {}
+        for value, write_ms in cached:
+            for instrument in _every(value, 1):
+                account, balance = _sub(instrument, 10000), _sub(instrument, 10004)
+                instrument_id, related = _int(instrument, 1), _int(balance, 8)
+                vpa = _text(account, 3)
+                seen[(instrument_id, vpa.lower())] = (
+                    _utc(write_ms), _text(instrument, 13), _text(account, 11, 1), _text(instrument, 4),
+                    _text(account, 2), _text(instrument, 3), vpa, _text(instrument, 6), _text(account, 10),
+                    _phone(_sub(account, 1)) or _phone(_sub(balance, 6)),
+                    str(instrument_id) if instrument_id is not None else '',
+                    str(related) if related is not None else '', session)
+        data_list.extend(seen.values())
+
+    data_headers = (
+        ('List Cached', 'datetime'), 'Type', 'Bank', 'Bank Code', 'Account', 'Last Digits', 'UPI ID', 'Holder Name',
+        'IFSC', 'Phone Number', 'Instrument ID', 'Related Instrument ID', 'Session',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+def _labelled(msg, found=None, depth=0):
+    """{label: value markup} of every (label, value) pair of display markup at any depth of ``msg``."""
+    found = {} if found is None else found
+    msg = message(msg)
+    if not msg or depth > 16:
+        return found
+    if set(msg) == {1, 2}:
+        label = _as_text(msg[1][0])
+        if label.startswith('<font'):
+            found.setdefault(_plain(label), _as_text(msg[2][0]))
+            return found
+    for values in msg.values():
+        for value in values:
+            if isinstance(value, bytes) and len(value) > 2:
+                _labelled(value, found, depth + 1)
+    return found
+
+
+def _markup_time(markup):
+    """The UTC time of the first <tstr type="timestamp" value="<ms>"> in a line of markup, or ''."""
+    hit = re.search(r'<tstr type="timestamp" value="(\d+)"', markup or '')
+    return _utc(int(hit.group(1))) if hit else ''
+
+
+@artifact_processor
+def get_googlePay_autopay_mandates(context):
+    """One row per mandate in the cached list, with its cached details where there are any."""
+    data_list = []
+    sources = []
+    for file_found in unique_files(context):
+        file_found = str(file_found)
+        listed = _cache_rows(file_found, _MANDATE_LIST_CACHE)
+        if not listed:
+            continue
+        sources.append(file_found)
+        session = _session(file_found, 2)
+        details = {}
+        for value, _write_ms in _cache_rows(file_found, _MANDATE_CACHE):
+            mandate_id = _text(value, 1, 1)
+            if mandate_id:
+                details[mandate_id] = _labelled(_sub(value, 6))
+        seen = {}
+        position = 0
+        for value, write_ms in listed:
+            for mandate in _every(value, 1, 1, 3):
+                position += 1
+                line = _sub(mandate, 1)
+                mandate_id = _text(mandate, 100, 1, 1)
+                limit = _text(line, 4)
+                money = re.search(r'units="(-?\d+)" nanos="(-?\d+)" currency="([^"]*)"', limit)
+                amount = round(int(money.group(1)) + int(money.group(2)) / 1e9, 2) if money else ''
+                detail = details.get(mandate_id, {})
+                start, end, method, autopay_number, reference, description = (
+                    detail.get(label, '') for label in _MANDATE_LABELS)
+                seen[mandate_id or position] = (
+                    _utc(write_ms), _markup_time(start), _markup_time(end),
+                    _text(line, 1), _text(line, 2), amount, money.group(3) if money else '',
+                    _plain(limit.split('<money_view')[0]) if money else _plain(limit), _text(line, 8),
+                    _text(line, 6), _text(mandate, 100, 2, 101), _plain(method),
+                    _plain(autopay_number), _plain(reference),
+                    _plain(description), mandate_id, session)
+        data_list.extend(seen.values())
+
+    data_headers = (
+        ('List Cached', 'datetime'), ('Start Date', 'datetime'), ('End Date', 'datetime'), 'Merchant',
+        'Payee UPI ID', 'Limit', 'Currency', 'Limit Qualifier', 'Frequency', 'Status', 'Last Activity',
+        'Payment Method', 'Unique Autopay Number', 'Merchant Reference', 'Description', 'Mandate ID', 'Session',
     )
     return data_headers, data_list, '\n'.join(sources)

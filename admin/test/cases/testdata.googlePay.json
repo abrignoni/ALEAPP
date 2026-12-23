@@ -36,5 +36,64 @@
         }
       }
     }
+  },
+  "case2": {
+    "description": "Synthetic messages, cached search results, registered instruments and Autopay mandates built by admin/test/scripts/google_pay_stores_fixture.py",
+    "maker": "@ganeshbs17, Claude",
+    "make_data": {
+      "input_data_path": "googlepay_stores_synthetic.zip",
+      "os": "Windows-11-10.0.26100-SP0",
+      "timestamp": "2026-12-23T07:38:05.369858",
+      "last_commit": {
+        "hash": "7ef091209d262732e59a1cd28dde21fdacb34b0b",
+        "author_name": "Brigs",
+        "author_email": "abrignoni@gmail.com",
+        "date": "2026-12-15T08:27:12-05:00",
+        "message": "Journal reader: say what a rolled-back or as-found read can hold"
+      }
+    },
+    "artifacts": {
+      "get_googlePay_messages": {
+        "search_patterns": [
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_googlePay_cached_search_transactions": {
+        "search_patterns": [
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/financialInferenceConfigs/protocache/data.db*",
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_googlePay_linked_accounts": {
+        "search_patterns": [
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/upiConfigs/protocache/data.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_googlePay_autopay_mandates": {
+        "search_patterns": [
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/upiConfigs/protocache/data.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
   }
 }

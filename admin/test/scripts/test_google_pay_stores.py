@@ -1,0 +1,133 @@
+"""Google Pay Messages, Cached Search Transactions, Linked Accounts and Autopay Mandates, run over the
+synthetic stores google_pay_stores_fixture.py builds."""
+import datetime
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from scripts.artifacts import googlePay  # noqa: E402
+import google_pay_stores_fixture as fixture  # noqa: E402
+
+UTC = datetime.timezone.utc
+
+
+class Context:
+    def __init__(self, root, files):
+        self.root, self.files = root, files
+
+    def get_files_found(self):
+        return self.files
+
+    def get_relative_path(self, path):
+        return str(pathlib.Path(path).relative_to(self.root))
+
+
+class TestGooglePayStores(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.root = pathlib.Path(cls.folder.name)
+        fixture.write(cls.root)
+        session = cls.root / fixture.ROOT
+        cls.conversation = session / 'conversation/data.db'
+        cls.search = session / 'financialInferenceConfigs/protocache/data.db'
+        cls.upi = session / 'upiConfigs/protocache/data.db'
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def run_artifact(self, function, *files):
+        headers, rows, sources = function.__wrapped__(Context(self.root, list(files)))
+        for row in rows:
+            self.assertEqual(len(row), len(headers))
+        return headers, rows, sources
+
+    def test_messages(self):
+        _headers, rows, sources = self.run_artifact(googlePay.get_googlePay_messages, self.conversation)
+        self.assertEqual(sources, str(self.conversation))
+        self.assertEqual([row[1:8] for row in rows], [
+            ('Received', 'Asha Example', 'Asha Example', 'Hello from the fixture', 1, '/v1/conv-a', 'chat-1'),
+            ('Sent', 'Owner Example', 'Asha Example', 'A reply | with a bar', 2, '/v1/conv-a', 'chat-2'),
+            ('', '', 'Asha Example', 'No poster on this card', 2, '/v1/conv-a', 'chat-3'),
+            ('Sent', 'Owner Example', 'Shop Example', 'To a merchant', 2, '/v1/conv-shop', 'chat-4'),
+        ])
+        self.assertEqual(rows[0][0], datetime.datetime(2026, 1, 1, 10, 0, tzinfo=UTC))
+        self.assertEqual({row[8] for row in rows}, {fixture.SESSION})
+
+    def test_messages_ignore_a_protocache_database(self):
+        _headers, rows, sources = self.run_artifact(googlePay.get_googlePay_messages, self.search)
+        self.assertEqual((rows, sources), ([], ''))
+
+    def test_cached_search_transactions(self):
+        _headers, rows, sources = self.run_artifact(
+            googlePay.get_googlePay_cached_search_transactions, self.search, self.conversation)
+        self.assertEqual(sources.split('\n'), [str(self.search), str(self.conversation)])
+        cached_first = datetime.datetime(2026, 1, 1, 20, 40, tzinfo=UTC)
+        cached_last = datetime.datetime(2026, 1, 1, 21, 40, tzinfo=UTC)
+        when = datetime.datetime(2026, 1, 1, 11, 0, 0, 500000, tzinfo=UTC)
+        self.assertEqual(rows, [
+            (when, 'Sent', 120.0, 'INR', 'Shop Example', 9, 'Yes', '9001', 'CARD1', cached_last, 2,
+             fixture.SESSION),
+            (when + datetime.timedelta(hours=1), 'Received', 75.0, 'INR', 'Asha Example', 16, 'No', '9002',
+             'CARD2', cached_first, 1, fixture.SESSION),
+            (when + datetime.timedelta(hours=2), '', 300.0, 'INR', 'Autopay Example', 25, '', '', 'CARD3',
+             cached_last, 1, fixture.SESSION),
+            (when + datetime.timedelta(hours=3), 'Sent', 5.0, 'INR', 'Bare Example', 9, '', '', '',
+             cached_last, 1, fixture.SESSION),
+        ])
+
+    def test_cached_search_without_the_conversation_database(self):
+        _headers, rows, sources = self.run_artifact(
+            googlePay.get_googlePay_cached_search_transactions, self.search)
+        self.assertEqual(sources, str(self.search))
+        self.assertEqual([row[6] for row in rows], ['', '', '', ''])
+        self.assertEqual([row[7] for row in rows], ['9001', '9002', '', ''])
+
+    def test_cached_search_reads_nothing_from_another_store(self):
+        _headers, rows, sources = self.run_artifact(
+            googlePay.get_googlePay_cached_search_transactions, self.upi, self.conversation)
+        self.assertEqual((rows, sources), ([], ''))
+
+    def test_linked_accounts(self):
+        _headers, rows, sources = self.run_artifact(googlePay.get_googlePay_linked_accounts, self.upi)
+        self.assertEqual(sources, str(self.upi))
+        cached = datetime.datetime(2026, 1, 1, 20, 40, tzinfo=UTC)
+        self.assertEqual(rows, [
+            (cached, 'Savings account', 'Example Bank', 'EXAMPLE', 'XXXXXX1234', '1234', 'holder@okexample',
+             'HOLDER EXAMPLE', 'EXMP0000001', '+91 9000000001', '111', '', fixture.SESSION),
+            (cached, 'Savings account', 'Example Bank', 'EXAMPLE', 'XXXXXX1234', '1234', 'holder-1@okexample',
+             'HOLDER EXAMPLE', 'EXMP0000001', '+91 9000000001', '112', '', fixture.SESSION),
+            (cached, 'UPI Lite', '', 'EXAMPLE', '', '1234', '', '', '', '+91 9000000001', '113', '111',
+             fixture.SESSION),
+        ])
+
+    def test_autopay_mandates(self):
+        _headers, rows, sources = self.run_artifact(googlePay.get_googlePay_autopay_mandates, self.upi)
+        self.assertEqual(sources, str(self.upi))
+        cached = datetime.datetime(2026, 1, 1, 20, 40, 1, tzinfo=UTC)
+        self.assertEqual(rows, [
+            (cached, datetime.datetime(2025, 12, 31, 18, 30, tzinfo=UTC),
+             datetime.datetime(2026, 12, 31, 18, 29, 59, tzinfo=UTC), 'Merchant A', 'merchanta@okexample', 299.0,
+             'INR', 'Up to', 'As presented', 'Autopay cancelled \u2022 1 payment completed',
+             'Executed on 1 Jan 2026, 9:30\u202fpm', 'Example Bank \u2022\u2022\u2022\u2022 1234',
+             'synthautopaynumber0001@okexample', 'synthref0001', 'Synthetic subscription & more', 'MAND1',
+             fixture.SESSION),
+            (cached, '', '', 'Merchant B', 'merchantb@okexample', 49.5, 'INR', 'Up to', 'As presented',
+             'Autopay on \u2022 2 payments completed', 'Executed on 2 Jan 2026, 8:00\u202fam', '', '', '', '',
+             'MAND2', fixture.SESSION),
+            (cached, '', '', 'Merchant C', 'merchantc@okexample', 1000.0, 'INR', 'Up to', 'As presented',
+             'Autopay request expired', '', '', '', '', '', 'MAND3', fixture.SESSION),
+        ])
+
+    def test_stores_read_nothing_from_the_conversation_database(self):
+        for function in (googlePay.get_googlePay_linked_accounts, googlePay.get_googlePay_autopay_mandates):
+            _headers, rows, sources = self.run_artifact(function, self.conversation, self.search)
+            self.assertEqual((rows, sources), ([], ''))
+
+
+if __name__ == '__main__':
+    unittest.main()

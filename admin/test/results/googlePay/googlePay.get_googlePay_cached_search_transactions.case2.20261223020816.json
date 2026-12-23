@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "module_name": "googlePay",
+    "artifact_name": "Google Pay Cached Search Transactions",
+    "function_name": "get_googlePay_cached_search_transactions",
+    "case_number": "case2",
+    "number_of_columns": 12,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 258,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\googlePay\\testdata.googlePay.get_googlePay_cached_search_transactions.case2.zip",
+    "start_time": "2026-12-23T02:08:16.900030+00:00",
+    "end_time": "2026-12-23T02:08:17.064415+00:00",
+    "run_time_seconds": 0.01316213607788086,
+    "last_commit": {
+      "hash": "7ef091209d262732e59a1cd28dde21fdacb34b0b",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-15T08:27:12-05:00",
+      "message": "Journal reader: say what a rolled-back or as-found read can hold"
+    }
+  },
+  "headers": [
+    "Transaction Time",
+    "Direction",
+    "Amount",
+    "Currency",
+    "Name Shown",
+    "Amount Style Code",
+    "In Conversation Cards",
+    "Transaction ID",
+    "Card ID",
+    "Last Cached",
+    "Cached Results",
+    "Session"
+  ],
+  "data": [
+    [
+      1767265200,
+      "Sent",
+      120.0,
+      "INR",
+      "Shop Example",
+      9,
+      "Yes",
+      "9001",
+      "CARD1",
+      1767303600,
+      2,
+      "Ssynthetic1"
+    ],
+    [
+      1767268800,
+      "Received",
+      75.0,
+      "INR",
+      "Asha Example",
+      16,
+      "No",
+      "9002",
+      "CARD2",
+      1767300000,
+      1,
+      "Ssynthetic1"
+    ],
+    [
+      1767272400,
+      "",
+      300.0,
+      "INR",
+      "Autopay Example",
+      25,
+      "",
+      "",
+      "CARD3",
+      1767303600,
+      1,
+      "Ssynthetic1"
+    ],
+    [
+      1767276000,
+      "Sent",
+      5.0,
+      "INR",
+      "Bare Example",
+      9,
+      "",
+      "",
+      "",
+      1767303600,
+      1,
+      "Ssynthetic1"
+    ]
+  ]
+}

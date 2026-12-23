@@ -1,0 +1,81 @@
+{
+  "metadata": {
+    "module_name": "googlePay",
+    "artifact_name": "Google Pay Messages",
+    "function_name": "get_googlePay_messages",
+    "case_number": "case2",
+    "number_of_columns": 9,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 334,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\googlePay\\testdata.googlePay.get_googlePay_messages.case2.zip",
+    "start_time": "2026-12-23T02:08:15.165773+00:00",
+    "end_time": "2026-12-23T02:08:15.313661+00:00",
+    "run_time_seconds": 0.007812738418579102,
+    "last_commit": {
+      "hash": "7ef091209d262732e59a1cd28dde21fdacb34b0b",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-15T08:27:12-05:00",
+      "message": "Journal reader: say what a rolled-back or as-found read can hold"
+    }
+  },
+  "headers": [
+    "Message Time",
+    "Direction",
+    "Posted By",
+    "Conversation With",
+    "Text",
+    "Message Code",
+    "Conversation ID",
+    "Card ID",
+    "Session"
+  ],
+  "data": [
+    [
+      1767261600,
+      "Received",
+      "Asha Example",
+      "Asha Example",
+      "Hello from the fixture",
+      1,
+      "/v1/conv-a",
+      "chat-1",
+      "Ssynthetic1"
+    ],
+    [
+      1767261660,
+      "Sent",
+      "Owner Example",
+      "Asha Example",
+      "A reply | with a bar",
+      2,
+      "/v1/conv-a",
+      "chat-2",
+      "Ssynthetic1"
+    ],
+    [
+      1767261720,
+      "",
+      "",
+      "Asha Example",
+      "No poster on this card",
+      2,
+      "/v1/conv-a",
+      "chat-3",
+      "Ssynthetic1"
+    ],
+    [
+      1767261780,
+      "Sent",
+      "Owner Example",
+      "Shop Example",
+      "To a merchant",
+      2,
+      "/v1/conv-shop",
+      "chat-4",
+      "Ssynthetic1"
+    ]
+  ]
+}
