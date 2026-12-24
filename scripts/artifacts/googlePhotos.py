@@ -55,7 +55,7 @@ __artifacts_v2__ = {
         "description": "Local media indexed by Google Photos (gphotos*.db local_media)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
@@ -65,7 +65,7 @@ __artifacts_v2__ = {
                  "and purge_timestamp values read as Unix milliseconds, cut to whole seconds and written "
                  "as UTC; LAVA shows them in the time zone set in LAVA. Captured Timestamp is the capture_timestamp value read the same way and shown "
                  "as text with no time zone: it is not converted to UTC or to the time zone set in LAVA. On "
-                 "all 2,053 rows of the 9 tested images that held any, it equals utc_timestamp plus the stored "
+                 "every tested image that held rows, it equals utc_timestamp plus the stored "
                  "timezone_offset, so it reads as the capture time at the stored offset. Whether a stored "
                  "offset of 0 is a real offset or means none was recorded is not established. No "
                  "source for the unit is recorded here.",
@@ -82,6 +82,7 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.google.android.apps.photos vc 51079548 | 24 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.photos vc 48388495 | 336 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.photos vc 48388511 | 204 rows",
+            "russell_a14": "Android 14 | com.google.android.apps.photos | 659 rows",
             "userb2_a13": "Android 13 | com.google.android.apps.photos vc 49358716 | 8 rows",
         },
     },
@@ -90,7 +91,7 @@ __artifacts_v2__ = {
         "description": "Media records in the Google Photos remote_media table (gphotos*.db)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
@@ -99,11 +100,17 @@ __artifacts_v2__ = {
                  "Upload Status is the remote_media.upload_status value as stored. Its meaning is not "
                  "established. It held one value on every row of the tested images.\n"
                  "Remote URL is the remote_media.remote_url value with the text '=s0-d' removed "
-                 "where it occurs, so it is not shown exactly as stored."
+                 "where it occurs, so it is not shown exactly as stored.\n"
+                 "Android User is the Android user id read from the storage path of the gphotos database the "
+                 "row came from, so one Android user's rows are kept apart from another's; on russell_a14 "
+                 "user 0 holds 387 rows and user 10 holds 65. Source is that database's file name. A user can "
+                 "have more than one gphotos*.db; what the number in the name distinguishes is not "
+                 "established. On russell_a14 only the gphotos0.db files carried remote rows, the gphotos-1.db "
+                 "files holding none.\n"
                  " Timestamp is the utc_timestamp value read as Unix milliseconds, cut to whole seconds "
                  "and written as UTC; LAVA shows it in the time zone set in LAVA. Captured Timestamp is the capture_timestamp value read the same way "
                  "and shown as text with no time zone: it is not converted to UTC or to the time "
-                 "zone set in LAVA. On all 2,134 rows of the 8 tested images that held any, it equals utc_timestamp plus the stored "
+                 "zone set in LAVA. On every tested image that held rows, and on all 452 rows of russell_a14, it equals utc_timestamp plus the stored "
                  "timezone_offset, so it reads as the capture time at the stored offset. Whether a stored "
                  "offset of 0 is a real offset or means none was recorded is not established. No "
                  "source for the unit is recorded here.",
@@ -120,6 +127,7 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.google.android.apps.photos vc 51079548 | 7 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.photos vc 48388495 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.photos vc 48388511 | 98 rows",
+            "russell_a14": "Android 14 | com.google.android.apps.photos | 452 rows",
             "userb2_a13": "Android 13 | com.google.android.apps.photos vc 49358716 | 3 rows",
         },
     },
@@ -128,7 +136,7 @@ __artifacts_v2__ = {
         "description": "Shared media indexed by Google Photos (gphotos*.db shared_media)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
@@ -137,7 +145,11 @@ __artifacts_v2__ = {
                  "Upload Status is the shared_media.upload_status value as stored. Its meaning is not "
                  "established.\n"
                  "Remote URL is the shared_media.remote_url value with the text '=s0-d' removed "
-                 "where it occurs, so it is not shown exactly as stored."
+                 "where it occurs, so it is not shown exactly as stored.\n"
+                 "Android User is the Android user id read from the storage path of the gphotos database the "
+                 "row came from. No tested image held shared_media rows for more than one Android user, so the "
+                 "split between users is unexercised. Source is that database's file name; what the number in "
+                 "the name distinguishes is not established.\n"
                  " Timestamp is the utc_timestamp value read as Unix milliseconds, cut to whole seconds "
                  "and written as UTC; LAVA shows it in the time zone set in LAVA. Captured Timestamp is the capture_timestamp value read the same way "
                  "and shown as text with no time zone: it is not converted to UTC or to the time "
@@ -157,6 +169,7 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.google.android.apps.photos vc 51079548 | 0 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.photos vc 48388495 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.photos vc 48388511 | 0 rows",
+            "russell_a14": "Android 14 | com.google.android.apps.photos | 0 rows, shared_media empty",
             "userb2_a13": "Android 13 | com.google.android.apps.photos vc 49358716 | 0 rows",
         },
     },
@@ -165,7 +178,7 @@ __artifacts_v2__ = {
         "description": "Folders of local_media rows whose bucket_id is listed in the backup_folders table (gphotos*.db)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "A row is a distinct bucket ID, folder name and folder path taken from the "
@@ -187,18 +200,36 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.google.android.apps.photos vc 51079548 | 0 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.photos vc 48388495 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.photos vc 48388511 | 2 rows",
+            "russell_a14": "Android 14 | com.google.android.apps.photos | 7 rows",
             "userb2_a13": "Android 13 | com.google.android.apps.photos vc 49358716 | 0 rows",
         },
     },
     "get_googlePhotos_cache": {
         "name": "Google Photos - Cache",
-        "description": "Google Photos disk/glide cache entries with cached images",
+        "description": "Google Photos disk/glide cache entries with the cached image where its file is present",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2021-04-14",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "",
+        "notes": "Timestamp is the journal.last_modified_time value read as Unix milliseconds, cut to whole "
+                 "seconds and written as UTC; LAVA shows it in the time zone set in LAVA. No source for the "
+                 "unit is recorded here, and what the time marks is not established.\n"
+                 "Key is the journal.key value, a 64-character hexadecimal string that is also the name of "
+                 "the cached file under cache/glide_cache.\n"
+                 "Image is the glide_cache file whose name equals Key, matched within the Android user that "
+                 "owns the disk_cache database, so one user's cache entry is not matched to another user's "
+                 "identically named file. The match uses the live Android user of the storage path, so a "
+                 "disk_cache read from a rollback snapshot resolves no image. A Key with no file in its own "
+                 "user's glide_cache gives no image. On "
+                 "russell_a14 user 0's 1,749 entries each resolved to a file and user 10's 418 did not, user "
+                 "10's glide_cache not being present in the extraction.\n"
+                 "Android User is the Android user id read from the storage path of the disk_cache database; "
+                 "on russell_a14 user 0 holds 1,749 entries and user 10 holds 418, and it held one value, 0, "
+                 "on every row of the single-user tested images.\n"
+                 "Size is the journal.size value as stored. Pending Deletion is 'Yes' where "
+                 "journal.pending_delete is 1 and blank where it is 0; it was blank on every row of the "
+                 "tested images.",
         "paths": ('*/com.google.android.apps.photos/databases/disk_cache*',
                   '*/com.google.android.apps.photos/cache/glide_cache/*'),
         "output_types": "standard",
@@ -213,6 +244,7 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.google.android.apps.photos vc 51079548 | 43 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.photos vc 48388495 | 68 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.photos vc 48388511 | 704 rows",
+            "russell_a14": "Android 14 | com.google.android.apps.photos | 2167 rows",
             "userb2_a13": "Android 13 | com.google.android.apps.photos vc 49358716 | 5 rows",
         },
     },
@@ -221,11 +253,14 @@ __artifacts_v2__ = {
         "description": "Google Photos local trash entries and the trash files still present (local_trash.db)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "Media shown here is the file still present under files/trash_files matched to a "
-                 "local_trash.db row. Nothing is carved or otherwise recovered.\n"
+        "notes": "Media shown here is the file still present under files/trash_files whose name matches a "
+                 "local_trash.db trash_file_name, matched within the Android user that owns the database so "
+                 "one user's trashed file is not matched to another user's. Nothing is carved or otherwise "
+                 "recovered. No tested image held a local_trash.db row, so this is unexercised on the tested "
+                 "corpus.\n"
                  "Local Path is the local_trash.db local_path value as stored.",
         "paths": ('*/com.google.android.apps.photos/databases/local_trash.db*',
                   '*/com.google.android.apps.photos/files/trash_files/*'),
@@ -241,6 +276,7 @@ __artifacts_v2__ = {
             "samsungs20_a13": "Android 13 | com.google.android.apps.photos vc 51079548 | 0 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.photos vc 48388495 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.apps.photos vc 48388511 | 0 rows",
+            "russell_a14": "Android 14 | com.google.android.apps.photos | 0 rows, local_trash.db present and empty",
             "userb2_a13": "Android 13 | com.google.android.apps.photos vc 49358716 | 0 rows",
         },
     }
@@ -255,7 +291,8 @@ from contextlib import closing
 
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, check_in_media, \
     does_column_exist_in_db, does_table_exist_in_db, is_sqlite_sidecar, logfunc
-from scripts.artifacts.storagePathViews import canonical_path, snapshot_key, unique_files, union_view_rows
+from scripts.artifacts.storagePathViews import (android_user, canonical_path, snapshot_key, store_user,
+                                                unique_files, union_view_rows)
 from scripts.dumpstate_reader import epoch_ms_to_utc
 
 
@@ -423,14 +460,34 @@ def googlePhotosLockedFolder(context):
     return _LOCKED_HEADERS, data, '\n'.join(sources)
 
 
-def _find_media(files_found, key):
-    if not key:
-        return ''
+def _media_by_user_and_name(files_found, context):
+    '''Map (Android user, file name) to a media file.
+
+    A disk_cache key is the glide_cache file name and a trashed item keeps its
+    trash_file_name; both sit in the same app-data copy as the database that names
+    them. Matching the exact file name within the database's own Android user keeps
+    one user's cache from resolving to another user's identically named file. A file
+    whose storage path names no live Android user (a rollback snapshot, or a path
+    outside the known storage views) is left out, so it is never a match target and
+    the empty owner cannot group two users' files together.
+    '''
+    index = {}
     for match in files_found:
         match = str(match)
-        if key in match and not match.lower().endswith(('.db', '-wal', '-shm')):
-            return check_in_media(match, os.path.basename(match))
-    return ''
+        if match.lower().endswith(('.db', '-wal', '-shm')):
+            continue
+        owner = android_user(context.get_relative_path(match))
+        if not owner:
+            continue
+        index.setdefault((owner, os.path.basename(match)), match)
+    return index
+
+
+def _media_for(index, db_user, name):
+    if not db_user or not name:
+        return ''
+    match = index.get((db_user, name))
+    return check_in_media(match, name) if match else ''
 
 
 @artifact_processor
@@ -439,6 +496,7 @@ def get_googlePhotos(context):
     data_list = []
     source_paths = []
     for db_path in _gphotos_dbs(files_found):
+        source_paths.append(db_path)
         source = os.path.basename(db_path)
         folder = _col_or_blank(db_path, 'local_media', 'folder_name')
         msid = _col_or_blank(db_path, 'local_media', 'media_store_id')
@@ -447,8 +505,10 @@ def get_googlePhotos(context):
         purge = ("case purge_timestamp when NULL then '' else datetime(purge_timestamp/1000,'unixepoch') end"
                  if does_column_exist_in_db(db_path, 'local_media', 'purge_timestamp') else "'' as purge_timestamp")
         db = open_sqlite_db_readonly(db_path)
-        cursor = db.cursor()
+        if db is None:
+            continue
         try:
+            cursor = db.cursor()
             cursor.execute(f'''
                 SELECT datetime(utc_timestamp/1000,'unixepoch'), filename, filepath,
                 datetime(capture_timestamp/1000,'unixepoch'), timezone_offset/3600000, width, height, size_bytes,
@@ -457,11 +517,12 @@ def get_googlePhotos(context):
                 FROM local_media
             ''')
             rows = cursor.fetchall()
-        except Exception:  # pylint: disable=W0718
+        except sqlite3.Error as ex:
+            logfunc(f'Could not read local_media in {db_path}: {ex}')
             rows = []
-        db.close()
+        finally:
+            db.close()
         for r in rows:
-            source_paths.append(db_path)
             data_list.append((_str_to_utc(r[0]), r[3] or '', _str_to_utc(r[13]), _str_to_utc(r[14]), source, r[1], r[2], r[4],
                               r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12]))
 
@@ -477,15 +538,19 @@ def get_googlePhotos_remote(context):
     data_list = []
     source_paths = []
     for db_path in _gphotos_dbs(files_found):
+        source_paths.append(db_path)
         source = os.path.basename(db_path)
+        user = store_user(context.get_relative_path(db_path))
         upload = _col_or_blank(db_path, 'remote_media', 'upload_status')
         if does_column_exist_in_db(db_path, 'remote_media', 'inferred_latitude'):
             inferred = 'inferred_latitude, inferred_longitude'
         else:
             inferred = "'' as inferred_latitude, '' as inferred_longitude"
         db = open_sqlite_db_readonly(db_path)
-        cursor = db.cursor()
+        if db is None:
+            continue
         try:
+            cursor = db.cursor()
             cursor.execute(f'''
                 SELECT datetime(utc_timestamp/1000,'unixepoch'), filename, replace(remote_url,'=s0-d',''),
                 datetime(capture_timestamp/1000,'unixepoch'), timezone_offset/3600000,
@@ -493,15 +558,16 @@ def get_googlePhotos_remote(context):
                 FROM remote_media
             ''')
             rows = cursor.fetchall()
-        except Exception:  # pylint: disable=W0718
+        except sqlite3.Error as ex:
+            logfunc(f'Could not read remote_media in {db_path}: {ex}')
             rows = []
-        db.close()
+        finally:
+            db.close()
         for r in rows:
-            source_paths.append(db_path)
-            data_list.append((_str_to_utc(r[0]), r[3] or '', source, r[1], r[2], r[4], r[5], r[6],
+            data_list.append((_str_to_utc(r[0]), r[3] or '', user, source, r[1], r[2], r[4], r[5], r[6],
                               r[7], r[8], r[9], r[10]))
 
-    data_headers = (('Timestamp', 'datetime'), 'Captured Timestamp', 'Source', 'File Name', 'Remote URL',
+    data_headers = (('Timestamp', 'datetime'), 'Captured Timestamp', 'Android User', 'Source', 'File Name', 'Remote URL',
                     'Timezone Offset (hours, truncated)', 'Duration', 'Latitude', 'Longitude',
                     'Inferred Latitude', 'Inferred Longitude', 'Upload Status')
     return data_headers, data_list, '\n'.join(source_paths)
@@ -513,26 +579,31 @@ def get_googlePhotos_shared(context):
     data_list = []
     source_paths = []
     for db_path in _gphotos_dbs(files_found):
+        source_paths.append(db_path)
         if not does_table_exist_in_db(db_path, 'shared_media'):
             continue
         source = os.path.basename(db_path)
+        user = store_user(context.get_relative_path(db_path))
         db = open_sqlite_db_readonly(db_path)
-        cursor = db.cursor()
+        if db is None:
+            continue
         try:
+            cursor = db.cursor()
             cursor.execute('''
                 SELECT datetime(utc_timestamp/1000,'unixepoch'), filename, replace(remote_url,'=s0-d',''),
                 size_bytes, datetime(capture_timestamp/1000,'unixepoch'), timezone_offset/3600000, upload_status
                 FROM shared_media
             ''')
             rows = cursor.fetchall()
-        except Exception:  # pylint: disable=W0718
+        except sqlite3.Error as ex:
+            logfunc(f'Could not read shared_media in {db_path}: {ex}')
             rows = []
-        db.close()
+        finally:
+            db.close()
         for r in rows:
-            source_paths.append(db_path)
-            data_list.append((_str_to_utc(r[0]), r[4] or '', source, r[1], r[2], r[3], r[5], r[6]))
+            data_list.append((_str_to_utc(r[0]), r[4] or '', user, source, r[1], r[2], r[3], r[5], r[6]))
 
-    data_headers = (('Timestamp', 'datetime'), 'Captured Timestamp', 'Source', 'File Name', 'Remote URL',
+    data_headers = (('Timestamp', 'datetime'), 'Captured Timestamp', 'Android User', 'Source', 'File Name', 'Remote URL',
                     'Size', 'Timezone Offset (hours, truncated)', 'Upload Status')
     return data_headers, data_list, '\n'.join(source_paths)
 
@@ -543,12 +614,15 @@ def get_googlePhotos_folders(context):
     data_list = []
     source_paths = []
     for db_path in _gphotos_dbs(files_found):
+        source_paths.append(db_path)
         if not does_table_exist_in_db(db_path, 'backup_folders'):
             continue
         source = os.path.basename(db_path)
         db = open_sqlite_db_readonly(db_path)
-        cursor = db.cursor()
+        if db is None:
+            continue
         try:
+            cursor = db.cursor()
             cursor.execute('''
                 SELECT DISTINCT(local_media.bucket_id), local_media.folder_name,
                 rtrim(local_media.filepath, replace(local_media.filepath, '/', ''))
@@ -556,11 +630,12 @@ def get_googlePhotos_folders(context):
                 WHERE local_media.bucket_id = backup_folders.bucket_id
             ''')
             rows = cursor.fetchall()
-        except Exception:  # pylint: disable=W0718
+        except sqlite3.Error as ex:
+            logfunc(f'Could not read backup_folders in {db_path}: {ex}')
             rows = []
-        db.close()
+        finally:
+            db.close()
         for r in rows:
-            source_paths.append(db_path)
             data_list.append((source, r[0], r[1], r[2]))
 
     data_headers = ('Source', 'Bucket ID', 'Folder Name', 'Folder Path')
@@ -572,27 +647,34 @@ def get_googlePhotos_cache(context):
     files_found = unique_files(context)
     data_list = []
     source_paths = []
+    media_index = _media_by_user_and_name(files_found, context)
     for file_found in files_found:
         file_found = str(file_found)
         if not file_found.lower().endswith('disk_cache'):
             continue
         source_paths.append(file_found)
+        user = store_user(context.get_relative_path(file_found))
+        media_user = android_user(context.get_relative_path(file_found))
         db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
+        if db is None:
+            continue
         try:
+            cursor = db.cursor()
             cursor.execute('''
                 SELECT datetime(last_modified_time/1000,'unixepoch'), key, size,
                 CASE pending_delete WHEN 0 THEN '' WHEN 1 THEN 'Yes' END
                 FROM journal
             ''')
             rows = cursor.fetchall()
-        except Exception:  # pylint: disable=W0718
+        except sqlite3.Error as ex:
+            logfunc(f'Could not read journal in {file_found}: {ex}')
             rows = []
-        db.close()
+        finally:
+            db.close()
         for r in rows:
-            data_list.append((_str_to_utc(r[0]), r[1], _find_media(files_found, r[1]), r[2], r[3]))
+            data_list.append((_str_to_utc(r[0]), r[1], _media_for(media_index, media_user, r[1]), r[2], r[3], user))
 
-    data_headers = (('Timestamp', 'datetime'), 'Key', ('Image', 'media'), 'Size', 'Pending Deletion')
+    data_headers = (('Timestamp', 'datetime'), 'Key', ('Image', 'media'), 'Size', 'Pending Deletion', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
 
 
@@ -601,26 +683,32 @@ def get_googlePhotos_trash(context):
     files_found = unique_files(context)
     data_list = []
     source_paths = []
+    media_index = _media_by_user_and_name(files_found, context)
     for file_found in files_found:
         file_found = str(file_found)
         if not file_found.lower().endswith('local_trash.db'):
             continue
         source_paths.append(file_found)
+        media_user = android_user(context.get_relative_path(file_found))
         msid = _col_or_blank(file_found, 'local', 'media_store_id')
         db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
+        if db is None:
+            continue
         try:
+            cursor = db.cursor()
             cursor.execute(f'''
                 SELECT datetime(deleted_time/1000,'unixepoch'), local_path, content_uri, trash_file_name, {msid},
                 CASE is_video WHEN 0 THEN '' WHEN 1 THEN 'Yes' END
                 FROM local
             ''')
             rows = cursor.fetchall()
-        except Exception:  # pylint: disable=W0718
+        except sqlite3.Error as ex:
+            logfunc(f'Could not read local in {file_found}: {ex}')
             rows = []
-        db.close()
+        finally:
+            db.close()
         for r in rows:
-            data_list.append((_str_to_utc(r[0]), r[1], r[2], r[3], _find_media(files_found, r[3]), r[5], r[4]))
+            data_list.append((_str_to_utc(r[0]), r[1], r[2], r[3], _media_for(media_index, media_user, r[3]), r[5], r[4]))
 
     data_headers = (('Timestamp', 'datetime'), 'Local Path', 'Content URI', 'File Name', ('Image', 'media'),
                     'Is Video', 'Media Store ID')
