@@ -4,14 +4,14 @@ __artifacts_v2__ = {
         "description": "Get Information relative to the weight data in the database cache-database from the table weight in the Garmin Connect app",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}, Claude",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-12-19",
+        "last_update_date": "2026-12-23",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
                  "GarminJson, garmin and Garmin*API modules. Date is the date column read as Unix milliseconds "
                  "and shown in UTC; no source for that unit is recorded here. What the date value marks "
-                 "is not established.",
+                 "is not established. Weight is shown as stored; its unit is not established here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
@@ -49,7 +49,7 @@ def get_garmin_weight(context):
             all_rows = []
         else:
             cursor.execute('''
-                Select samplePk, "date", weight
+                Select "date", weight
                 from weight
             ''')
             all_rows = cursor.fetchall()
@@ -62,8 +62,8 @@ def get_garmin_weight(context):
 
     data_list = []
     for row in all_rows:
-        date = datetime.datetime.fromtimestamp(int(row[1]) / 1000, datetime.timezone.utc) if row[1] else ''
-        data_list.append((date, row[0], row[2]))
+        date = datetime.datetime.fromtimestamp(int(row[0]) / 1000, datetime.timezone.utc) if row[0] else ''
+        data_list.append((date, row[1]))
 
-    data_headers = (('Date', 'datetime'), 'samplePk', 'Weight')
+    data_headers = (('Date', 'datetime'), 'Weight')
     return data_headers, data_list, source_path

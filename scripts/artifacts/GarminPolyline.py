@@ -5,20 +5,22 @@ __artifacts_v2__ = {
         "description": "GPS activities decoded from the Garmin Connect cache (activity_polyline)",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-23",
         "requirements": "polyline",
         "category": "Health & Fitness",
         "notes": "The route is decoded from activity_polyline.encodedSamples and rendered offline "
                  "as an image and a KML file; no online lookup is made. Only activities with a "
                  "polyline row are reported. Latitude and Longitude are the first decoded point "
                  "and End Latitude and End Longitude the last. Duration (min) is the stored "
-                 "duration divided by 60 and rounded. No tested image held a row."
+                 "duration divided by 60 and rounded."
                  " Last Updated is the lastUpdated value read as Unix milliseconds and shown in UTC; "
                  "no source for that unit is recorded here.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "all",
         "artifact_icon": "activity",
         "sample_data": {
+            "hickman_a13": "Android 13 | com.garmin.android.apps.connectmobile vc 6998 | 8 rows",
+            "pixel3_a11": "Android 11 | com.garmin.android.apps.connectmobile vc 5598 | 3 rows",
             "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 0 rows",
         },
     }
