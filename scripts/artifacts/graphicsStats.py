@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Rendering the platform recorded for an app on one day, with the window it covers and the app version",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Installed Apps",
         "sample_data": {
@@ -182,7 +182,7 @@ def graphics_stats(context):
         ('Day', 'date'), ('Stats Start', 'datetime'), ('Stats End', 'datetime'),
         'Package', 'Version Code', 'Total Frames', 'Janky Frames', 'Missed Vsync',
         'High Input Latency', 'Slow UI Thread', 'Slow Bitmap Upload', 'Slow Draw',
-        'Missed Deadline', 'Pipeline', 'UID', 'File Version', 'Source File')
+        'Missed Deadline', 'Pipeline', 'UID', 'File Version')
     data_list = []
     sources = []
 
@@ -227,7 +227,6 @@ def graphics_stats(context):
             *[summary.get(n, '') for n, _ in SUMMARY_FIELDS],
             PIPELINE.get(pipeline, pipeline if pipeline is not None else ''),
             top.get(F_UID, ''), version,
-            context.get_relative_path(file_found),
         ))
         if file_found not in sources:
             sources.append(file_found)

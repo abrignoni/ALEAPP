@@ -78,15 +78,16 @@ class GroupMeStoresTest(unittest.TestCase):
                   for view in ('data/data', 'data/user/0', 'data_mirror/data_ce/null/0')]
         _, rows, source = self._run(list(reversed(stores)))
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0][-1], 'data/data/com.groupme.android/databases/groupme.db')
+        self.assertEqual(rows[0][-1], '0')
         self.assertEqual(source, stores[0])
 
     def test_a_second_android_user_is_read_too(self):
         owner = self._store('data/data/com.groupme.android/databases', ['Owner Group'])
         second = self._store('data/user/10/com.groupme.android/databases', ['Second User Group'])
         headers, rows, source = self._run([second, owner])
-        self.assertEqual(headers[-1], 'Source File')
+        self.assertEqual(headers[-1], 'Android User')
         self.assertEqual(sorted(row[1] for row in rows), ['Owner Group', 'Second User Group'])
+        self.assertEqual(sorted(row[-1] for row in rows), ['0', '10'])
         self.assertEqual(sorted(source.split('\n')), sorted([owner, second]))
 
 
