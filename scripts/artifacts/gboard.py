@@ -7,10 +7,12 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "On the tested images the clips table held the same four entries, with the same "
-                 "stored timestamp, on unrelated devices, so these are not user clipboard content. "
-                 "Whether this store captures text the user copies was not seen on the tested data, "
-                 "so the absence of user clips here is a limit of the tested data.",
+        "notes": "On the nine tested images that carry the clips table it held the same four text "
+                 "entries, byte for byte, across several device makes and Android versions (one an "
+                 "emulator), so these entries are not user-entered clipboard content. The stored "
+                 "timestamp was not uniform across the images (seven distinct values across the "
+                 "nine). Whether this store captures text the user copies was not seen on the "
+                 "tested data, so the absence of user clips here is a limit of the tested data.",
         "paths": ('*/com.google.android.inputmethod.latin/databases/gboard_clipboard.db*',
                   '*/com.google.android.inputmethod.latin/files/clipboard_image/*'),
         "output_types": "standard",
@@ -75,7 +77,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "When the extraction holds this database under more than one storage path (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is reported once, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. On emu_a15_oss_v2 this added 1 row (36 to 37). Each Android user's copy is read on its own, and an Android User column shows which user's copy a row came from.",
+        "notes": "When the extraction holds this database under more than one storage path (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is reported once, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. On emu_a15_oss_v2 this added 1 row (36 to 37). Each Android user's copy is read on its own, and an Android User column names the user whose storage held each row (blank for a row read from a rollback snapshot, whose user the column does not resolve; no tested image carried such a snapshot of this store).",
         "paths": ('*/com.google.android.inputmethod.latin/databases/trainingcachev3.db*',),
         "output_types": "standard",
         "artifact_icon": "brand-chrome",

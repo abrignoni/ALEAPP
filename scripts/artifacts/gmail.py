@@ -12,7 +12,11 @@ __artifacts_v2__ = {
                  "user's active account. Duplicate storage spellings of the same file "
                  "(data/data, data/user/<n>, data_mirror) are collapsed before reading, and "
                  "files are read in sorted path order so the output does not depend on the "
-                 "host platform's directory listing order.",
+                 "host platform's directory listing order. An Android User column names the "
+                 "user whose storage held each row, and a Source File column keeps the "
+                 "relative path so a copy read from a rollback snapshot, which this column "
+                 "leaves with a blank Android User, stays distinct from the live file. No "
+                 "tested image carried such a snapshot of Gmail.xml.",
         "paths": ('*/com.google.android.gm/shared_prefs/Gmail.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "mail",
@@ -82,7 +86,7 @@ def get_gmailActive(context):
             if child.attrib.get('name') == "active-account" and child.text:
                 logfunc("Active gmail account found: " + child.text)
                 relative = Context.get_relative_path(file_found)
-                data_list.append((child.text, android_user(relative)))
+                data_list.append((child.text, android_user(relative), relative))
 
-    data_headers = ('Active Gmail Address', 'Android User')
+    data_headers = ('Active Gmail Address', 'Android User', 'Source File')
     return data_headers, data_list, '\n'.join(sorted(source_paths))
