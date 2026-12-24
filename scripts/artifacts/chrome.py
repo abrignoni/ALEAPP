@@ -191,10 +191,15 @@ __artifacts_v2__ = {
                        "referrer, target path, type, stored state codes and sizes",
         "author": "@abrignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2020-03-19",
-        "last_update_date": "2026-12-21",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Browsers",
-        "notes": "Tab URL is the downloads.tab_url column, the page the download was started from. Source URL "
+        "notes": "Last Opened From Browser is downloads.last_access_time. Chromium sets it when the browser opens "
+                 "the download "
+                 "(https://github.com/chromium/chromium/blob/c23ff452476d1b6322d73b9b629420ef119d0388/components/download/internal/common/download_item_impl.cc#L738-L739), "
+                 "so a blank does not show that the file was never opened. The code of other browsers listed here "
+                 "was not read. "
+                 "Tab URL is the downloads.tab_url column, the page the download was started from. Source URL "
                  "Chain is the downloads_url_chains rows of the download in chain_index order, joined with ' "
                  "-> '. Chromium describes the first as the URL the request went to and the last as the URL "
                  "the data came from "
@@ -745,7 +750,7 @@ def get_chromeSearchTerms(context):
 @artifact_processor
 def get_chromeDownloads(context):
     all_data = []
-    data_headers = ['Start Time', 'End Time', 'Last Access Time', 'Last-Modified', 'Source URL Chain', 'Tab URL',
+    data_headers = ['Start Time', 'End Time', 'Last Opened From Browser', 'Last-Modified', 'Source URL Chain', 'Tab URL',
                     'Referrer', 'Target Path', 'MIME Type', 'State (as stored)',
                     'Danger Type (as stored)', 'Interrupt Reason (as stored)', 'Opened?', 'Received Bytes', 'Total Bytes',
                     'ETag (as stored)', 'Last-Modified (as stored)']

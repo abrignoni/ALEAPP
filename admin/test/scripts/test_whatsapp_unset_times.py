@@ -104,7 +104,7 @@ class WhatsAppUnsetTimesTest(unittest.TestCase):
     def test_call_times(self):
         rows = self._rows(WhatsApp.get_whatsapp_call_logs, MODERN, [(
             'INSERT INTO call_log VALUES (?,1,NULL,1,?,0,60)', [(1, -1), (2, SENT_MS)])])
-        self.assertEqual([(row['Call Start Timestamp'], row['Call End Timestamp']) for row in rows],
+        self.assertEqual([(row['Call Start Timestamp'], row['Call End Timestamp (calculated)']) for row in rows],
                          [('', ''), (SENT, '2026-01-01 00:01:00')])
 
     def test_extended_times(self):

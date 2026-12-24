@@ -54,7 +54,7 @@ class CallLogsTest(unittest.TestCase):
             sorted((row['number'], row['Android User'], row['direction']) for row in rows))
         self.assertEqual({'2026-01-01T00:00:00.123000+00:00'}, {row['start_date'].isoformat() for row in rows})
         self.assertEqual(['2026-01-01T00:00:05.123000+00:00', None],
-                         [row['end_date'] and row['end_date'].isoformat() for row in rows if row['name'] is None])
+                         [row['Start Plus Talk Time (calculated)'] and row['Start Plus Talk Time (calculated)'].isoformat() for row in rows if row['name'] is None])
 
 
 if __name__ == '__main__':

@@ -1,16 +1,20 @@
 # pylint: disable=W0718
 __artifacts_v2__ = {
     "get_citymapperLocationHistory" : {
-        "name": "Citymapper - Location History",
-        "description": "Parses the locationhistoryentry table of the Citymapper app database (address, date, coordinates, name and role, as stored); what action adds an entry is not established",
+        "name": "Citymapper - Searched or Picked Places",
+        "description": "Parses the locationhistoryentry table of the Citymapper app database (address, date, coordinates, name and role, as stored)",
         "author": "Funeoz, @AlexisBrignoni, Codex, Claude",
         "creation_date":"2025-12-12",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category" : "Locations & Maps",
-        "notes": "Interactive online folium map removed; locations are exported to KML by the framework. The "
-                 "Date column holds the table's date value as stored, with no conversion: its unit and epoch "
-                 "are not established, no source for them was found and no registered test image holds this "
+        "notes": "A published analysis with test data on Citymapper 10.43 and 10.44 describes this table as "
+                 "places searched for or picked on the map, not positions of the phone "
+                 "(https://andyjsmith.pages.dev/posts/Forensic-Analysis-of-Citymapper-for-Android/). Other "
+                 "versions were not checked. "
+                 "Interactive online folium map removed; locations are exported to KML by the framework. The "
+                 "Date column holds the table's date value as stored, with no conversion: the analysis cited "
+                 "here describes it as local time text with no time zone. No registered test image holds this "
                  "database. Where an extraction carries the same database under more than one storage path "
                  "(data/data, data/user/N, data_mirror), one copy per Android user is read, and Android User "
                  "names that user; it is blank for a copy outside those paths, such as a rollback snapshot.",

@@ -34,13 +34,15 @@ __artifacts_v2__ = {
         "description": "Text messages recorded inside the backup files SMS Backup and Restore wrote",
         "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "sample_data": {
             "emu_a15_oss_v16": "SMS Backup & Restore 10.26.010 | 3 rows",
         },
-        "notes": "One row per <sms> element inside a backup file the app wrote. These are "
+        "notes": "Date Sent (as stored) is the element's date_sent attribute, shown in UTC. What it marks is not "
+                 "established. "
+                 "One row per <sms> element inside a backup file the app wrote. These are "
                  "messages as they stood when the backup ran, so a row can describe a message "
                  "that is no longer on the device. "
                  "Timestamp is the element's date attribute, Unix milliseconds, reported as UTC. "
@@ -177,7 +179,7 @@ def smsbackuprestore_messages(context):
 
     data_list.sort(key=lambda row: row[0], reverse=True)
     data_headers = (
-        ('Timestamp', 'datetime'), ('Date Sent', 'datetime'), 'Direction', 'Number', 'Message',
+        ('Timestamp', 'datetime'), ('Date Sent (as stored)', 'datetime'), 'Direction', 'Number', 'Message',
         'Contact Name (as stored)', 'Readable Date (as stored)', 'Read (as stored)',
         'Backup File', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

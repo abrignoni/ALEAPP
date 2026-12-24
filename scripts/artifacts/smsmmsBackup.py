@@ -4,10 +4,12 @@ __artifacts_v2__ = {
         "description": "MMS messages from the telephony provider's backup files, in an adb backup archive or in the provider's files folder in user_de",
         "author": "@ydkhatri, @G33KF, Claude",
         "creation_date": "2024-08-15",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "In an adb backup archive, d_f is the app's device-protected files folder. On the device that "
+        "notes": "Date Sent (as stored) is date_sent in the backup file, shown in UTC. What sets it is not "
+                 "established. "
+                 "In an adb backup archive, d_f is the app's device-protected files folder. On the device that "
                  "folder is data/user_de/<n>/com.android.providers.telephony/files/, also reachable as "
                  "data_mirror/data_de/<volume>/<n>/com.android.providers.telephony/files/; the same *_backup "
                  "files are read there, decoded the same way, and one copy is kept when both views hold it. "
@@ -51,10 +53,18 @@ __artifacts_v2__ = {
         "description": "SMS messages from the telephony provider's backup files, in an adb backup archive or in the provider's files folder in user_de",
         "author": "@ydkhatri, @G33KF, Claude",
         "creation_date": "2024-08-15",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "In an adb backup archive, d_f is the app's device-protected files folder. On the device that "
+        "notes": "Network or Delivery Report Time is date_sent. In the AOSP Messaging app a received text gets "
+                 "the message's own timestamp there "
+                 "(https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/sms/MmsUtils.java#1035), "
+                 "which is set by the network, and a sent text gets this phone's clock when a delivery report "
+                 "arrives "
+                 "(https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/datamodel/action/ProcessDeliveryReportAction.java#66). "
+                 "It is blank for a stored 0. Google Messages and the messaging apps of phone makers were not "
+                 "read. "
+                 "In an adb backup archive, d_f is the app's device-protected files folder. On the device that "
                  "folder is data/user_de/<n>/com.android.providers.telephony/files/, also reachable as "
                  "data_mirror/data_de/<volume>/<n>/com.android.providers.telephony/files/; the same *_backup "
                  "files are read there, decoded the same way, and one copy is kept when both views hold it. "
@@ -198,7 +208,7 @@ def get_mms_from_backup(context):
 
     data_headers = (
         ('Date', 'datetime'),
-        ('Date sent', 'datetime'),
+        ('Date Sent (as stored)', 'datetime'),
         'Message Box',
         'Recipients',
         'Body',
@@ -241,5 +251,5 @@ def get_sms_from_backup(context):
                 json.dumps([folder, address], ensure_ascii=False),
             ))
 
-    data_headers = (('Date', 'datetime'), ('Date sent', 'datetime'), 'Direction', ('Address', 'phonenumber'), 'Body', 'Read', 'Type', 'recipients', 'Status', 'Source File', 'Conversation Key')
+    data_headers = (('Date', 'datetime'), ('Network or Delivery Report Time', 'datetime'), 'Direction', ('Address', 'phonenumber'), 'Body', 'Read', 'Type', 'recipients', 'Status', 'Source File', 'Conversation Key')
     return data_headers, data_list, '\n'.join(sources)

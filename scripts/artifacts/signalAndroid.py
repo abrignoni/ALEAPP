@@ -96,10 +96,13 @@ __artifacts_v2__ = {
         "description": "Parses the Signal call log, including call type, direction and outcome.",
         "author": "Alexis Brignoni, @G33KF, Claude",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
+        "notes": ("Marked Deleted (by the app) is the phone's clock when Signal marked the call as deleted, which "
+                 "a deletion synced from a linked device also does "
+                 "(https://github.com/signalapp/Signal-Android/blob/c05596c69b6af86bd7383ff32c30090f6d80d0d2/app/src/main/java/org/thoughtcrime/securesms/database/CallTable.kt#L404-L455). "
+                 "Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
                   "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
                   "is kept, and each database is opened with the key of its own Android user "
                   "first, the others only when that key does not open it; a database no key opens "
@@ -107,7 +110,7 @@ __artifacts_v2__ = {
                   " the one key the extraction holds and gave no rows. Call type, direction and "
                   "outcome are the Type, Direction and Event values defined by CallTable, which "
                   "lists call types 0 Audio, 1 Video, 3 Group and 4 Ad hoc with no type 2; codes "
-                  "outside those sets are reported with their raw value. Deleted Timestamp had no"
+                  "outside those sets are reported with their raw value. Marked Deleted (by the app) had no"
                   " value on any row on pixel7a_a14, hc_pixel8pro_a16, sharon_a14 and sharon_a13;"
                   " Contact, Phone Number and Outcome (Accepted) each held one value on all rows "
                   "on pixel7a_a14 and hc_pixel8pro_a16, which hold calls with one contact; Call "
@@ -191,10 +194,11 @@ __artifacts_v2__ = {
                         "clock at L722 of commit ad141bb6af88ef67aea05d3d0e55cf9760fe56eb)."),
         "author": "Alexis Brignoni, @kalink0, @G33KF, Claude",
         "creation_date": "2026-07-25",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
+        "notes": ("Group First Saved on This Phone is groups.timestamp. It is not when the group was made. "
+                 "Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
                   "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
                   "is kept, and each database is opened with the key of its own Android user "
                   "first, the others only when that key does not open it; a database no key opens "
@@ -1346,7 +1350,7 @@ def get_signalCalls(context):
         'Direction',
         'Outcome',
         'Read',
-        ('Deleted Timestamp', 'datetime'),
+        ('Marked Deleted (by the app)', 'datetime'),
         'Call ID',
     )
     return data_headers, data_list, '\n'.join(sources)
@@ -1411,7 +1415,7 @@ def get_signalGroups(context):
         connection.close()
 
     data_headers = (
-        ('Created Timestamp', 'datetime'),
+        ('Group First Saved on This Phone', 'datetime'),
         'Group Title',
         'Member Count',
         'Members',

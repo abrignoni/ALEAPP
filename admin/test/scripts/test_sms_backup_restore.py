@@ -1,4 +1,4 @@
-"""SMS Backup and Restore Messages gets a conversation view, with Date Sent beside Timestamp.
+"""SMS Backup and Restore Messages gets a conversation view, with Date Sent (as stored) beside Timestamp.
 
 The backup file has the element and attribute layout the app writes; every value is invented."""
 import datetime
@@ -42,7 +42,7 @@ class SmsBackupRestoreTests(unittest.TestCase):
         view = module.__artifacts_v2__['smsbackuprestore_messages']['data_views']['conversation']
         headers, _, _ = module.smsbackuprestore_messages.__wrapped__(self.context)
         names = [h[0] if isinstance(h, tuple) else h for h in headers]
-        self.assertEqual(names, ['Timestamp', 'Date Sent', 'Direction', 'Number', 'Message',
+        self.assertEqual(names, ['Timestamp', 'Date Sent (as stored)', 'Direction', 'Number', 'Message',
                                  'Contact Name (as stored)', 'Readable Date (as stored)', 'Read (as stored)',
                                  'Backup File', 'Android User'])
         for role in ('conversationDiscriminatorColumn', 'textColumn', 'directionColumn', 'timeColumn',

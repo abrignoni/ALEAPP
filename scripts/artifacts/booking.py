@@ -285,11 +285,11 @@ __artifacts_v2__ = {
         },
     },
     "booking_destination_searches": {
-        "name": "Booking - Destination Searches",
+        "name": "Booking - Places Returned by Searches",
         "description": "Parses cached destination autocomplete responses from the Booking.com Android app.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",
-        "last_update_date": "2026-12-17",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Travel & Vehicles",
         "notes": "Read from the app's OkHttp response cache. The text parameter of the cached "

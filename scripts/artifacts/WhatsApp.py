@@ -90,13 +90,13 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Call Start Timestamp and Call End Timestamp are blank where the stored call time is 0 or less. "
+        "notes": "Call Start Timestamp and Call End Timestamp (calculated) are blank where the stored call time is 0 or less. "
                  "A call whose jid is a LID jid (...@lid) is matched to wa.db contacts through "
                  "msgstore.db jid_map when that table exists. Calls that match no contact are "
                  "still reported. With no wa.db every call is still reported and an incoming "
                  "call's Caller is shown by jid; run on copies of the 12 listed images' "
                  "msgstore.db with wa.db left out, the artifact reported the same number of "
-                 "calls as with it. Call End Timestamp is not stored: it is the call's "
+                 "calls as with it. Call End Timestamp (calculated) is not stored: it is the call's "
                  "timestamp plus its duration read as seconds. On an outgoing call Caller "
                  "reads Self and Caller JID is blank. For an incoming call that matches no "
                  "contact, or whose contact has no WhatsApp name, Caller is shown by jid. The "
@@ -1213,7 +1213,7 @@ def _whatsapp_call_logs(store):
                               row[5], row[6], row[7]))
         db.close()
 
-    data_headers = (('Call Start Timestamp', 'datetime'), ('Call End Timestamp', 'datetime'),
+    data_headers = (('Call Start Timestamp', 'datetime'), ('Call End Timestamp (calculated)', 'datetime'),
                     'Call Duration', 'Group Name', 'Call Direction', 'Caller', 'Caller JID',
                     'Call Type')
     return data_headers, data_list, source
