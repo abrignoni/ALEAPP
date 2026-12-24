@@ -10,20 +10,20 @@
     "media_checkins": 9,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/smsmms/testdata.smsmms.get_sms_mms_combined.anne_a15.zip",
-    "start_time": "2026-12-06T00:36:31.814289+00:00",
-    "end_time": "2026-12-06T00:36:31.891791+00:00",
-    "run_time_seconds": 0.03687024116516113,
+    "start_time": "2026-12-24T13:25:41.766906+00:00",
+    "end_time": "2026-12-24T13:25:41.878303+00:00",
+    "run_time_seconds": 0.06388592720031738,
     "last_commit": {
-      "hash": "03e7e357286310ff96cca9feddca85fd7fadff26",
+      "hash": "bf30a0359d12eab6d8ab16d1865484b4c66644b7",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-11-25T23:52:22-05:00",
-      "message": "Leave out ALEX rebuild rows whose _id is not a whole number"
+      "date": "2026-12-24T08:15:22-05:00",
+      "message": "Name times and places by what the stored value is"
     }
   },
   "headers": [
     "Date",
-    "Date Sent",
+    "date_sent",
     "Direction",
     "Address",
     "Body",

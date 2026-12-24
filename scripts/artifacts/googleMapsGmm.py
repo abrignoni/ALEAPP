@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "Parse Google Maps GMM directions (gmm_storage.db)",
         "author": "@AlexisBrignoni, @G33KF, Claude",
         "creation_date": "2022-12-30",
-        "last_update_date": "2026-12-21",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "A row is a directions URL whose text starts with /dir/, read from a gmm_storage_table record "
@@ -22,7 +22,7 @@ __artifacts_v2__ = {
                  "one record is one row (no record of those images holds two); records with none are not "
                  "reported. \"https://google.com/maps\" is prepended by this parser, not stored. The waypoints "
                  "are the path segments after /dir/, up to ?, a segment starting with @ (the map view) or one "
-                 "holding = (data=, am=). Latitude and Longitude are the first waypoint and To Latitude and To "
+                 "holding = (data=, am=). First Route Point Latitude and Longitude are the first waypoint and To Latitude and To "
                  "Longitude the last, each where it is a \"lat,lon\" pair, as written and not range-checked; a "
                  "waypoint written as a place name gives no position. When the last waypoint is not a pair, To "
                  "Latitude and To Longitude are the last !2d and !1d values of the URL, which may belong to "
@@ -272,7 +272,7 @@ def get_googleMapsGmm(context):
             logfunc(f'Google Maps Directions: {inside} /dir/ string(s) in {source} are not a string field of '
                     'their own; each is reported from /dir/ to the first control byte')
 
-    data_headers = ('Directions URL', 'Latitude', 'Longitude', 'To Latitude', 'To Longitude',
+    data_headers = ('Directions URL', 'First Route Point Latitude', 'First Route Point Longitude', 'To Latitude', 'To Longitude',
                     'Row ID', 'Type', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
 

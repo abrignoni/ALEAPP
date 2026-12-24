@@ -10,20 +10,20 @@
     "media_checkins": 9,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/smsmms/testdata.smsmms.get_sms_mms_mms.anne_a15.zip",
-    "start_time": "2026-09-02T15:09:46.820891+00:00",
-    "end_time": "2026-09-02T15:09:46.871860+00:00",
-    "run_time_seconds": 0.005198240280151367,
+    "start_time": "2026-12-24T13:25:42.130466+00:00",
+    "end_time": "2026-12-24T13:25:42.243961+00:00",
+    "run_time_seconds": 0.008485794067382812,
     "last_commit": {
-      "hash": "eec585da062524ba5d7bb64bf2412ed043e0fd60",
+      "hash": "bf30a0359d12eab6d8ab16d1865484b4c66644b7",
       "author_name": "Brigs",
       "author_email": "abrignoni@gmail.com",
-      "date": "2026-08-27T22:40:27-05:00",
-      "message": "Re-derive stale sample_data row counts for four more corpora"
+      "date": "2026-12-24T08:15:22-05:00",
+      "message": "Name times and places by what the stored value is"
     }
   },
   "headers": [
     "Date",
-    "Date Sent",
+    "date_sent",
     "Direction",
     "From Address",
     "Body",
