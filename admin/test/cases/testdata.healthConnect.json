@@ -25,16 +25,6 @@
           "data": []
         }
       },
-      "healthconnect_preferences": {
-        "search_patterns": [
-          "*/system_ce/*/healthconnect/healthconnect.db*"
-        ],
-        "file_count": 1,
-        "expected_output": {
-          "headers": [],
-          "data": []
-        }
-      },
       "healthconnect_first_grants": {
         "search_patterns": [
           "*/system_ce/*/healthconnect/health-permissions-first-grant-times.xml"

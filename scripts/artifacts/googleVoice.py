@@ -132,13 +132,23 @@ __artifacts_v2__ = {
         "description": "Retains raw Google Voice store records outside the supported message classification.",
         "author": "William Campbell (@campwill), Eli Ehresmann (@H-Seek), Reina Girouard (@rgrd59), Paula Rokusek (@paula-rokusek); @AlexisBrignoni, Codex",
         "creation_date": "2026-10-06",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-24",
         "requirements": "blackboxprotobuf",
         "category": "Messaging",
         "notes": "One row per selected query occurrence with a NULL/nontext/empty/unsupported "
                  "conversation ID, or an individual t record with missing/unsupported field 13 "
                  "or failed decoding. These may be calls, voicemail or other records; no message, "
-                 "event, outcome, direction or ownership is inferred. Unknown individual field 13 "
+                 "event, outcome, direction or ownership is inferred. The Messages parser skips "
+                 "these conversation IDs and logs that their raw evidence is kept here. The Calls "
+                 "and Voicemails parsers do not filter on the conversation ID: a record with "
+                 "field 13 of 0, 1 or 2, or with field 22 present, is also reported as a call, "
+                 "and one with field 13 of 3 as a voicemail. On pixel7a_a14 every such row had a "
+                 "conversation ID beginning c. (one a welcome_voicemail record) and all five were "
+                 "also reported elsewhere, four as calls and one as a voicemail, so the artifact "
+                 "added no event the other artifacts miss there; the overlap is not additional "
+                 "events. A row can also arise from a NULL, nontext, empty or other unsupported "
+                 "conversation ID, or a t record with a missing or unsupported field 13, as "
+                 "above. Unknown individual field 13 "
                  "records may also appear in Messages; overlap is not additional messages. "
                  "Raw Field 2 JSON is the decoded position the existing parser uses for timestamp, "
                  "not an interpreted time for these unclassified records. Query Row Ordinal is "
@@ -156,6 +166,8 @@ __artifacts_v2__ = {
         "artifact_icon": "file",
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.google.android.apps.googlevoice vc 3579017 | 5 rows",
+            "hickman_a13": "Android 13 | 25 rows",
+            "pixel3_a12": "Android 12 | 18 rows",
         },
     }
 }

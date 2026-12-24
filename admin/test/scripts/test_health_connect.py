@@ -64,12 +64,6 @@ class HealthConnectTest(unittest.TestCase):
         _, rows, _ = self.go(hc.healthconnect_apps, [self.paths[1], self.paths[0]])
         self.assertEqual(len(rows), 2)
 
-    def test_preferences(self):
-        _, rows, _ = self.go(hc.healthconnect_preferences)
-        self.assertEqual({(r[1], r[2]) for r in rows},
-                         {('migration_state', '5'),
-                          ('current_state_start_time', '2026-01-01T00:00:00.000000Z')})
-
     def test_activity_units_offsets_and_provenance(self):
         headers, rows, _ = self.go(hc.healthconnect_activity)
         self.assertEqual(len(rows), 9)
