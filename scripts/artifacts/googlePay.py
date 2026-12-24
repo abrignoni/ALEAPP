@@ -84,34 +84,37 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per conversation card whose body carries field 207, read as a text message because its "
-                 "first subfield held the text the conversation showed. Cards for payments, bills, rewards and "
-                 "games are not messages and are left to the other artifacts or left out. Message Time is the "
-                 "card_creation_timestamp column, read as Unix milliseconds in UTC as the Transactions artifact "
-                 "reads it. Direction is derived, not stored. The device owner's actor ID is taken from "
-                 "the payment cards of the same database: it is the poster of a card whose poster's UPI ID is "
-                 "also the UPI ID on the owner's side of that payment. Direction is Sent when the message's "
-                 "poster is that owner, Received when the poster is the conversation's other end, and blank for "
-                 "any other poster, for a card with no poster and when no payment card names the owner. Google "
-                 "Pay India has group chats. On the sample discover/data.db listed 18 groups (entity rows with "
-                 "several member names), but none of their IDs was in the conversation or conversation_card "
-                 "tables, so no group message was there to read and how a group's cards are stored is not "
-                 "known; a group message may have a blank Direction. Message Code is the second subfield as stored; on the "
-                 "sample it was 1 on every Received row and 2 on every Sent row, and no source names its "
-                 "values. Posted By and Conversation With are the names the card stores for each and are blank "
-                 "when the card stores none, as 3 of the sample's 51 cards did. Session is the folder under "
-                 "sessions that holds the database; the sample had one, so Session held one value. Conversation Key "
-                 "is the database's report path and the Conversation ID together (the Card ID when there is no "
-                 "Conversation ID), so that one ID in two sessions is not shown as one conversation. "
-                 "Not parsed, in the app data this module was written from: the reward, game and "
-                 "bill-reminder cards in the same table, which the app generates; the contacts and entities, "
-                 "groups included, in discover/data.db and the cached people searches in conversationConfigs; reward/data.db, "
-                 "subscription/data.db and the notification inbox, which held promotional or app-supplied "
-                 "content on the sample; the protoDataStore .pb files, which hold account and settings state; "
-                 "and the NPCI vault files in shared_prefs, whose values are encrypted. "
-                 "Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic. "
-                 "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py as the "
-                 "Transactions artifact describes.",
+        "notes": "One row per conversation card whose body carries field 207, read as a text message because, "
+                 "on the sample, its first subfield held the text the conversation showed. No app source names"
+                 " the field. Cards for payments, bills, rewards and games are not messages and are left to "
+                 "the other artifacts or left out. Message Time is the card_creation_timestamp column, read as"
+                 " Unix milliseconds in UTC, a reading with no app source; whether it is the time the message "
+                 "was sent or received is not established. Direction is derived, not stored. The device "
+                 "owner's actor ID is taken from the payment cards of the same database: it is the poster of a"
+                 " card whose poster's UPI ID is also the UPI ID on the owner's side of that payment. "
+                 "Direction is Sent when the message's poster is that owner, Received when the poster is the "
+                 "conversation's other end, and blank for any other poster, for a card with no poster and when"
+                 " no payment card names the owner. LAVA's conversation view shows every row that is not Sent "
+                 "as received, so a blank Direction looks received there: check the Direction column. On the "
+                 "sample discover/data.db held 18 entity rows with several member names, read here as groups. "
+                 "None of their IDs was found in the conversation or conversation_card tables, so no group "
+                 "message was identified and how a group's cards are stored is not known; a group message may "
+                 "have a blank Direction. Message Code is the second subfield as stored; on the sample it was "
+                 "1 on every Received row and 2 on every Sent row, and no source names its values. Posted By "
+                 "and Conversation With are the names the card stores for each and are blank when the card "
+                 "stores none. Session is the folder under sessions that holds the database; the sample had "
+                 "one, so Session held one value. Conversation Key is the database's path in the extraction "
+                 "and the Conversation ID together (the Card ID when there is no Conversation ID), so that one"
+                 " ID in two sessions is not shown as one conversation. Not parsed, in the app data this "
+                 "module was written from: the reward, game and bill-reminder cards in the same table; the "
+                 "contacts and entities, groups included, in discover/data.db and the cached people searches "
+                 "in conversationConfigs; reward/data.db, subscription/data.db and the notification inbox, "
+                 "which held promotional or app-supplied content on the sample; the protoDataStore .pb files, "
+                 "which hold account and settings state; and the NPCI vault files in shared_prefs, whose "
+                 "values were not decoded. Field mapping was done against one private sample, where it "
+                 "produced rows; no sample data is recorded for it and no other sample has been run. The test "
+                 "fixture is synthetic. A data.db with a pending rollback journal is read through "
+                 "scripts/sqlite_journal.py as the Transactions artifact describes.",
         "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',),
         "output_types": "standard",
         "artifact_icon": "message-square",
@@ -137,27 +140,35 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "These rows come from a cache of search results, not from the conversation cards, and the same "
-                 "payment can also be a row of Google Pay Transactions: do not add the two tables together. In "
-                 "Conversation Cards says Yes when the entry's Transaction ID is the ID of a payment card in the "
-                 "same session's conversation/data.db, No when that database was read and holds no such card, and "
-                 "is blank when the entry has no Transaction ID or that database was not found or its cards could not "
-                 "be read, which the run log records. An entry is "
-                 "reported once per Card ID however many cached results hold it; Cached Results counts them and "
-                 "Last Cached is the latest write_ms of those cache rows, read as Unix milliseconds in UTC. A "
-                 "cache row is whatever search the app last stored under that key, so the table is not a "
-                 "transaction history and an absent payment means nothing. Transaction Time is the entry's "
-                 "own seconds and nanoseconds, read as Unix time in UTC. Direction names field 6 as 1 Sent and 2 "
-                 "Received and is blank when the field is absent. That naming has no app source: on the sample "
-                 "all 150 entries with 1 that linked to a payment card linked to one the Transactions artifact "
-                 "reads as sent, and all 30 with 2 to one it reads as received. It is the reverse of the "
-                 "numbering of the card's own direction code. Currency was INR on every row of the sample. "
-                 "Amount Style Code is a code stored with the amount, reported as stored; no source names its "
-                 "values. Transaction ID is read from the first field of the entry's base64 payment reference "
-                 "and is blank when the entry has none. An entry carries no UPI ID, UPI reference or bank "
-                 "account. The search text and filters in the cache key are not reported. Session is the folder "
-                 "under sessions that holds the database; the sample had one, so Session held one value. "
-                 "Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic.",
+        "notes": "These rows come from a cache of search results, not from the conversation cards, and the "
+                 "same payment can also be a row of Google Pay Transactions: do not add the two tables "
+                 "together. In Conversation Cards says Yes when the entry's Transaction ID is the ID of a "
+                 "payment card with an amount in the same session's conversation/data.db and No when that "
+                 "database was read and no such card was found. It is blank when the entry has no Transaction "
+                 "ID, that database was not found or its cards could not be read; only the last is written to "
+                 "the run log. An entry is reported once per Card ID however many cached results hold it. One "
+                 "with no Card ID is matched by its Transaction ID, or by its time, amount and name when it "
+                 "has neither. Cached Results counts the cached results that hold the entry and Last Cached is"
+                 " the latest write_ms among them, read as Unix milliseconds in UTC, a reading with no app "
+                 "source. A cache row is one stored search result, so the table is not a transaction history, "
+                 "and a payment missing from it does not show that it was not made. Transaction Time is the "
+                 "entry's own seconds and nanoseconds, read as Unix time in UTC, a reading with no app source."
+                 " Direction names field 6 as 1 Sent and 2 Received and is blank when the field is absent or "
+                 "holds any other code. That naming has no app source: on the sample all 150 entries with 1 "
+                 "that linked to a payment card linked to one the Transactions artifact reads as sent, and all"
+                 " 30 with 2 to one it reads as received. It is the reverse of the numbering of the card's own"
+                 " direction code. Currency was INR on every row of the sample. Amount Style Code is a code "
+                 "stored with the amount, reported as stored; no source names the field or its values. "
+                 "Transaction ID is read from the first field of the entry's base64 payment reference and is "
+                 "blank when the entry has none or it does not decode to an all-digit ID. Card ID is the ID "
+                 "stored in the search entry; whether it matches the Card ID of the other Google Pay tables is"
+                 " not established. No UPI ID, UPI reference or bank account was seen in the entries of the "
+                 "sample. The search text and filters in the cache key are not reported. Session is the folder"
+                 " under sessions that holds the database; the sample had one, so Session held one value. "
+                 "Field mapping was done against one private sample, where it produced rows; no sample data is"
+                 " recorded for it and no other sample has been run. The test fixture is synthetic. A data.db "
+                 "with a pending rollback journal is read through scripts/sqlite_journal.py as the "
+                 "Transactions artifact describes.",
         "paths": (
             '*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/financialInferenceConfigs/protocache/data.db*',
             '*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',
@@ -175,18 +186,25 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per instrument and UPI ID in the cache rows named "
-                 "proto_cache.get_all_registered_instruments; an account reachable through several UPI IDs has a "
-                 "row for each. This is the list as the app last cached it, so it shows what was registered at "
-                 "List Cached (write_ms, read as Unix milliseconds in UTC) and not when an account was added or "
-                 "removed. Account is the masked number as stored and Last Digits a shorter label stored beside "
-                 "it. Type is the label the app stores, such as a savings account or a credit card. Related "
-                 "Instrument ID is field 8 of an entry with no account of its own; on the sample it was the "
-                 "Instrument ID of another row and the entry's Type was a UPI Lite balance, and what the link "
-                 "means has no source. Session is the folder under sessions that holds the database; the sample had "
-                 "one, so Session, List Cached and Phone Number each held one value. The "
-                 "artifact has no timeline output because its only time is the cache write. "
-                 "Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic.",
+        "notes": "One row per Instrument ID and UPI ID in the cache rows named "
+                 "proto_cache.get_all_registered_instruments. An account the cache lists as several "
+                 "instruments, each with its own UPI ID, has a row for each; only the first UPI ID of an entry"
+                 " is read. Rows come from every cached copy of the list. List Cached is the write time "
+                 "(write_ms, read as Unix milliseconds in UTC, a reading with no app source) of the latest "
+                 "copy that holds the row, so a row with an older time than the others may not be in the "
+                 "latest list. It does not show when an account was added or removed. Account is the masked "
+                 "number as stored and Last Digits a shorter label stored beside it. Bank Code is a short code"
+                 " stored with the instrument. Phone Number is the number stored with the account, or with the"
+                 " balance when the account has none; whose number it is has no source. Type is the label the "
+                 "app stores, such as a savings account or a credit card. Related Instrument ID is field 8 of "
+                 "the entry's field 10004; on the sample it was the Instrument ID of another row and the "
+                 "entry's Type was a UPI Lite balance, and what the link means has no source. Session is the "
+                 "folder under sessions that holds the database. The sample had one session, and Session, List"
+                 " Cached and Phone Number each held one value on it. The artifact has no timeline output "
+                 "because its only time is the cache write. Field mapping was done against one private sample,"
+                 " where it produced rows; no sample data is recorded for it and no other sample has been run."
+                 " The test fixture is synthetic. A data.db with a pending rollback journal is read through "
+                 "scripts/sqlite_journal.py as the Transactions artifact describes.",
         "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/upiConfigs/protocache/data.db*',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "credit-card",
@@ -201,23 +219,31 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Finance & Payments",
-        "notes": "One row per mandate in the cache rows named proto_cache.list_mandates, as the app last cached "
-                 "the list at List Cached (write_ms, read as Unix milliseconds in UTC). Merchant, Payee UPI ID, "
-                 "Frequency, Status and Last Activity are the lines the list stores for display, reported as "
-                 "stored; Last Activity is a sentence with a date in the app's own wording and time zone. Limit "
-                 "and Currency are read from the amount inside the limit line and Limit Qualifier is the words "
-                 "before it. The columns from Start Date to Description are filled only for a mandate whose "
-                 "details are also cached (proto_cache.get_mandate) and are blank otherwise; on the sample 13 "
-                 "of 57 mandates had them. They are found by their English labels (Start date, End date, "
-                 "Payment method, Unique Autopay number, Merchant reference ID, Notes/description), so details "
-                 "cached in another language stay blank. Start Date and End Date are Unix milliseconds shown in "
-                 "UTC; the app formats them as dates. On the sample 8 of the 13 starts were at 00:00 UTC, 4 at "
-                 "18:30 UTC and 1 at another time, so the date the app showed can be a day off the UTC date. A cached mandate records that the "
-                 "app listed it, not that a payment was taken. Session is the folder under sessions that holds "
-                 "the database; the sample had one, so Session and List Cached each held one value, and on it "
-                 "Currency was INR and Limit Qualifier was Up to on every row. The artifact has no timeline output because the one time every row has is the "
-                 "cache write. "
-                 "Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic.",
+        "notes": "One row per mandate in the cache rows named proto_cache.list_mandates. Rows come from every "
+                 "cached copy of the list. List Cached is the write time (write_ms, read as Unix milliseconds "
+                 "in UTC, a reading with no app source) of the latest copy that holds the mandate, so a row "
+                 "with an older time than the others may not be in the latest list. Merchant, Payee UPI ID, "
+                 "Frequency, Status and Last Activity are lines the list stores, reported as stored. Last "
+                 "Activity, when present, is the app's own sentence and holds a date with no time zone stated."
+                 " Limit and Currency are read from the amount inside the limit line and Limit Qualifier is "
+                 "the words before it, or the whole line when no amount is found. Start Date, End Date, "
+                 "Payment Method, Unique Autopay Number, Merchant Reference and Description are filled only "
+                 "for a mandate whose details are also cached (proto_cache.get_mandate) and are blank "
+                 "otherwise; on the sample 13 of 57 mandates had them. They are found by their English labels "
+                 "(Start date, End date, Payment method, Unique Autopay number, Merchant reference ID, "
+                 "Notes/description), so details cached in another language stay blank. Start Date and End "
+                 "Date are read as Unix milliseconds in UTC, a reading with no app source; the app formats "
+                 "them as dates. On the sample 8 of the 13 starts were at 00:00 UTC, 4 at 18:30 UTC and 1 at "
+                 "another time, so the date the app showed can be a day off the UTC date. A row shows that the"
+                 " app listed the mandate; a payment named in Status or Last Activity is the app's own text "
+                 "and was not checked against a payment record. Session is the folder under sessions that "
+                 "holds the database; the sample had one, so Session and List Cached each held one value, and "
+                 "on it Currency was INR and Limit Qualifier was Up to on every row. The artifact has no "
+                 "timeline output because the one time every row has is the cache write. Field mapping was "
+                 "done against one private sample, where it produced rows; no sample data is recorded for it "
+                 "and no other sample has been run. The test fixture is synthetic. A data.db with a pending "
+                 "rollback journal is read through scripts/sqlite_journal.py as the Transactions artifact "
+                 "describes.",
         "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/upiConfigs/protocache/data.db*',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "repeat",
@@ -799,6 +825,7 @@ def get_googlePay_cached_search_transactions(context):
             sources.append(conversation)
         entries = {}
         for value, write_ms in cached:
+            counted = set()  # one cached result can hold an entry more than once
             for entry in _every(value, 1, 22):
                 where = _sub(entry, 13)
                 amount, currency = _money(_sub(entry, 5, 2))
@@ -806,7 +833,8 @@ def get_googlePay_cached_search_transactions(context):
                 txn_id = _reference_id(_text(entry, 7, 3, 1, 8, 1, 1))
                 key = card_id or txn_id or (_int(where, 1, 1), _int(where, 1, 2), amount, _text(entry, 1))
                 held = entries.setdefault(key, {'count': 0, 'last': None})
-                held['count'] += 1
+                held['count'] += key not in counted
+                counted.add(key)
                 if isinstance(write_ms, int) and (held['last'] is None or write_ms >= held['last']):
                     held['last'] = write_ms
                 style = _int(entry, 5, 9, 1)

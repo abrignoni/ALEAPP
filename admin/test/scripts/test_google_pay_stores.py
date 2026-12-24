@@ -134,6 +134,19 @@ class TestGooglePayStores(unittest.TestCase):
                 self.assertEqual([row[6] for row in rows], ['', '', '', ''])
                 self.assertIn('In Conversation Cards left blank', log.call_args.args[0])
 
+    def test_an_entry_repeated_in_one_cached_result_counts_once(self):
+        entry = fixture.search_entry('Shop Example', 120, 1767265200, 9, direction=1, txn_id=9001, card_id='CARD1')
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            path = root / fixture.ROOT / 'financialInferenceConfigs/protocache/data.db'
+            path.parent.mkdir(parents=True)
+            cache = 'financial_inference_engine.unified_search'
+            fixture.cache_db(path, [(cache, 'QQ', entry + entry, 1767300000000),
+                                    (cache, 'Qg', entry, 1767303600000)])
+            headers, rows, _sources = self.run_artifact(
+                googlePay.get_googlePay_cached_search_transactions, path, root=root)
+        self.assertEqual([row[headers.index('Cached Results')] for row in rows], [2])
+
     def test_cached_search_reads_nothing_from_another_store(self):
         _headers, rows, sources = self.run_artifact(
             googlePay.get_googlePay_cached_search_transactions, self.upi, self.conversation)
