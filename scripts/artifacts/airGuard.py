@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the beacon rows of the AirGuard attd_db database with the matching device record",
         "author": "@AlexisBrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2022-01-08",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per beacon row. Timestamp is the matching device record's lastSeen, so "
@@ -23,7 +23,18 @@ __artifacts_v2__ = {
                  "russell_pixel6a_a13 (1,960 rows) no stored lastSeen, receivedAt or firstDiscovery "
                  "value carried a zone or offset, and Last Notification Sent was empty on 1,910 "
                  "rows and zone-less on the other 50. What the app does when it sets "
-                 "lastNotificationSent was not examined.",
+                 "lastNotificationSent was not examined. Accuracy (as stored) is location.accuracy. It is "
+                 "blank when the database has no such column, when the beacon has no matching location "
+                 "row, or when that row holds no accuracy. The app takes it from the Android location it "
+                 "used for the scan, which can be a last known location "
+                 "(https://github.com/seemoo-lab/AirGuard/blob/d515c534be7aac370de33e7bae0136a7b995e0cf/app/src/main/java/de/seemoo/at_tracking_detection/detection/BackgroundBluetoothScanner.kt#L225-L268). "
+                 "The app reuses a stored location row for later beacons within 150 meters. Latitude, "
+                 "Longitude and Accuracy therefore belong to the stored location and may not be the "
+                 "position of that beacon. In version code 37, the version on the tested image, reuse "
+                 "leaves the three values unchanged "
+                 "(https://github.com/seemoo-lab/AirGuard/blob/68feff6f176c0acd4139d752f9c862071875ff12/app/src/main/java/de/seemoo/at_tracking_detection/detection/ScanBluetoothWorker.kt#L322-L361). "
+                 "At commit d515c53 a later, more accurate location replaces all three "
+                 "(https://github.com/seemoo-lab/AirGuard/blob/d515c534be7aac370de33e7bae0136a7b995e0cf/app/src/main/java/de/seemoo/at_tracking_detection/detection/BackgroundBluetoothScanner.kt#L834-L901).",
         "paths": ('*/de.seemoo.at_tracking_detection.release/databases/attd_db*',),
         "output_types": ["html", "tsv", "lava", "kml"],
         "artifact_icon": "shield",
@@ -64,7 +75,8 @@ __artifacts_v2__ = {
 
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, does_table_exist_in_db, logfunc
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, does_table_exist_in_db, logfunc, \
+    null_absent_columns
 
 
 def _as_stored(value):
@@ -107,24 +119,24 @@ def get_airGuard(context):
     source_path = _attd_db(files_found)
     # Older databases keep latitude/longitude on the beacon table; newer ones use a location table
     if source_path and does_table_exist_in_db(source_path, 'location'):
-        coords = 'location.latitude, location.longitude'
+        coords = 'location.latitude, location.longitude, location.accuracy'
         coord_join = 'LEFT JOIN location ON location.locationId = beacon.locationId'
     else:
-        coords = 'beacon.latitude, beacon.longitude'
+        coords = 'beacon.latitude, beacon.longitude, NULL'
         coord_join = ''
         if source_path:
             logfunc('airGuard: no location table in attd_db; reading latitude/longitude from the beacon table')
-    rows = _run(source_path, f'''
+    rows = _run(source_path, null_absent_columns(source_path, f'''
         SELECT device.lastSeen, beacon.receivedAt, beacon.deviceAddress, {coords}, beacon.rssi,
         device.deviceType, device.firstDiscovery, device.lastNotificationSent
         FROM beacon
         LEFT JOIN device ON device.address = beacon.deviceAddress
         {coord_join}
-    ''')
-    data_list = [(_as_stored(r[0]), _as_stored(r[1]), r[2], r[3], r[4], r[5], r[6],
-                  _as_stored(r[7]), _as_stored(r[8])) for r in rows]
+    '''))
+    data_list = [(_as_stored(r[0]), _as_stored(r[1]), r[2], r[3], r[4], r[5], r[6], r[7],
+                  _as_stored(r[8]), _as_stored(r[9])) for r in rows]
     data_headers = ('Timestamp', 'Received Time', 'Device MAC Address',
-                    'Latitude', 'Longitude', 'Signal Strength (RSSI)', 'Device Type',
+                    'Latitude', 'Longitude', ('Accuracy (as stored)', 'number'), 'Signal Strength (RSSI)', 'Device Type',
                     'Device First Discovery', 'Last Notification Sent')
     return data_headers, data_list, source_path
 
