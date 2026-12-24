@@ -47,9 +47,10 @@ __artifacts_v2__ = {
 }
 
 import os
+import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records
+from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, logfunc
 from scripts.artifacts.storagePathViews import store_user, unique_files, union_view_rows
 
 _EPOCH_UTC = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -81,14 +82,18 @@ def GooglePlaySearches(context):
     for file_found in unique_files(context, keep_differing_views=True):
         if os.path.basename(file_found) != 'suggestions.db':
             continue
-        db_records = get_sqlite_db_records(file_found, query)
-        if isinstance(db_records, list):
-            # get_sqlite_db_records returns a list only when the open or the query failed
+        user = store_user(context.get_relative_path(file_found))
+        try:
+            db_records = get_sqlite_db_records(file_found, query)
+            if isinstance(db_records, list):
+                # get_sqlite_db_records returns a list only when the open or the query failed
+                continue
+            rows = [(_ms_to_utc(record[0]), record[1], record[2], user) for record in db_records]
+        except sqlite3.Error as ex:
+            logfunc(f'Error reading {file_found}: {ex}')
             continue
         sources.append(file_found)
-        user = store_user(context.get_relative_path(file_found))
-        file_rows.append((file_found, [(_ms_to_utc(record[0]), record[1], record[2], user)
-                                       for record in db_records]))
+        file_rows.append((file_found, rows))
 
     data_list = union_view_rows(context, file_rows)
     data_headers = (('Timestamp', 'datetime'), 'Display', 'Query', 'Android User')

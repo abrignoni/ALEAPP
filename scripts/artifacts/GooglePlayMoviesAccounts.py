@@ -95,6 +95,7 @@ __artifacts_v2__ = {
 }
 
 import os
+import sqlite3
 
 from scripts.artifacts.storagePathViews import store_user, unique_files, union_view_rows
 from scripts.ilapfuncs import (artifact_processor, decode_protobuf,
@@ -193,8 +194,12 @@ def google_play_movies_account(context):
     for db_path in db_paths:
         relative_path = context.get_relative_path(db_path)
         user = store_user(relative_path)
-        accounts = get_sqlite_db_records(db_path, "SELECT user_account FROM user_data")
-        configured, countries, config_readable = _configured_accounts(db_path, relative_path)
+        try:
+            accounts = list(get_sqlite_db_records(db_path, "SELECT user_account FROM user_data"))
+            configured, countries, config_readable = _configured_accounts(db_path, relative_path)
+        except sqlite3.Error as ex:
+            logfunc(f'Error reading {db_path}: {ex}')
+            continue
         copy_rows = []
         for (account,) in accounts:
             has_config = ('Yes' if account in configured else 'No') if config_readable else ''
