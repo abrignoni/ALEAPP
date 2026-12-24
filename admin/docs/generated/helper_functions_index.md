@@ -94,7 +94,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 373 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 159 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 160 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
 | 100 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 93 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 60 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
@@ -102,7 +102,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 8 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
 | 4 | `shared_storage_files` | `shared_storage_files(context, recorded)` | The staged copies of a shared-storage file an app recorded by its on-device path. |
 | 3 | `app_folders` | `app_folders(relative_path, package)` | Where to look for an app's other files, given one of them: its own data folder, the same for |
-| 2 | `store_user` | `store_user(relative_path)` | The Android user whose storage holds a path, naming the rollback snapshot it sits in. |
+| 3 | `store_user` | `store_user(relative_path)` | The Android user whose storage holds a path, naming the rollback snapshot it sits in. |
 
 ## `scripts.dumpstate_reader`
 
