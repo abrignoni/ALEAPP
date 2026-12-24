@@ -9,8 +9,9 @@ if str(ROOT_DIR) not in sys.path:
 import sqlite3
 import tempfile
 
-from scripts.artifacts.storagePathViews import (android_user, canonical_path, snapshot_key, union_view_rows,
-                                                unique_files, user_files, without_snapshot_repeats)
+from scripts.artifacts.storagePathViews import (android_user, canonical_path, snapshot_key, store_user,
+                                                union_view_rows, unique_files, user_files,
+                                                without_snapshot_repeats)
 
 
 class FakeContext:
@@ -546,6 +547,35 @@ class TestUnionViewRows(unittest.TestCase):
     def test_one_copy_passes_through(self):
         rows = [('a',), ('b',), ('a',)]
         self.assertEqual(self.union([(self.DATA, rows)]), rows)
+
+
+class TestStoreUser(unittest.TestCase):
+    """store_user names the live user and the rollback snapshot a path sits in."""
+
+    def test_user_zero_live_paths(self):
+        self.assertEqual(store_user('Dump/data/data/com.foo/databases/x.db'), '0')
+        self.assertEqual(store_user('Dump/data/user/0/com.foo/databases/x.db'), '0')
+
+    def test_a_nonzero_live_user_is_named(self):
+        self.assertEqual(store_user('Dump/data/user/10/com.foo/databases/x.db'), '10')
+        self.assertEqual(store_user('Dump/data/user_de/150/com.foo/x.xml'), '150')
+
+    def test_a_rollback_snapshot_names_its_user_and_id(self):
+        self.assertEqual(store_user('Dump/data/misc_ce/0/rollback/1731940472/com.foo/databases/x.db'),
+                         '0 (rollback snapshot 1731940472)')
+        self.assertEqual(store_user('Dump/data/misc_de/10/rollback/9/com.foo/x.xml'),
+                         '10 (rollback snapshot 9)')
+        self.assertEqual(store_user('SamsungS20/Volumes/userdata/misc_ce/10/rollback/5/com.foo/x'),
+                         '10 (rollback snapshot 5)')
+
+    def test_windows_separators_are_handled(self):
+        self.assertEqual(store_user(r'Dump\data\user\10\com.foo\databases\x.db'), '10')
+        self.assertEqual(store_user(r'Dump\data\misc_ce\0\rollback\7\com.foo\x.db'),
+                         '0 (rollback snapshot 7)')
+
+    def test_a_path_outside_app_data_names_no_user(self):
+        self.assertEqual(store_user('Dump/data/misc/wifi/x.json'), '')
+        self.assertEqual(store_user('Dump/system/build.prop'), '')
 
 
 if __name__ == '__main__':

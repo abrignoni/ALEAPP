@@ -332,6 +332,21 @@ def android_user(relative_path):
     return ''
 
 
+def store_user(relative_path):
+    """The Android user whose storage holds a path, naming the rollback snapshot it sits in.
+
+    For a live app-data path this is android_user(relative_path). A rollback snapshot
+    (userdata/misc_ce|de/<user>/rollback/<id>/...), whose path android_user() does not
+    resolve, is named '<user> (rollback snapshot <id>)' so a row read from one is still
+    attributable to a user rather than losing its user when a Source File column is dropped.
+    """
+    snapshot = re.search(r'(?:user)?data/misc_(?:ce|de)/(\d+)/rollback/(\d+)/',
+                         str(relative_path).replace('\\', '/'))
+    if snapshot:
+        return f'{snapshot.group(1)} (rollback snapshot {snapshot.group(2)})'
+    return android_user(relative_path)
+
+
 _RECORDED_SHARED = re.compile(r'^(?:file://)?/(?:storage/emulated|data/media)/(\d+)/(.+)$')
 
 
