@@ -4,15 +4,16 @@ __artifacts_v2__ = {
         "description": "Parses the search and navigation history recorded by the OsmAnd Android app.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per entry in the history_recents table of databases/search_history. OsmAnd is an "
                  "offline maps and navigation app, and this table records the entries the app kept "
-                 "in its history. Place entries carry a Latitude and Longitude the app held, which "
-                 "are not positions the device was measured at. The app also stores POI type and "
-                 "POI filter entries with 0 and 0 as coordinates (SearchHistoryHelper.java lines "
-                 "103 to 108 at the commit cited below), so a 0, 0 row is not a location. Time is "
+                 "in its history. Place entries carry a Latitude and Longitude the app held. They "
+                 "do not by themselves show where the device was. The app stores POI type, POI filter "
+                 "and GPX file entries with 0 and 0 as coordinates (SearchHistoryHelper.java lines "
+                 "103 to 116 at the commit cited below), so Latitude and Longitude are left blank "
+                 "where both are 0. Time is "
                  "Unix milliseconds, is set again each time the app adds an entry that already "
                  "exists (SearchHistoryHelper.java addNewItemToHistory at the commit cited below), "
                  "and "
@@ -109,8 +110,9 @@ def osmand_search_history(context):
             continue
         for r in records:
             point_type, name = _split_name(r[1])
+            place = r[2:4] if r[2] or r[3] else ('', '')
             data_list.append((
-                _ms(r[0]), name, point_type, r[2], r[3], r[4] or '',
+                _ms(r[0]), name, point_type, *place, r[4] or '',
                 context.get_relative_path(db_path),
             ))
         if db_path not in sources:
