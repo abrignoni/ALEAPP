@@ -97,7 +97,7 @@ class DataIcon(unittest.TestCase):
 class Layout(unittest.TestCase):
     def test_the_file_name_time_follows_the_posted_time(self):
         _row, _calls, headers = report_row(lambda r: None)
-        self.assertEqual([h[0] for h in headers[:2]], ['Recorded in History', 'Timestamp From Protobuf File Name'])
+        self.assertEqual([h[0] for h in headers[:2]], ['History Record Time (posted_time_ms)', 'Timestamp From Protobuf File Name'])
 
     def test_every_history_folder_is_named_in_the_source_path(self):
         history = pb.NotificationHistoryProto()

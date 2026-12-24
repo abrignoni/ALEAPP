@@ -7,15 +7,11 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Network or Delivery Report Time is date_sent. In the AOSP Messaging app a received text gets "
-                 "the message's own timestamp there "
-                 "(https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/sms/MmsUtils.java#1035), "
-                 "which is set by the network, and a sent text gets this phone's clock when a delivery report "
+        "notes": "date_sent need not be when a text was sent. In the AOSP Messaging app a received text gets the service-centre time carried in the message (https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/sms/MmsUtils.java#1035 and https://android.googlesource.com/platform/frameworks/base/+/1cdfff555f4a21f71ccc978290e2e212e2f8b168/telephony/java/com/android/internal/telephony/SmsMessageBase.java#214), and a sent text gets this phone's clock when a delivery report "
                  "arrives "
                  "(https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/datamodel/action/ProcessDeliveryReportAction.java#66). "
                  "It is blank for a stored 0. Google Messages and the messaging apps of phone makers were not "
-                 "read. On pixel7a_a14 and galaxys10_a10 all 1,049 received texts hold a whole-second time there "
-                 "and the 14 sent ones hold none. "
+                 "read. On pixel7a_a14 and galaxys10_a10 all 1,049 received texts hold a whole-second time there. The 14 sent ones, all on galaxys10_a10, hold 0 and none has a delivery status, so the delivery report case was not seen. "
                  "SMS date values are in milliseconds and MMS pdu.date values are in seconds; "
                  "the provider's own union query multiplies pdu.date by 1000 to line the two up. "
                  "Reference: AOSP, 'MmsSmsProvider.java, getConversations and "
@@ -85,7 +81,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Date Sent (as stored) is pdu.date_sent, read as Unix seconds and shown in UTC. What sets it is "
+        "notes": "date_sent is pdu.date_sent, read as Unix seconds and shown in UTC. What sets it is "
                  "not established. "
                  "SMS date values are in milliseconds and MMS pdu.date values are in seconds; "
                  "the provider's own union query multiplies pdu.date by 1000 to line the two up. "
@@ -158,8 +154,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Date Sent (as stored) is date_sent. For SMS rows see Network or Delivery Report Time in the SMS "
-                 "Messages notes. For MMS rows what sets it is not established. "
+        "notes": "date_sent need not be when a message was sent: for SMS rows see the SMS Messages notes, and for MMS rows what sets it is not established. "
                  "The rows of the SMS Messages and MMS Messages artifacts in one table, sorted by Date, so a thread that carries both transports reads in one place. Both tables key on the same thread_id and the provider itself tells the two apart in its unified queries with a transport_type discriminator column. Reference: AOSP, 'Telephony.MmsSms.TYPE_DISCRIMINATOR_COLUMN', https://developer.android.com/reference/android/provider/Telephony.MmsSms#TYPE_DISCRIMINATOR_COLUMN. Message Type is SMS or MMS, and Source Table names the table each row was read from (sms, spam_sms or pdu); both are uniform on an image holding only one transport. Address is sms.address for SMS rows (the other party, per Telephony.TextBasedSmsColumns.ADDRESS) and the From (PduHeaders.FROM, 0x89) addr entry for MMS rows. To Address, Cc and Bcc are filled for MMS rows only; Contact ID, Service Center and Error Code are filled for SMS rows only. MMS rows are one per non-SMIL part, so a multi-part MMS repeats its MSG ID, and MSG ID is sms._id or pdu._id, unique only together with Message Type. Media renders the part file when it is in the extraction, matched on the part's recorded _data path (storage class, Android user, package and file name) rather than on the file name alone, and is blank for SMS rows, for text parts, and for parts whose file is not in the image (the part's stored path is then shown in Body). Direction maps sms.type and pdu.msg_box through the same words from the AOSP constants (Received, Sent, Draft, Outbox, Failed; Queued exists for SMS only), with the LG extended sms.type values handled as in the SMS Messages artifact. A pdu.msg_box of 0 is shown as 'All messages' and any other msg_box value is shown as stored. References: AOSP, 'Telephony.TextBasedSmsColumns MESSAGE_TYPE constants', https://developer.android.com/reference/android/provider/Telephony.TextBasedSmsColumns; AOSP, 'Telephony.BaseMmsColumns MESSAGE_BOX constants', https://developer.android.com/reference/android/provider/Telephony.BaseMmsColumns. SMS date values are in milliseconds and MMS pdu.date values are in seconds; the provider's own union query multiplies pdu.date by 1000 to line the two up. Reference: AOSP, 'MmsSmsProvider.java, getConversations and buildConversationQuery', https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/MmsSmsProvider.java."
                  " Read is sms.read or pdu.read as stored. Seen is sms.seen as stored and is filled for SMS rows only: pdu.seen is not read, because no MMS was part of the known-data test. What the SMS Messages notes say about Read and Seen applies to the SMS rows here."
                  " A mmssms.db that ALEX (Android Logical Extractor) rebuilt from content provider queries, recognised by user_version 0 and sms._id declared TEXT, is read with the same queries as a device copy, except that rows with _id 0 are left out of sms and pdu and their number is written to the log. ALEX from v0.6 to commit 9ef34bf0 (prosch88/ALEX, 2026-11-21) writes such a row, filled with its default values, when the provider returned no rows: the parser returns one empty row for the 'No result found.' text (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4406) and insert_data fills it with the defaults (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4926); commit 8f27e7a (2026-11-25) stopped that (https://github.com/prosch88/ALEX/blob/8f27e7aca2d8b0a6acd1c7918cfe4582963dead2/alex.py#L4932). ALEX from v0.6 to 8f27e7a also writes one when a text value held 'Row: <number>': that value is cut there and the columns after it go to the _id 0 row (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4392). From v0.6 to 8f27e7a its parsing of the query output can also trim text and store an empty value as NULL (https://github.com/prosch88/ALEX/blob/9ef34bf02c7f7ff29e1ad1a1db3c7b2ac6e3f048/alex.py#L4401-L4402). From v0.6 to ed3d41eb it stores the text NULL as NULL (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4357). At ed3d41eb, when the query output has two or more rows, it cuts a text value at ', <column name>=' if that column is in every row, and moves the rest into that column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4331-L4357); with a single row it cuts at any ', <word>=', except that for sms and mms it checks the word against its bundled schema after a free-text column (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4336-L4355). The NULL and the ', <column name>=' cases were reproduced on emu_a15_alex_prfs_nullcut_20261125. At ed3d41eb a value holding a line break followed by 'Row: <number> <column name>=' breaks the split of every row in that query's output (https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4326): on emu_a15_alex_prfs_rowsplit_20261125 all 9 messages lost their body and their _id held row text, and one extra _id 0 row was written. Rows of a rebuilt table whose _id is not a whole number are therefore also left out, with a log line. A broken split that leaves _id a whole number is not detected; the raw query text, where the backup keeps it, is under extra/content_provider/. From v0.6 to ed3d41eb ALEX declares every column TEXT (https://github.com/prosch88/ALEX/blob/07ef1c1790152283d3fb83dcf52e2f87f91ed01b/alex.py#L3975, https://github.com/prosch88/ALEX/blob/ed3d41ebea64f73f86f4568f29ff6cf5a1a10cf1/alex.py#L4877); on the known data backups every stored value is text or NULL. The rebuilt database is a new file written by ALEX, so it carries no free pages or write-ahead log from the device database. A time stored as the text 0 is shown blank, as a stored 0 is. No real MMS row from an ALEX rebuild was available to test this. Direction reads msg_box as a number, so a msg_box stored as text decodes the same way; that was tested on a synthetic database only. On the known data emu_a15_alex_prfs_empty_20261125 and emu_a15_alex_prfs_sms_20261125 (ALEX backups of an Android 15 emulator, ALEAPP #2076) this gave 0 rows and 6 rows, where the version before this change reported 2 and 8."
@@ -545,7 +540,7 @@ def get_sms_mms(context):
 
     data_headers = (
         ('Date', 'datetime'),
-        ('Network or Delivery Report Time', 'datetime'),
+        ('date_sent', 'datetime'),
         'Type',
         'Address',
         'Body',
@@ -590,7 +585,7 @@ def get_sms_mms_mms(context):
 
     data_headers = (
         ('Date', 'datetime'),
-        ('Date Sent (as stored)', 'datetime'),
+        ('date_sent', 'datetime'),
         'Direction',
         'From Address',
         'Body',
@@ -665,7 +660,7 @@ def get_sms_mms_combined(context):
 
     data_headers = (
         ('Date', 'datetime'),
-        ('Date Sent (as stored)', 'datetime'),
+        ('date_sent', 'datetime'),
         'Direction',
         'Address',
         'Body',

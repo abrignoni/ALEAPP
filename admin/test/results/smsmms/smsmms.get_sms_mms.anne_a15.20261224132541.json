@@ -10,9 +10,9 @@
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/smsmms/testdata.smsmms.get_sms_mms.anne_a15.zip",
-    "start_time": "2026-12-24T13:17:50.825776+00:00",
-    "end_time": "2026-12-24T13:17:50.955629+00:00",
-    "run_time_seconds": 0.057392120361328125,
+    "start_time": "2026-12-24T13:25:41.258568+00:00",
+    "end_time": "2026-12-24T13:25:41.370333+00:00",
+    "run_time_seconds": 0.03316688537597656,
     "last_commit": {
       "hash": "bf30a0359d12eab6d8ab16d1865484b4c66644b7",
       "author_name": "Brigs",
@@ -23,7 +23,7 @@
   },
   "headers": [
     "Date",
-    "Network or Delivery Report Time",
+    "date_sent",
     "Type",
     "Address",
     "Body",

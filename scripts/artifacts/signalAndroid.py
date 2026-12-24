@@ -99,9 +99,7 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("Marked Deleted (by the app) is the phone's clock when Signal marked the call as deleted, which "
-                 "a deletion synced from a linked device also does "
-                 "(https://github.com/signalapp/Signal-Android/blob/c05596c69b6af86bd7383ff32c30090f6d80d0d2/app/src/main/java/org/thoughtcrime/securesms/database/CallTable.kt#L404-L455). "
+        "notes": ("Marked Deleted (by the app) is the phone's clock when Signal marked the call as deleted. A deletion synced from a linked device sets it too, and so does a revoked call link, so it does not show who deleted the call (https://github.com/signalapp/Signal-Android/blob/c05596c69b6af86bd7383ff32c30090f6d80d0d2/app/src/main/java/org/thoughtcrime/securesms/database/CallTable.kt#L372-L455, read at that commit and not at the versions on the tested images). "
                  "Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
                   "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
                   "is kept, and each database is opened with the key of its own Android user "
@@ -189,15 +187,13 @@ __artifacts_v2__ = {
     "get_signalGroups": {
         "name": "Signal - Groups",
         "description": ("Parses Signal groups and their membership, including group title, member "
-                        "names and the time the group row was created on this device "
-                        "(groups.timestamp, which GroupTable.kt create() sets from the device's "
-                        "clock at L722 of commit ad141bb6af88ef67aea05d3d0e55cf9760fe56eb)."),
+                        "names and the time the group row was created (groups.timestamp, which GroupTable.kt create() sets from the device's clock at L722 of commit ad141bb6af88ef67aea05d3d0e55cf9760fe56eb)."),
         "author": "Alexis Brignoni, @kalink0, @G33KF, Claude",
         "creation_date": "2026-07-25",
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("Group First Saved on This Phone is groups.timestamp. It is not when the group was made. "
+        "notes": ("Group Row Created is groups.timestamp. It need not be when the group was made, and a row restored from a local backup keeps the time stored in the backup. "
                  "Requires the SQLCipher key from Secrets/secrets.json (extra/Secrets/ in the "
                   "extraction); the write-ahead log is replayed. Every Signal entry of secrets.json "
                   "is kept, and each database is opened with the key of its own Android user "
@@ -1415,7 +1411,7 @@ def get_signalGroups(context):
         connection.close()
 
     data_headers = (
-        ('Group First Saved on This Phone', 'datetime'),
+        ('Group Row Created', 'datetime'),
         'Group Title',
         'Member Count',
         'Members',

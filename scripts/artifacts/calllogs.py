@@ -2,27 +2,25 @@
 __artifacts_v2__ = {
     "get_calllogs": {
         "name": "Call Logs",
-        "description": "Parses call log rows (number, start time, stored duration, call type, direction and name) from the contacts provider calls table and the Samsung LogsProvider logs table. For the calls table an end time is computed by this parser as the start plus the stored duration.",
+        "description": "Parses call log rows (number, start time, stored duration, call type, direction and name) from the contacts provider calls table and the Samsung LogsProvider logs table. For the calls table the start plus the stored duration is also computed by this parser.",
         "author": "@markmckinnon, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-17",
         "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Calls & Contacts",
-        "notes": "Start Plus Talk Time (calculated) is not the end of the call. In AOSP at android-16.0.0_r1 the "
-                 "start is when the call was created "
-                 "(https://android.googlesource.com/platform/packages/services/Telecomm/+/e3af993ac0f53e1a0e2ee8b7be3d67cb9970a616/src/com/android/server/telecom/CallLogManager.java#310) "
+        "notes": "Start Plus Duration (calculated) need not be when the call ended. In AOSP at android-16.0.0_r1 the start is when the call was created, or when it connected if that is earlier (https://android.googlesource.com/platform/packages/services/Telecomm/+/e3af993ac0f53e1a0e2ee8b7be3d67cb9970a616/src/com/android/server/telecom/CallLogManager.java#310) "
                  "and the duration counts only the time it was connected "
                  "(https://android.googlesource.com/platform/packages/services/Telecomm/+/e3af993ac0f53e1a0e2ee8b7be3d67cb9970a616/src/com/android/server/telecom/Call.java#2304), "
-                 "so on an answered call it is earlier than the real end by the time spent ringing. "
+                 "so on an answered call the sum can be earlier than the real end, by about the time before the call connected. The older releases that kept this table in contacts2.db were not read. "
                  "start_date is the stored 'date' column read as milliseconds since the Unix epoch and shown "
                  "in UTC, with the milliseconds kept. duration is the stored 'duration' column, as stored. "
-                 "Start Plus Talk Time (calculated) is not stored: for the AOSP calls table this parser computes it as the start plus "
+                 "Start Plus Duration (calculated) is not stored: for the AOSP calls table this parser computes it as the start plus "
                  "the duration read as seconds, and it is blank when either value is missing or is not a "
                  "number. AOSP documents the calls 'date' column as milliseconds since the epoch and "
                  "'duration' as seconds "
                  "(https://github.com/aosp-mirror/platform_frameworks_base/blob/0d3ff311e6e80dee7fe88a2a2cfa272ce231c3c6/core/java/android/provider/CallLog.java#L955-L965). "
                  "No source was found for the units of the Samsung logs table: its 'date' column is read as "
-                 "milliseconds by this parser, which is not established, and Start Plus Talk Time (calculated) is left blank for its "
+                 "milliseconds by this parser, which is not established, and Start Plus Duration (calculated) is left blank for its "
                  "rows. No listed corpus returned a row, so the time handling was not exercised on an image, "
                  "only on a database built for the test (admin/test/scripts/test_calllogs.py). The same 'type' "
                  "column is read from two different schemas, the AOSP 'calls' table in the contacts provider "
@@ -135,6 +133,6 @@ def get_calllogs(context):
                     endtime = None
             copy_rows.append((starttime, endtime, callerId, calleeId, duration, direction, call_type, row[0], row[4], user))
 
-    data_headers = (('start_date', 'datetime'), ('Start Plus Talk Time (calculated)', 'datetime'), 'from_id', 'to_id', 'duration', 'direction', 'call_type', ('number', 'phonenumber'), 'name', 'Android User')
+    data_headers = (('start_date', 'datetime'), ('Start Plus Duration (calculated)', 'datetime'), 'from_id', 'to_id', 'duration', 'direction', 'call_type', ('number', 'phonenumber'), 'name', 'Android User')
     data_list = union_view_rows(context, file_rows)
     return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)

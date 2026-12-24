@@ -285,7 +285,7 @@ __artifacts_v2__ = {
         },
     },
     "booking_destination_searches": {
-        "name": "Booking - Places Returned by Searches",
+        "name": "Booking - Autocomplete Destinations",
         "description": "Parses cached destination autocomplete responses from the Booking.com Android app.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-18",

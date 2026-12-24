@@ -1,6 +1,6 @@
 __artifacts_v2__ = {
     "get_airGuard": {
-        "name": "AirGuard Trackers Seen (phone position)",
+        "name": "AirGuard Beacons",
         "description": "Parses the beacon rows of the AirGuard attd_db database with the matching device record",
         "author": "@AlexisBrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2022-01-08",

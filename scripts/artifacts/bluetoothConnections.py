@@ -16,7 +16,7 @@ __artifacts_v2__ = {
                  "checked on 2026-10-04 (anne_a15, galaxys10_a10, hc_pixel8pro_a16, kevin_pocox7_a15, "
                  "pixel7a_a14, samsunga53_a14, samsungs20_a13, sharon_a14, russell_pixel6a_a13) each "
                  "hold one such file. "
-                 "Device Details Saved is the Timestamp key: in AOSP the key is written as time(NULL), Unix seconds, by "
+                 "Device Record Time (Timestamp key): in AOSP the key is written as time(NULL), Unix seconds, by "
                  "btif_storage_set_remote_device_property "
                  "(https://android.googlesource.com/platform/system/bt/+/"
                  "0f203f6d1e89e93686944d8589e869a4c2c129a0/btif/src/btif_storage.cc#202), which "
@@ -29,7 +29,7 @@ __artifacts_v2__ = {
                  "rewrites the value each time a discovery result for the address is saved. No "
                  "source read ties the key to a first connection or to a pairing. Vendor Bluetooth stacks were not "
                  "read, so what the key records on a Samsung or Xiaomi build is not established. A "
-                 "section with no Timestamp key gives a blank Device Details Saved: 6 of the 17 sections on "
+                 "section with no Timestamp key gives a blank Device Record Time (Timestamp key): 6 of the 17 sections on "
                  "those images have none. An unreadable timestamp is also left blank.\n"
                  "bt_config.bak: on Android 13 and 14 the stack's StorageModule::SaveImmediately "
                  "renames bt_config.conf to bt_config.bak, writes bt_config.conf from the "
@@ -129,7 +129,7 @@ def get_bluetoothConnections(context):
             source_paths.append(backup)
             data_list.extend(rows)
 
-    data_headers = (('Device Details Saved', 'datetime'), 'Device Name', 'MAC Address', 'Link Key',
+    data_headers = (('Device Record Time (Timestamp key)', 'datetime'), 'Device Name', 'MAC Address', 'Link Key',
                     'Backup Comparison')
     return data_headers, data_list, '\n'.join(source_paths)
 

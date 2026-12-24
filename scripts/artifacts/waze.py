@@ -32,7 +32,7 @@ __artifacts_v2__ = {
         "description": "Parses and extracts session information",
         "author": "@djangofaiola",
         "creation_date": "2026-06-27",
-        "last_update_date": "2026-11-26",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "A stored 0,0 position is shown as 0.000000, 0.000000; the module does not establish "
@@ -1082,7 +1082,7 @@ def waze_session_info(context):
         'Home.Position': 'Home Position',
         'Work.Position': 'Work Position',
         'Navigation.Last position': 'Last Navigation',
-        'Parking.Last GPS position': 'Parking.Last GPS position (as stored)',
+        'Parking.Last GPS position': 'Last GPS Position (Parking key)',
         'Destination.Position': 'Active Destination Position',
         'VenueMapPin.Position': 'Dropped Map Pin Position'
     }
