@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "gmailActive: Get gmail account information",
         "author": "Joshua James {joshua@dfirscience.org}",
         "creation_date": "2021-11-08",
-        "last_update_date": "2026-08-24",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Email",
         "notes": "One row per Gmail.xml that records an active-account value, so a device "
@@ -41,7 +41,7 @@ __artifacts_v2__ = {
 import re
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.context import Context
 from scripts.ilapfuncs import artifact_processor, logfunc
 
@@ -81,7 +81,8 @@ def get_gmailActive(context):
         for child in root:
             if child.attrib.get('name') == "active-account" and child.text:
                 logfunc("Active gmail account found: " + child.text)
-                data_list.append((child.text, Context.get_relative_path(file_found)))
+                relative = Context.get_relative_path(file_found)
+                data_list.append((child.text, android_user(relative)))
 
-    data_headers = ('Active Gmail Address', 'Source File')
+    data_headers = ('Active Gmail Address', 'Android User')
     return data_headers, data_list, '\n'.join(sorted(source_paths))
