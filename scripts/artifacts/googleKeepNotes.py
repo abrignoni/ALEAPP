@@ -1,10 +1,10 @@
 __artifacts_v2__ = {
     "get_googleKeepNotes": {
         "name": "Google Keep - Notes",
-        "description": "Rows of list_item in keep.db joined to account and tree_entity. Account Name is account.name for the account the item is stored under; that it names the note's creator is not established. No tested image held a row.",
+        "description": "Rows of list_item in keep.db joined to account and tree_entity. Account Name is account.name for the account the item is stored under; that it names the note's creator is not established.",
         "author": "@bolisettynihith",
         "creation_date": "2021-05-17",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Productivity",
         "notes": "",
@@ -12,6 +12,7 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "file-text",
         "sample_data": {
+            "hickman_a13": "Android 13 | com.google.android.keep | 3 rows",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.keep vc 220663535 | 0 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.keep vc 220627544 | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.keep vc 220548335 | 0 rows",
@@ -21,10 +22,10 @@ __artifacts_v2__ = {
     },
     "get_googleKeepNotes_sharing": {
         "name": "Google Keep - Notes Sharing",
-        "description": "Rows of the sharing table in keep.db joined to the note and its account. Account Name is account.name for the account the item is stored under. Sync Status (as stored) is the sync_status value unchanged; the meaning of its values is not established. No tested image held a row.",
+        "description": "Rows of the sharing table in keep.db joined to the note and its account. Account Name is account.name for the account the item is stored under. Sync Status (as stored) is the sync_status value unchanged; the meaning of its values is not established.",
         "author": "@bolisettynihith",
         "creation_date": "2021-05-17",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Productivity",
         "notes": "",
@@ -32,6 +33,7 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "share-2",
         "sample_data": {
+            "hickman_a13": "Android 13 | com.google.android.keep | 1 row",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.keep vc 220663535 | 0 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.keep vc 220627544 | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.keep vc 220548335 | 0 rows",
