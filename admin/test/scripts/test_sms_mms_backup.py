@@ -43,11 +43,11 @@ class UserDeFiles(unittest.TestCase):
 
     def test_sms_file_in_user_de_is_read(self):
         rows = rows_for('get_sms_from_backup', [USER_DE + '000000_sms_backup'])
-        self.assertEqual([(row[2], row[3], row[4]) for row in rows], [('Received', '+15550100', 'test body')])
+        self.assertEqual([row[2:6] for row in rows], [('No', '+15550100', 'test body', 'Received')])
 
     def test_mms_file_in_user_de_is_read(self):
         rows = rows_for('get_mms_from_backup', [USER_DE + '000000_mms_backup'])
-        self.assertEqual([(row[2], row[3], row[4]) for row in rows], [('Sent', '+15550101', 'test mms')])
+        self.assertEqual([row[2:6] for row in rows], [('Yes', '+15550101', 'test mms', 'Sent')])
 
     def test_data_mirror_copy_of_the_same_file_is_read_once(self):
         rows = rows_for('get_sms_from_backup', [USER_DE + '000000_sms_backup', MIRROR + '000000_sms_backup'])
@@ -58,6 +58,27 @@ class UserDeFiles(unittest.TestCase):
 
     def test_adb_backup_file_is_still_read(self):
         self.assertEqual(len(rows_for('get_sms_from_backup', [AB + '000000_sms_backup'])), 1)
+
+    def check_local_user_boxes(self, kind, key, message, expected):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / f'000000_{kind}_backup'
+            path.write_bytes(zlib.compress(json.dumps([{**message, key: value} for value, _ in expected]).encode()))
+            context = SimpleNamespace(get_files_found=lambda: [str(path)],
+                                      get_relative_path=lambda _path: f'{USER_DE}000000_{kind}_backup')
+            headers, rows, _source = getattr(module, f'get_{kind}_from_backup').__wrapped__(context)
+        names = [header[0] if isinstance(header, tuple) else header for header in headers]
+        view = module.__artifacts_v2__[f'get_{kind}_from_backup']['data_views']['conversation']
+        self.assertEqual([row[names.index(view['directionColumn'])] for row in rows], [side for _, side in expected])
+        self.assertEqual(view['directionSentValue'], 'Yes')
+        self.assertTrue(set(view['extraColumns']) <= set(names))
+
+    def test_texts_that_were_not_sent_are_the_local_users(self):
+        self.check_local_user_boxes('sms', 'type', SMS[0], [
+            ('1', 'No'), ('2', 'Yes'), ('3', 'Yes'), ('4', 'Yes'), ('5', 'Yes'), ('6', 'Yes'), ('9', ''), ('', '')])
+
+    def test_mms_that_were_not_sent_are_the_local_users(self):
+        self.check_local_user_boxes('mms', 'msg_box', MMS[0], [
+            ('0', ''), ('1', 'No'), ('2', 'Yes'), ('3', 'Yes'), ('4', 'Yes'), ('5', 'Yes'), ('9', '')])
 
     def test_sources_include_only_backups_that_supplied_messages(self):
         with tempfile.TemporaryDirectory() as folder:
