@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "module_name": "googlePay",
+    "artifact_name": "Google Pay Linked Accounts",
+    "function_name": "get_googlePay_linked_accounts",
+    "case_number": "case2",
+    "number_of_columns": 13,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 316,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\googlePay\\testdata.googlePay.get_googlePay_linked_accounts.case2.zip",
+    "start_time": "2026-12-24T05:05:54.849774+00:00",
+    "end_time": "2026-12-24T05:05:54.875424+00:00",
+    "run_time_seconds": 0.0012254714965820312,
+    "last_commit": {
+      "hash": "a93ab6e7ee77dc2729d5f73271e1bf5f3eef5f1d",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-23T21:34:38+05:30",
+      "message": "Google Pay: add messages, cached search transactions, linked accounts and Autopay mandates"
+    }
+  },
+  "headers": [
+    "List Cached",
+    "Type",
+    "Bank",
+    "Bank Code",
+    "Account",
+    "Last Digits",
+    "UPI ID",
+    "Holder Name",
+    "IFSC",
+    "Phone Number",
+    "Instrument ID",
+    "Related Instrument ID",
+    "Session"
+  ],
+  "data": [
+    [
+      1767300000,
+      "Savings account",
+      "Example Bank",
+      "EXAMPLE",
+      "XXXXXX1234",
+      "1234",
+      "holder@okexample",
+      "HOLDER EXAMPLE",
+      "EXMP0000001",
+      "+91 9000000001",
+      "111",
+      "",
+      "Ssynthetic1"
+    ],
+    [
+      1767300000,
+      "Savings account",
+      "Example Bank",
+      "EXAMPLE",
+      "XXXXXX1234",
+      "1234",
+      "holder-1@okexample",
+      "HOLDER EXAMPLE",
+      "EXMP0000001",
+      "+91 9000000001",
+      "112",
+      "",
+      "Ssynthetic1"
+    ],
+    [
+      1767300000,
+      "UPI Lite",
+      "",
+      "EXAMPLE",
+      "",
+      "1234",
+      "",
+      "",
+      "",
+      "+91 9000000001",
+      "113",
+      "111",
+      "Ssynthetic1"
+    ]
+  ]
+}

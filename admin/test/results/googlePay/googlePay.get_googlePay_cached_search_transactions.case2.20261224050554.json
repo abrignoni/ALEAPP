@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "module_name": "googlePay",
+    "artifact_name": "Google Pay Cached Search Transactions",
+    "function_name": "get_googlePay_cached_search_transactions",
+    "case_number": "case2",
+    "number_of_columns": 12,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 258,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin\\test\\cases\\data\\googlePay\\testdata.googlePay.get_googlePay_cached_search_transactions.case2.zip",
+    "start_time": "2026-12-24T05:05:54.477597+00:00",
+    "end_time": "2026-12-24T05:05:54.507988+00:00",
+    "run_time_seconds": 0.0017778873443603516,
+    "last_commit": {
+      "hash": "a93ab6e7ee77dc2729d5f73271e1bf5f3eef5f1d",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-23T21:34:38+05:30",
+      "message": "Google Pay: add messages, cached search transactions, linked accounts and Autopay mandates"
+    }
+  },
+  "headers": [
+    "Transaction Time",
+    "Direction",
+    "Amount",
+    "Currency",
+    "Name Shown",
+    "Amount Style Code",
+    "In Conversation Cards",
+    "Transaction ID",
+    "Card ID",
+    "Last Cached",
+    "Cached Results",
+    "Session"
+  ],
+  "data": [
+    [
+      1767265200,
+      "Sent",
+      120.0,
+      "INR",
+      "Shop Example",
+      9,
+      "Yes",
+      "9001",
+      "CARD1",
+      1767303600,
+      2,
+      "Ssynthetic1"
+    ],
+    [
+      1767268800,
+      "Received",
+      75.0,
+      "INR",
+      "Asha Example",
+      16,
+      "No",
+      "9002",
+      "CARD2",
+      1767300000,
+      1,
+      "Ssynthetic1"
+    ],
+    [
+      1767272400,
+      "",
+      300.0,
+      "INR",
+      "Autopay Example",
+      25,
+      "",
+      "",
+      "CARD3",
+      1767303600,
+      1,
+      "Ssynthetic1"
+    ],
+    [
+      1767276000,
+      "Sent",
+      5.0,
+      "INR",
+      "Bare Example",
+      9,
+      "",
+      "",
+      "",
+      1767303600,
+      1,
+      "Ssynthetic1"
+    ]
+  ]
+}
