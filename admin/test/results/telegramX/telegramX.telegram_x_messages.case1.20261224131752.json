@@ -10,21 +10,21 @@
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/telegramX/testdata.telegramX.telegram_x_messages.case1.zip",
-    "start_time": "2026-12-21T06:01:19.125426+00:00",
-    "end_time": "2026-12-21T06:01:19.194413+00:00",
-    "run_time_seconds": 0.008892059326171875,
+    "start_time": "2026-12-24T13:17:52.506804+00:00",
+    "end_time": "2026-12-24T13:17:52.679026+00:00",
+    "run_time_seconds": 0.06891393661499023,
     "last_commit": {
-      "hash": "d18e8d4835792cce7e44e6c88b036d68865b9959",
-      "author_name": "Charan P R",
-      "author_email": "prcharan592@gmail.com",
-      "date": "2026-12-21T05:44:33+00:00",
-      "message": "Telegram X: address fifteenth review round"
+      "hash": "bf30a0359d12eab6d8ab16d1865484b4c66644b7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-24T08:15:22-05:00",
+      "message": "Name times and places by what the stored value is"
     }
   },
   "headers": [
     "Date",
     "Edited",
-    "Forward Date",
+    "Original Message Sent",
     "Direction",
     "Sender Name",
     "Chat Name",
