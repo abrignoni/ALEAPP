@@ -47,7 +47,7 @@ __artifacts_v2__ = {
         "description": "Firefox places.sqlite individual page visits",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2022-01-12",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Times are milliseconds since the Unix epoch, shown in UTC (Timestamp, "
@@ -64,7 +64,13 @@ __artifacts_v2__ = {
                  "Browser also uses this layout and its bookmarks are additionally reported by the "
                  "dedicated Tor Browser artifact. On emu_a15_oss_v5 org.mozilla.firefox and "
                  "org.mozilla.fennec_fdroid are both installed and both are reported. Typed is the "
-                 "page's own moz_places.typed value, not a property of the single visit.",
+                 "page's own moz_places.typed value, not a property of the single visit. Local Visit is "
+                 "moz_historyvisits.is_local, Yes for a stored 1 and No for 0. Mozilla's schema comment "
+                 "says it is true for visits added locally and false for visits added by sync "
+                 "(https://github.com/mozilla/application-services/blob/71d8b70bf62e6911d9d439a559aab56d8bef38b9/components/places/sql/create_shared_schema.sql#L74-L86), "
+                 "so No does not show that the visit was made on this device. Any other stored value is "
+                 "shown as stored. Every visit on "
+                 "pixel7a_a14 and pixel3_a12 stored 1; a synced visit was not exercised on an image.",
         "paths": ('*/files/places.sqlite*',),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -373,7 +379,7 @@ def get_firefox_visits(context):
     sources = []
     for source_path in _dbs(context):
         browser = _browser(source_path)
-        rows = _run(source_path, '''
+        rows = _run(source_path, null_absent_columns(source_path, '''
         SELECT moz_historyvisits.visit_date, moz_places.url, moz_places.title,
         moz_historyvisits.id,
         CASE moz_historyvisits.visit_type
@@ -383,18 +389,19 @@ def get_firefox_visits(context):
             WHEN 7 THEN 'TRANSITION_DOWNLOAD' WHEN 8 THEN 'TRANSITION_FRAMED_LINK'
             WHEN 9 THEN 'TRANSITION_RELOAD'
             ELSE moz_historyvisits.visit_type END,
+        CASE moz_historyvisits.is_local WHEN 0 THEN 'No' WHEN 1 THEN 'Yes' ELSE moz_historyvisits.is_local END,
         CASE moz_places.typed WHEN 0 THEN 'No' WHEN 1 THEN 'Yes' ELSE moz_places.typed END
         FROM moz_historyvisits
         INNER JOIN moz_places ON moz_places.id = moz_historyvisits.place_id
         ORDER BY moz_historyvisits.visit_date ASC
-    ''')
-        data_list.extend((_ms_to_utc(r[0]), r[1], r[2], r[3], r[4], r[5], browser, _user(context, source_path))
+    '''))
+        data_list.extend((_ms_to_utc(r[0]), r[1], r[2], r[3], r[4], r[5], r[6], browser, _user(context, source_path))
                          for r in rows)
         if rows:
             sources.append(context.get_relative_path(source_path))
 
     data_headers = (('Visit Date', 'datetime'), 'URL', 'Title', 'Visit ID',
-                    'Visit Type', 'Typed', 'Browser', 'Android User')
+                    'Visit Type', 'Local Visit', 'Typed', 'Browser', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
