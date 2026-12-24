@@ -56,7 +56,7 @@ class ImoTests(unittest.TestCase):
             self.assertTrue(any(fnmatch.fnmatch('root/' + context.get_relative_path(path), pattern)
                                 for pattern in patterns))
         _headers, rows, source = imo.get_imo_messages.__wrapped__(context)
-        self.assertEqual(sorted(row[4] for row in rows), ['new name', 'old name'])
+        self.assertEqual(sorted(row[5] for row in rows), ['new name', 'old name'])
         self.assertEqual(len(source.split('\n')), 2)
         # The same buid in two databases stays in two conversations.
         self.assertEqual(sorted(row[9] for row in rows), [
@@ -121,8 +121,8 @@ class ImoRecordAndCallTests(unittest.TestCase):
     def test_delete_and_edit_records_land_on_their_message(self):
         db = new_friends_db(self.path)
         db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 1, 1, ?)', ('p', 'gone', NS, NS + 5))
-        db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 2, 1, ?)', ('p', 'edited', NS + 10, NS + 11))
-        db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 2, 1, ?)', ('p', 'plain', NS + 20, NS + 21))
+        db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 0, 1, ?)', ('p', 'edited', NS + 10, NS + 11))
+        db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, 0, 1, ?)', ('p', 'plain', NS + 20, NS + 21))
         db.execute('INSERT INTO message_delete_record VALUES (1, ?, ?, 0)', ('p', NS + 5))
         db.execute('INSERT INTO message_delete_record VALUES (2, ?, ?, 2)', ('p', NS + 5))
         # status 1 then status 0 for the same message: status 0 is shown
@@ -140,6 +140,26 @@ class ImoRecordAndCallTests(unittest.TestCase):
         self.assertEqual(str(rows['edited']['Edit Record Timestamp']), '2026-01-01 00:01:00+00:00')
         self.assertEqual((rows['plain']['Deletion Type'], rows['plain']['Edit Record Status']), ('', ''))
         self.assertEqual({r['Row Source'] for r in rows.values()}, {'messages'})
+
+    def test_direction_and_sender(self):
+        db = new_friends_db(self.path)
+        db.execute('ALTER TABLE messages ADD COLUMN author TEXT')
+        for text, buid, kind, author in (('sent', 'peer', 0, None), ('received', 'peer', 1, None),
+                                         ('sent to group', 'group;', 0, 'owner;x'),
+                                         ('from member', 'group;', 1, 'member;x'), ('other', 'peer', 7, None)):
+            db.execute('INSERT INTO messages VALUES (?, NULL, ?, ?, ?, 1, ?, ?)', (buid, text, NS, kind, NS, author))
+        db.execute('INSERT INTO message_delete_record VALUES (1, ?, ?, 0)', ('gone', NS))
+        db.commit()
+        db.close()
+        rows = {r['Last Message']: (r['Direction'], r['From ID'], r['To ID']) for r in self.messages()}
+        self.assertEqual(rows, {'sent': ('Outgoing', '', 'peer'), 'received': ('Incoming', 'peer', ''),
+                                'sent to group': ('Outgoing', '', 'group;'),
+                                'from member': ('Incoming', 'member;x', ''),
+                                'other': (7, '', ''), '': ('', '', '')})
+        # The sender shown must be empty on a row that is not known to be received.
+        view = imo.__artifacts_v2__['get_imo_messages']['data_views']['conversation']
+        self.assertEqual((view['senderColumn'], view['directionSentValue'], view['sentMessageStaticLabel']),
+                         ('From ID', 'Outgoing', 'Local User'))
 
     def test_a_record_without_its_message_gets_its_own_row(self):
         db = new_friends_db(self.path)
