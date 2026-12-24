@@ -100,7 +100,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 60 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 12 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
 | 8 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
-| 5 | `store_user` | `store_user(relative_path)` | The Android user whose storage holds a path, naming the rollback snapshot it sits in. |
+| 6 | `store_user` | `store_user(relative_path)` | The Android user whose storage holds a path, naming the rollback snapshot it sits in. |
 | 4 | `shared_storage_files` | `shared_storage_files(context, recorded)` | The staged copies of a shared-storage file an app recorded by its on-device path. |
 | 3 | `app_folders` | `app_folders(relative_path, package)` | Where to look for an app's other files, given one of them: its own data folder, the same for |
 
