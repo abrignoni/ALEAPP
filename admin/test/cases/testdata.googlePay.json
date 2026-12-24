@@ -43,13 +43,13 @@
     "make_data": {
       "input_data_path": "googlepay_stores_synthetic.zip",
       "os": "Windows-11-10.0.26100-SP0",
-      "timestamp": "2026-12-23T07:38:05.369858",
+      "timestamp": "2026-12-24T10:35:53.633514",
       "last_commit": {
-        "hash": "7ef091209d262732e59a1cd28dde21fdacb34b0b",
-        "author_name": "Brigs",
-        "author_email": "abrignoni@gmail.com",
-        "date": "2026-12-15T08:27:12-05:00",
-        "message": "Journal reader: say what a rolled-back or as-found read can hold"
+        "hash": "a93ab6e7ee77dc2729d5f73271e1bf5f3eef5f1d",
+        "author_name": "Ganesh",
+        "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+        "date": "2026-12-23T21:34:38+05:30",
+        "message": "Google Pay: add messages, cached search transactions, linked accounts and Autopay mandates"
       }
     },
     "artifacts": {
@@ -57,7 +57,7 @@
         "search_patterns": [
           "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*"
         ],
-        "file_count": 1,
+        "file_count": 2,
         "expected_output": {
           "headers": [],
           "data": []
@@ -68,7 +68,7 @@
           "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/financialInferenceConfigs/protocache/data.db*",
           "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*"
         ],
-        "file_count": 2,
+        "file_count": 3,
         "expected_output": {
           "headers": [],
           "data": []

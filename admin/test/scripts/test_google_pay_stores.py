@@ -2,9 +2,11 @@
 synthetic stores google_pay_stores_fixture.py builds."""
 import datetime
 import pathlib
+import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -40,8 +42,8 @@ class TestGooglePayStores(unittest.TestCase):
     def tearDownClass(cls):
         cls.folder.cleanup()
 
-    def run_artifact(self, function, *files):
-        headers, rows, sources = function.__wrapped__(Context(self.root, list(files)))
+    def run_artifact(self, function, *files, root=None):
+        headers, rows, sources = function.__wrapped__(Context(root or self.root, list(files)))
         for row in rows:
             self.assertEqual(len(row), len(headers))
         return headers, rows, sources
@@ -54,9 +56,27 @@ class TestGooglePayStores(unittest.TestCase):
             ('Sent', 'Owner Example', 'Asha Example', 'A reply | with a bar', 2, '/v1/conv-a', 'chat-2'),
             ('', '', 'Asha Example', 'No poster on this card', 2, '/v1/conv-a', 'chat-3'),
             ('Sent', 'Owner Example', 'Shop Example', 'To a merchant', 2, '/v1/conv-shop', 'chat-4'),
+            # Neither the owner nor the conversation's other end: not called the owner's message.
+            ('', 'Third Example', 'Asha Example', 'From a third poster', 2, '/v1/conv-a', 'chat-5'),
         ])
         self.assertEqual(rows[0][0], datetime.datetime(2026, 1, 1, 10, 0, tzinfo=UTC))
         self.assertEqual({row[8] for row in rows}, {fixture.SESSION})
+
+    def test_one_conversation_id_in_two_sessions_is_two_conversations(self):
+        second = self.root / fixture.SESSIONS / fixture.SECOND_SESSION / 'conversation/data.db'
+        headers, rows, _sources = self.run_artifact(googlePay.get_googlePay_messages, self.conversation, second)
+        block = googlePay.__artifacts_v2__['get_googlePay_messages']['data_views']['conversation']
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        key = names.index(block['conversationDiscriminatorColumn'])
+        keys = {}
+        for row in rows:
+            if row[6] == '/v1/conv-a':
+                keys.setdefault(row[8], set()).add(row[key])
+        self.assertEqual(set(keys), {fixture.SESSION, fixture.SECOND_SESSION})
+        self.assertEqual([len(found) for found in keys.values()], [1, 1])
+        self.assertTrue(keys[fixture.SESSION].isdisjoint(keys[fixture.SECOND_SESSION]))
+        # The second session has no payment card to name its owner, so its direction is not known.
+        self.assertEqual([row[1] for row in rows if row[8] == fixture.SECOND_SESSION], [''])
 
     def test_messages_ignore_a_protocache_database(self):
         _headers, rows, sources = self.run_artifact(googlePay.get_googlePay_messages, self.search)
@@ -86,6 +106,33 @@ class TestGooglePayStores(unittest.TestCase):
         self.assertEqual(sources, str(self.search))
         self.assertEqual([row[6] for row in rows], ['', '', '', ''])
         self.assertEqual([row[7] for row in rows], ['9001', '9002', '', ''])
+
+    def test_cached_search_with_unreadable_conversation_cards(self):
+        """No says the cards were read, so it is not said of an emptied, damaged or table-less database."""
+        def drop_table(path):
+            db = sqlite3.connect(path)
+            db.execute('DROP TABLE conversation_card')
+            db.commit()
+            db.close()
+        damages = {
+            'emptied': lambda path: path.write_bytes(b''),
+            'no table': drop_table,
+            'damaged': lambda path: path.write_bytes(path.read_bytes()[:100] + b'\xff' * 8000),
+        }
+        for name, damage in damages.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                root = pathlib.Path(folder)
+                fixture.write(root)
+                session = root / fixture.ROOT
+                conversation = session / 'conversation/data.db'
+                damage(conversation)
+                with patch.object(googlePay, 'logfunc') as log:
+                    _headers, rows, _sources = self.run_artifact(
+                        googlePay.get_googlePay_cached_search_transactions,
+                        session / 'financialInferenceConfigs/protocache/data.db', conversation, root=root)
+                self.assertEqual([row[7] for row in rows], ['9001', '9002', '', ''])
+                self.assertEqual([row[6] for row in rows], ['', '', '', ''])
+                self.assertIn('In Conversation Cards left blank', log.call_args.args[0])
 
     def test_cached_search_reads_nothing_from_another_store(self):
         _headers, rows, sources = self.run_artifact(

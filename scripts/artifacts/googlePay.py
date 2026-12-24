@@ -1,9 +1,11 @@
 # pylint: disable=W0613
-"""Parses Google Pay payment history and related party information.
+"""Parses Google Pay payments, UPI parties, messages, cached transaction search results, linked accounts and
+Autopay mandates.
 
-The parser reads conversation cards stored in Google Pay's SQLite database and
-decodes protobuf fields used for payment transactions, UPI parties and
-transaction metadata.
+Two kinds of SQLite database are read, both holding protobuf messages that are decoded without a schema:
+the conversation cards (conversation/data.db: payments, UPI parties and messages) and the protocache
+databases (table CacheData: search results in financialInferenceConfigs, registered instruments and
+mandates in upiConfigs).
 """
 
 __artifacts_v2__ = {
@@ -79,20 +81,35 @@ __artifacts_v2__ = {
                        "who posted it, the conversation's other end and the text.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-23",
-        "last_update_date": "2026-12-23",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per conversation card whose body carries field 207, read as a text message because its "
                  "first subfield held the text the conversation showed. Cards for payments, bills, rewards and "
                  "games are not messages and are left to the other artifacts or left out. Message Time is the "
                  "card_creation_timestamp column, read as Unix milliseconds in UTC as the Transactions artifact "
-                 "reads it. Direction is derived, not stored: Received when the card's poster is the "
-                 "conversation's other end (the same actor ID in both places), Sent when it is someone else, "
-                 "blank when either ID is missing. Message Code is the second subfield as stored; on the "
+                 "reads it. Direction is derived, not stored. The device owner's actor ID is taken from "
+                 "the payment cards of the same database: it is the poster of a card whose poster's UPI ID is "
+                 "also the UPI ID on the owner's side of that payment. Direction is Sent when the message's "
+                 "poster is that owner, Received when the poster is the conversation's other end, and blank for "
+                 "any other poster, for a card with no poster and when no payment card names the owner. Google "
+                 "Pay India has group chats. On the sample discover/data.db listed 18 groups (entity rows with "
+                 "several member names), but none of their IDs was in the conversation or conversation_card "
+                 "tables, so no group message was there to read and how a group's cards are stored is not "
+                 "known; a group message may have a blank Direction. Message Code is the second subfield as stored; on the "
                  "sample it was 1 on every Received row and 2 on every Sent row, and no source names its "
                  "values. Posted By and Conversation With are the names the card stores for each and are blank "
                  "when the card stores none, as 3 of the sample's 51 cards did. Session is the folder under "
-                 "sessions that holds the database; the sample had one, so Session held one value. Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic. "
+                 "sessions that holds the database; the sample had one, so Session held one value. Conversation Key "
+                 "is the database's report path and the Conversation ID together (the Card ID when there is no "
+                 "Conversation ID), so that one ID in two sessions is not shown as one conversation. "
+                 "Not parsed, in the app data this module was written from: the reward, game and "
+                 "bill-reminder cards in the same table, which the app generates; the contacts and entities, "
+                 "groups included, in discover/data.db and the cached people searches in conversationConfigs; reward/data.db, "
+                 "subscription/data.db and the notification inbox, which held promotional or app-supplied "
+                 "content on the sample; the protoDataStore .pb files, which hold account and settings state; "
+                 "and the NPCI vault files in shared_prefs, whose values are encrypted. "
+                 "Field mapping was done against one private sample, where it produced rows; no sample data is recorded for it and no other sample has been run. The test fixture is synthetic. "
                  "A data.db with a pending rollback journal is read through scripts/sqlite_journal.py as the "
                  "Transactions artifact describes.",
         "paths": ('*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*',),
@@ -100,7 +117,7 @@ __artifacts_v2__ = {
         "artifact_icon": "message-square",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation ID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Conversation With",
                 "textColumn": "Text",
                 "directionColumn": "Direction",
@@ -117,14 +134,15 @@ __artifacts_v2__ = {
                        "and the transaction and card IDs.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-23",
-        "last_update_date": "2026-12-23",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "These rows come from a cache of search results, not from the conversation cards, and the same "
                  "payment can also be a row of Google Pay Transactions: do not add the two tables together. In "
                  "Conversation Cards says Yes when the entry's Transaction ID is the ID of a payment card in the "
                  "same session's conversation/data.db, No when that database was read and holds no such card, and "
-                 "is blank when the entry has no Transaction ID or that database was not found. An entry is "
+                 "is blank when the entry has no Transaction ID or that database was not found or its cards could not "
+                 "be read, which the run log records. An entry is "
                  "reported once per Card ID however many cached results hold it; Cached Results counts them and "
                  "Last Cached is the latest write_ms of those cache rows, read as Unix milliseconds in UTC. A "
                  "cache row is whatever search the app last stored under that key, so the table is not a "
@@ -154,7 +172,7 @@ __artifacts_v2__ = {
                        "and phone number.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-23",
-        "last_update_date": "2026-12-23",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per instrument and UPI ID in the cache rows named "
@@ -180,7 +198,7 @@ __artifacts_v2__ = {
                        "where the details are cached, the dates, payment method and reference numbers.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-23",
-        "last_update_date": "2026-12-23",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Finance & Payments",
         "notes": "One row per mandate in the cache rows named proto_cache.list_mandates, as the app last cached "
@@ -212,6 +230,7 @@ import datetime
 import html
 import os
 import re
+import sqlite3
 
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
@@ -674,16 +693,31 @@ def _cache_rows(path, cache_name):
 
 
 def _payment_ids(path):
-    """The transaction IDs of the payment cards in a conversation database, as text."""
+    """The transaction IDs of the payment cards in a conversation database, as text; None when its cards
+    could not be read, so that a payment is not reported as missing from cards nobody read."""
+    try:
+        cards, _journal = read_sqlite_with_rollback(path, lambda db: db.execute(
+            'SELECT card_id, paisa_conversation_card, card_creation_timestamp FROM conversation_card').fetchall(),
+            f'Google Pay: {path}')
+    except sqlite3.Error as exc:
+        logfunc(f'Google Pay: conversation cards in {path} not read, In Conversation Cards left blank: {exc}')
+        return None
+    if cards is None:
+        logfunc(f'Google Pay: {path} could not be opened, In Conversation Cards left blank')
+        return None
+    rows = (_row(*card) for card in cards)
+    return {str(row[1]) for row in rows if row is not None and row[1] is not None}
+
+
+def _owner_ids(cards):
+    """The device owner's actor ID(s): the poster of a payment card whose poster's UPI ID is also the UPI ID
+    on the owner's side of that payment."""
     ids = set()
-    if 'conversation_card' not in _tables(path):
-        return ids
-    for card_id, blob, created_ms in _committed_rows(
-            path, 'SELECT card_id, paisa_conversation_card, card_creation_timestamp FROM conversation_card'):
-        got = _row(card_id, blob, created_ms)
-        if got is not None and got[1] is not None:
-            ids.add(str(got[1]))
-    return ids
+    for _card_id, blob, _created_ms in cards:
+        poster_vpa = _text(blob, *_SENDER, 5, 1, 1).lower()
+        if poster_vpa and poster_vpa == _leg_owner(blob).lower():
+            ids.add(_text(blob, _CARD, _POSTER, 7))
+    return ids - {''}
 
 
 def _reference_id(reference):
@@ -709,26 +743,33 @@ def get_googlePay_messages(context):
             continue
         sources.append(file_found)
         session = _session(file_found, 1)
-        for card_id, blob, created_ms in _committed_rows(file_found, """
+        source = context.get_relative_path(file_found).replace('\\', '/')  # one key on every host
+        cards = _committed_rows(file_found, """
                 SELECT card_id, paisa_conversation_card, card_creation_timestamp
-                FROM conversation_card ORDER BY card_creation_timestamp"""):
+                FROM conversation_card ORDER BY card_creation_timestamp""")
+        owner_ids = _owner_ids(cards)
+        for card_id, blob, created_ms in cards:
             body = _sub(blob, _CARD)
             if _CHAT not in body:
                 continue
             poster_id, other_id = _text(body, _POSTER, 7), _text(body, _OTHER, 7)
             direction = ''
-            if poster_id and other_id:
-                direction = 'Received' if poster_id == other_id else 'Sent'
+            if poster_id in owner_ids:
+                direction = 'Sent'
+            elif owner_ids and poster_id and poster_id == other_id:
+                direction = 'Received'
             code = _int(body, _CHAT, 2)
+            conversation_id = _text(body, _CONVERSATION, 1)
             data_list.append((
                 _utc(created_ms), direction, _text(body, _POSTER, 8, 1),
                 _text(body, _OTHER, 8, 1) or _text(body, _OTHER, 10, 1), _text(body, _CHAT, 1),
-                code if code is not None else '', _text(body, _CONVERSATION, 1), card_id, session,
+                code if code is not None else '', conversation_id, card_id, session,
+                f'{source} | {conversation_id or f"no conversation ID, card {card_id}"}',
             ))
 
     data_headers = (
         ('Message Time', 'datetime'), 'Direction', 'Posted By', 'Conversation With', 'Text', 'Message Code',
-        'Conversation ID', 'Card ID', 'Session',
+        'Conversation ID', 'Card ID', 'Session', 'Conversation Key',
     )
     return data_headers, data_list, '\n'.join(sources)
 

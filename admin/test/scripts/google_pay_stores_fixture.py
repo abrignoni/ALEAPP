@@ -8,8 +8,9 @@ against an independent encoding, not against itself. The table, column, cache an
 ones the parser reads. What an installed app writes was observed on one device and is described in the
 artifacts' notes; this data says nothing about it.
 
-Cases built on purpose: a message card with no poster, a message in a merchant's conversation, a card
-that is neither a message nor a payment, a search entry held by two cached results, one with no payment
+Cases built on purpose: a payment card that names the owner, a message card with no poster, one from a
+third poster, a message in a merchant's conversation, a second session whose cards reuse a conversation ID
+and name no owner, a card that is neither a message nor a payment, a search entry held by two cached results, one with no payment
 reference, one with neither a card ID nor a reference, a cache row of another cache, an instrument
 cached twice, an entry with no account of its own, a mandate with no cached details and a mandate whose
 cached details carry labels the parser does not look for.
@@ -27,10 +28,12 @@ import sys
 import tempfile
 import zipfile
 
-SESSION = 'Ssynthetic1'
-ROOT = f'Dump/data/data/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/{SESSION}'
+SESSION, SECOND_SESSION = 'Ssynthetic1', 'Ssynthetic2'
+SESSIONS = 'Dump/data/data/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions'
+ROOT = f'{SESSIONS}/{SESSION}'
 MEMBER_TIME = (2026, 12, 23, 0, 0, 0)
-OWNER, FRIEND, SHOP = 'actorOwner', 'actorFriend', 'actorShop'
+OWNER, FRIEND, SHOP, THIRD = 'actorOwner', 'actorFriend', 'actorShop', 'actorThird'
+OWNER_VPA = 'owner@okexample'
 
 
 # ---- protobuf wire format ---------------------------------------------------------------------------
@@ -68,8 +71,11 @@ def nest(value, *path):
 
 # ---- conversation/data.db ---------------------------------------------------------------------------
 
-def person(actor, name):
-    return msg((7, actor), (8, msg((1, name))))
+def person(actor, name, vpa=None):
+    profile = [(1, name)]
+    if vpa is not None:
+        profile.append((5, nest(vpa, 1, 1)))
+    return msg((7, actor), (8, msg(*profile)))
 
 
 def chat_card(conversation, poster, other, text, code):
@@ -82,7 +88,9 @@ def chat_card(conversation, poster, other, text, code):
 
 def payment_card(txn_id, time_ms, units):
     txn = msg((1, txn_id), (2, time_ms), (3, msg((1, 'INR'), (2, units))), (5, msg((1, 10))))
-    return msg((2, msg((50, msg((1, txn), (13, 2))))))
+    # Paid by the owner, who also posted the card: the payer's UPI ID (7.2.4.10000.1) is the poster's.
+    leg = msg((2, nest(OWNER_VPA, 4, 10000, 1)))
+    return msg((2, msg((6, person(OWNER, 'Owner Example', OWNER_VPA)), (50, msg((1, txn), (7, leg), (13, 2))))))
 
 
 def conversation_cards():
@@ -93,17 +101,25 @@ def conversation_cards():
         ('chat-2', chat_card('/v1/conv-a', owner, friend, 'A reply | with a bar', 2), 1767261660000),
         ('chat-3', chat_card('/v1/conv-a', None, friend, 'No poster on this card', 2), 1767261720000),
         ('chat-4', chat_card('/v1/conv-shop', owner, shop, 'To a merchant', 2), 1767261780000),
+        ('chat-5', chat_card('/v1/conv-a', person(THIRD, 'Third Example'), friend, 'From a third poster', 2),
+         1767261840000),
         ('pay-1', payment_card(9001, 1767265200000, 120), 1767265200000),
         ('reward-1', msg((2, msg((205, msg((5, msg((1, 'A reward card')))))))), 1767268800000),
     ]
 
 
-def conversation_db(path):
+def second_session_cards():
+    """The same conversation ID in another account's session, with no payment card to name its owner."""
+    friend = person(FRIEND, 'Asha Example')
+    return [('chat-1', chat_card('/v1/conv-a', friend, friend, 'In the second session', 1), 1767261900000)]
+
+
+def conversation_db(path, cards):
     db = sqlite3.connect(path)
     db.execute('CREATE TABLE conversation_card (card_id TEXT PRIMARY KEY, paisa_conversation_card BLOB, '
                'last_updated_timestamp INTEGER, card_creation_timestamp INTEGER)')
     db.executemany('INSERT INTO conversation_card VALUES (?, ?, ?, ?)',
-                   [(card_id, blob, created, created) for card_id, blob, created in conversation_cards()])
+                   [(card_id, blob, created, created) for card_id, blob, created in cards])
     db.commit()
     db.close()
 
@@ -217,16 +233,18 @@ def upi_rows():
 # ---- writing ----------------------------------------------------------------------------------------
 
 def tree():
-    """{path under the session folder: bytes} of the three databases."""
+    """{path under the sessions folder: bytes} of the four databases."""
     files = {}
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
-        conversation_db(folder / 'conversation.db')
+        conversation_db(folder / 'conversation.db', conversation_cards())
+        conversation_db(folder / 'second.db', second_session_cards())
         cache_db(folder / 'search.db', search_rows())
         cache_db(folder / 'upi.db', upi_rows())
-        files['conversation/data.db'] = (folder / 'conversation.db').read_bytes()
-        files['financialInferenceConfigs/protocache/data.db'] = (folder / 'search.db').read_bytes()
-        files['upiConfigs/protocache/data.db'] = (folder / 'upi.db').read_bytes()
+        files[f'{SECOND_SESSION}/conversation/data.db'] = (folder / 'second.db').read_bytes()
+        files[f'{SESSION}/conversation/data.db'] = (folder / 'conversation.db').read_bytes()
+        files[f'{SESSION}/financialInferenceConfigs/protocache/data.db'] = (folder / 'search.db').read_bytes()
+        files[f'{SESSION}/upiConfigs/protocache/data.db'] = (folder / 'upi.db').read_bytes()
     return files
 
 
@@ -236,12 +254,12 @@ def write(target):
     if target.suffix == '.zip':
         with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
             for name in sorted(files):
-                archive.writestr(zipfile.ZipInfo(f'{ROOT}/{name}', MEMBER_TIME), files[name])
+                archive.writestr(zipfile.ZipInfo(f'{SESSIONS}/{name}', MEMBER_TIME), files[name])
         return
     if target.exists() and any(target.iterdir()):
         raise SystemExit(f'{target} is not empty')
     for name, data in files.items():
-        path = target / ROOT / name
+        path = target / SESSIONS / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
 
