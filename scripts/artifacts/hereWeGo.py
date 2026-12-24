@@ -88,9 +88,10 @@ __artifacts_v2__ = {
                  "BinaryWriterImpl.writeFrame, "
                  "https://github.com/isar/hive/blob/v2.2.3/hive/lib/src/binary/binary_writer_impl.dart#L271-L300\n"
                  "Android User names the user the box was read from, or the rollback snapshot it "
-                 "sits in; the collection join is kept within one user, so a collection in one "
-                 "user's box never names a place in another's, a separation exercised only in "
-                 "code because the tested extractions held the box under user 0 alone.",
+                 "sits in; on the tested extractions the box was found only under user 0. "
+                 "Collection is resolved by the place's own entry id, so a place keeps its "
+                 "collection name even when its collection box was collapsed into an identical "
+                 "copy under another storage view or snapshot.",
         "paths": ('*/com.here.app.maps/app_flutter/collection.place.box.hive',
                   '*/com.here.app.maps/app_flutter/collection.box.hive'),
         "output_types": "all",
@@ -197,15 +198,16 @@ def _ms(value):
 
 
 def _collection_names(context):
-    """{(android user, place entry id): collection name}, the link the store itself records.
+    """{place entry id: collection name}, the link the store itself records.
 
     A collection carries its places as a list of place objects, and each of those repeats
     the entry id the place box stores the full record under, so the list is the join. The
-    key carries the user so a collection in one user's box never names a place in another's.
+    entry id is the place's own opaque identifier, so it is the key: a snapshot place whose
+    collection box was collapsed into the identical live copy still finds its collection, and
+    a different user's place carries a different id.
     """
     names = {}
     for path in _box_files(context, COLLECTION_BOX):
-        user = store_user(context.get_relative_path(path))
         live, _ = hive_entries(path)
         for value in live.values():
             if not isinstance(value, dict):
@@ -213,7 +215,7 @@ def _collection_names(context):
             name = value.get(COLLECTION_NAME) or ''
             for place in (value.get(COLLECTION_PLACES) or []):
                 if isinstance(place, dict) and place.get(PLACE_ENTRY_ID):
-                    names[(user, place[PLACE_ENTRY_ID])] = name
+                    names[place[PLACE_ENTRY_ID]] = name
     return names
 
 
@@ -280,7 +282,7 @@ def here_wego_saved_places(context):
                 _ms(value.get(PLACE_TIME)), value.get(PLACE_TITLE) or '',
                 value.get(PLACE_ADDRESS) or '', latitude, longitude,
                 value.get(PLACE_CATEGORY) or '', value.get(PLACE_CATEGORY_ID) or '',
-                collections.get((user, entry_id), ''), entry_id,
+                collections.get(entry_id, ''), entry_id,
                 area_text, value.get(PLACE_ID) or '',
                 earlier.get(key, 0), key, user))
             found = True
