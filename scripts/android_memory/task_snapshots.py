@@ -119,7 +119,8 @@ def tasks(m, cache, log=print):
         p = meta.get(key, {})
         act = r.get('real_activity') or p.get(10) or ''
         return dict(user=key[0], task_id=key[1], app=act.split('/')[0] if act else '', activity=act,
-                    last_used_utc=_ms(r.get('last_time_moved')) if r.get('last_time_moved') else '',
+                    # Android up to 11 stores a move to the back as a negative time (AOSP updateTaskMovement)
+                    last_used_utc=_ms(str(r['last_time_moved']).lstrip('-')) if r.get('last_time_moved') else '',
                     orientation=ORIENTATION.get(p.get(1), p.get(1, '')), windowing_mode=p.get(7, ''),
                     is_real_snapshot=p.get(6, ''), effective_uid=r.get('effective_uid', ''),
                     calling_package=r.get('calling_package', ''))
