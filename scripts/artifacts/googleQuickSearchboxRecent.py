@@ -2,13 +2,24 @@
 __artifacts_v2__ = {
     "get_quicksearch_recent": {
         "name": "Google Quick Search Recent",
-        "description": "Entries decoded from the Google app files/recently files and RecentsDataStore.pb: a time (field 4 read as Unix milliseconds), a text (field 5) and a linked screenshot where one is found. The field meanings are not sourced and no listed image produced a row.",
+        "description": "Entries decoded from the Google app files/recently files and RecentsDataStore.pb: a time (field 4 read as Unix milliseconds), a text (field 5) and a linked screenshot where one is found. The field meanings are not sourced.",
         "author": "@ydkhatri",
         "creation_date": "2020-03-22",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "",
+        "notes": "Field 4 is read as a Unix-millisecond time (the Timestamp column) and field 5 as "
+                 "text (the Search Query column); their meanings are not sourced from the app and the "
+                 "values are reported as decoded, field 5 holding short human-readable search terms "
+                 "on the images with rows. A screenshot is linked "
+                 "when a .jpg named for the account (read from accounts.notifications.db) and the "
+                 "entry's screenshot id is present among the matched files; the account name is read "
+                 "from accounts.notifications.db and only the last row's value is kept, so a "
+                 "screenshot named for any other account is not linked. "
+                 "Source File names the file each row came from. On the tested extractions rows "
+                 "were produced on pixel3_a11, pixel3_a12 and hickman_a13; on the other tested "
+                 "extractions the only file the paths matched was accounts.notifications.db, with "
+                 "no files/recently entry or RecentsDataStore.pb present, so no rows.",
         "paths": ('*/com.google.android.googlequicksearchbox/files/recently/*',
                   '*/com.google.android.googlequicksearchbox/files/accounts/*/RecentsDataStore.pb',
                   '*/com.google.android.googlequicksearchbox/databases/accounts.notifications.db*'),
@@ -22,6 +33,9 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | com.google.android.googlequicksearchbox vc 301381725 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.googlequicksearchbox vc 301246250 | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.googlequicksearchbox vc 301427619 | 0 rows",
+            "pixel3_a11": "Android 11 | com.google.android.googlequicksearchbox | 3 rows",
+            "pixel3_a12": "Android 12 | com.google.android.googlequicksearchbox | 1 row",
+            "hickman_a13": "Android 13 | com.google.android.googlequicksearchbox | 1 row",
         },
     }
 }

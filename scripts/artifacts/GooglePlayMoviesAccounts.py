@@ -8,7 +8,7 @@ __artifacts_v2__ = {
                        "the country code stored in that row.",
         "author": "@Gear-I, @AlexisBrignoni, Claude",
         "creation_date": "2026-08-28",
-        "last_update_date": "2026-08-29",
+        "last_update_date": "2026-12-24",
         "requirements": "blackboxprotobuf",
         "category": "Music, Video & News",
         "notes": "Source is purchase_store.db. On some of the database copies tested the database "
@@ -20,11 +20,11 @@ __artifacts_v2__ = {
                  "one row per account carrying a configuration blob. 'Has Configuration Record' "
                  "is Yes when a row for that account is present in user_configuration and No when "
                  "it is not; the store does not record why a row is absent, and an absent row is "
-                 "not evidence about how the account was used. Across the 16 tested images 19 "
-                 "accounts are listed and 18 of them have a configuration record, the one "
+                 "not evidence about how the account was used. Across the 18 tested images with "
+                 "rows 21 accounts are listed and 20 of them have a configuration record, the one "
                  "exception being on samsunga53_a14. The value is left blank if "
                  "user_configuration.config_account cannot be read, so a read failure is not "
-                 "reported as a No. The column was readable on all 18 copies tested, so no image "
+                 "reported as a No. The column was readable on every copy tested, so no image "
                  "exercised that branch; it was verified against a constructed copy with the "
                  "table removed, which reported the account with a blank value and logged the "
                  "reason. The country is likewise left blank and the reason logged when "
@@ -32,27 +32,32 @@ __artifacts_v2__ = {
                  "without that column. 'Country Code' is the first field of the "
                  "user_configuration.config_proto protobuf, reported as stored and not validated "
                  "against a shape. It held a two letter code for every account that has a "
-                 "configuration record, and is blank for the one that does not; US on 18 of the "
-                 "20 account rows of the tested images, CH on galaxys10_a10 and blank on the one "
+                 "configuration record, and is blank for the one that does not; US on 19 of the "
+                 "21 account rows, CH on galaxys10_a10 and blank on the one "
                  "row without a configuration record. Three values agree on that copy: the field "
                  "itself, the rating system carried in the same blob (FSK/CH, against the TVPG "
                  "and MPAA/US carried by the US copies), and the wifi country code the device's "
                  "own Android settings record independently of this app. What Google uses the "
                  "field for is not documented and is not claimed here. The app's own "
                  "user_configuration.config_play_country column is a different field and was NULL "
-                 "for every account tested. Source File carries the evidence relative path of the "
-                 "database each row came from rather than a derived profile number, so an account "
-                 "held under a second Android user is attributable without inferring anything "
-                 "from the path: russell_a14 and russell_pixel6a_a13 each carry a second copy "
-                 "under data/user/10 holding a different account from the copy under data/data. "
+                 "for every account tested. Every storage copy of a user's file that reads "
+                 "differently is read, and an account two of a user's copies hold identically "
+                 "is reported once for that user; the Android User column gives the Android user "
+                 "id read from the storage path, not the full database path the Source File "
+                 "column used to show. russell_a14 and "
+                 "russell_pixel6a_a13 each carry a second copy under data/user/10 holding a "
+                 "different account from user 0's copy, shown as Android User 10, and "
+                 "samsunga53_a14 holds two accounts under user 0, both shown as Android User 0. A "
+                 "copy kept in a rollback snapshot is shown as that user with the snapshot named, "
+                 "and no row on the tested extractions was read from such a snapshot. "
                  "This artifact reports account identity only. Of the 23 tables in this database, "
-                 "17 were empty on all 18 copies tested, including purchased_assets, "
+                 "17 were empty on every copy tested, including purchased_assets, "
                  "search_history, wishlist, watch_next_feed, user_assets, user_sentiments, "
                  "assets, bundles, cached_items, posters, screenshots, show_banners and "
                  "show_posters, so those tables held no purchase, rental, search or watch rows on "
                  "any tested image. The only other populated tables were android_metadata, "
                  "video_formats (device decoder capabilities), guide_settings (a small "
-                 "per-account blob, 1 row on 7 copies) and ExoPlayerVersions, none of which this "
+                 "per-account blob) and ExoPlayerVersions, none of which this "
                  "artifact reads. What the guide_settings blob holds is not stated here. Two "
                  "schema generations were seen, 21 and 23 tables, "
                  "differing only by ExoPlayerDownloads and ExoPlayerVersions; user_data and "
@@ -91,7 +96,7 @@ __artifacts_v2__ = {
 
 import os
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import store_user, unique_files, union_view_rows
 from scripts.ilapfuncs import (artifact_processor, decode_protobuf,
                                does_column_exist_in_db, get_sqlite_db_records, logfunc)
 
@@ -178,25 +183,24 @@ def _configured_accounts(db_path, relative_path):
 @artifact_processor
 def google_play_movies_account(context):
     data_headers = (
-        "Google Account Email", "Has Configuration Record", "Country Code", "Source File",
+        "Google Account Email", "Has Configuration Record", "Country Code", "Android User",
     )
 
-    db_paths = _purchase_store_databases(unique_files(context))
-    if not db_paths:
-        return data_headers, [], ""
+    db_paths = _purchase_store_databases(unique_files(context, keep_differing_views=True))
 
-    data_list = []
+    file_rows = []
     source_paths = []
     for db_path in db_paths:
         relative_path = context.get_relative_path(db_path)
+        user = store_user(relative_path)
         accounts = get_sqlite_db_records(db_path, "SELECT user_account FROM user_data")
         configured, countries, config_readable = _configured_accounts(db_path, relative_path)
-        rows_before = len(data_list)
+        copy_rows = []
         for (account,) in accounts:
             has_config = ('Yes' if account in configured else 'No') if config_readable else ''
-            data_list.append((account or '', has_config,
-                              countries.get(account, ''), relative_path))
-        if len(data_list) > rows_before:
-            source_paths.append(db_path)
+            copy_rows.append((account or '', has_config, countries.get(account, ''), user))
+        source_paths.append(db_path)
+        file_rows.append((db_path, copy_rows))
 
+    data_list = union_view_rows(context, file_rows)
     return data_headers, data_list, '\n'.join(source_paths)
