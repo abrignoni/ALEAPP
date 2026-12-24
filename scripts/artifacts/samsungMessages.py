@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "and any other stored message type, with MMS attachments shown on the message row",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per message in the messages table of com.samsung.android.messaging/databases/"
@@ -88,7 +88,18 @@ __artifacts_v2__ = {
                  "on each of the eleven images; on the known-data image none of the 7 committed states of "
                  "its write-ahead log held a message (3 of them predate the messages table). The image and "
                  "avatar caches under cache/ are keyed by hex digests; no message id or URI was readable in "
-                 "their journals on the known-data image, and they are not reported.",
+                 "their journals on the known-data image, and they are not reported. "
+                 "Android User is the Android user number taken from the path of the database the row was read "
+                 "from; data/data and userdata/data are user 0, and it is blank for a path outside the app data "
+                 "folders. For a database in a rollback snapshot it also gives the snapshot id; no image "
+                 "checked held one, so that path is code-present but unexercised. Conversation Key is the "
+                 "Android user and the Conversation ID joined by a colon. The conversation view groups on it, "
+                 "because Conversation ID is messages.conversation_id as stored in one user's database, and "
+                 "another user's database can hold the same number for a different conversation. The key does "
+                 "not separate one user's credential encrypted and device encrypted copies. "
+                 "Android User held 0 on every row of the six sample_data images with rows. None of the eleven "
+                 "sample_data images held Samsung Messages rows for a second user; that case was run only on "
+                 "synthetic databases.",
         "paths": (
             '*/com.samsung.android.messaging/databases/message_content.db*',
             '*/com.android.providers.telephony/app_parts/*',
@@ -110,7 +121,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation ID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "textColumn": "Body",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
@@ -128,7 +139,7 @@ import os
 import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import canonical_path, store_user, unique_files
 
 _BOX = {100: 'Received', 101: 'Failed', 102: 'Sent'}
 _DIRECTION = {100: 'Incoming', 101: 'Outgoing', 102: 'Outgoing'}
@@ -198,7 +209,7 @@ def _flags(row):
     return '; '.join(flags)
 
 
-def _read_db(db_path, part_files):
+def _read_db(db_path, part_files, user):
     db = open_sqlite_db_readonly(db_path)
     if db is None:
         return []
@@ -255,9 +266,11 @@ def _read_db(db_path, part_files):
             msg['is_read'],
             msg['creator'] or '',
             _flags(msg),
+            '' if conv is None else f'{user}:{conv}',
             conv,
             msg['_id'],
             msg['remote_message_uri'] or '',
+            user,
         )
         if not attachments:
             rows.append(common + ('', contact, '') + tail)
@@ -285,11 +298,12 @@ def get_samsung_messages(context):
         if not file_found.endswith('message_content.db') or os.path.isdir(file_found):
             continue
         source_paths.append(file_found)
-        data_list.extend(_read_db(file_found, part_files))
+        user = store_user(context.get_relative_path(file_found))
+        data_list.extend(_read_db(file_found, part_files, user))
 
     data_headers = (
         ('Created Time', 'datetime'), ('Sent Time', 'datetime'), 'Direction', 'Address', 'Body',
         ('Media', 'media'), 'Contact Name', 'Attachment Name', 'Box', 'Message Type', 'Read', 'Creator (as stored)',
-        'Flags', 'Conversation ID', 'Message ID', 'Provider URI',
+        'Flags', 'Conversation Key', 'Conversation ID', 'Message ID', 'Provider URI', 'Android User',
     )
     return data_headers, data_list, '\n'.join(source_paths)
