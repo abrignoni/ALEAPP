@@ -5,7 +5,7 @@ __artifacts_v2__ = {
         "description": "Recent task records correlated with task snapshots, low-resolution previews and Android's TaskSnapshot protobuf metadata.",
         "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
         "creation_date": "2020-02-25",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Device Activity",
         "notes": (
@@ -36,6 +36,26 @@ __artifacts_v2__ = {
             "a whole number of quarter hours was set aside (the archive "
             "time carries no zone). On galaxys10_a10 none of the 39 records "
             "held an id. Vendor builds were not read. "
+            "Last Time Moved is last_time_moved read as Unix milliseconds with its "
+            "sign dropped. AOSP sets it to the current time when a task is created "
+            "and when it moves. At the android-10.0.0_r1 and android-11.0.0_r1 tags "
+            "the code that records a move to the back makes it negative, to keep "
+            "tasks sorted "
+            "(https://android.googlesource.com/platform/frameworks/base/+/"
+            "57bb140be9e48cf08acba131f7463e461777bb8e/services/core/java/com/"
+            "android/server/wm/ActivityStack.java#4843 and "
+            "https://android.googlesource.com/platform/frameworks/base/+/"
+            "34a1b9c951c38537ab96b69bc308f6e0884823f5/services/core/java/com/"
+            "android/server/wm/Task.java#1216). At the android-12.0.0_r1 tag that "
+            "code does not "
+            "(https://android.googlesource.com/platform/frameworks/base/+/"
+            "cebf5c06997b64f4e47a1611edb5f97044509d76/services/core/java/com/"
+            "android/server/wm/Task.java#1530). The value as stored is in Task "
+            "Attributes. None of the seven images measured for this held a negative "
+            "value (galaxys10_a10, samsungs20_a13, pixel7a_a14, russell_pixel6a_a13, "
+            "sharon_a14, anne_a15 and kevin_pocox7_a15). Only galaxys10_a10 runs a "
+            "version where the cited code writes one, so that case was exercised "
+            "only on constructed data. "
             "Snapshot files are kept under credential-encrypted storage; a "
             "task record can be present without a snapshot file, and when the "
             "platform removes snapshots is not established here. Android "
@@ -58,7 +78,7 @@ __artifacts_v2__ = {
             "1cdfff555f4a21f71ccc978290e2e212e2f8b168/services/core/java/com/"
             "android/server/wm/TaskSnapshotController.java "
             "(the snapshots directory under system_ce). Apart from the id "
-            "field, the sources were read at that commit only."
+            "field and last_time_moved, the sources were read at that commit only."
         ),
         "paths": ('*/system_ce/*',),
         "output_types": "standard",
@@ -96,6 +116,11 @@ def _ms_to_utc(value):
         return datetime.datetime.fromtimestamp(int(value) / 1000, datetime.timezone.utc)
     except (ValueError, OverflowError, OSError, TypeError):
         return ''
+
+
+def _moved_time(value):
+    """last_time_moved as a time. Its sign only says to the front or to the back (see the notes)."""
+    return _ms_to_utc(str(value).lstrip('-')) if value else ''
 
 
 def _parse_tree(filename):
@@ -249,7 +274,7 @@ def get_recentactivity(context):
                 data_list.append((
                     _ms_to_utc(root.attrib.get('last_active_time')),
                     _ms_to_utc(root.attrib.get('first_active_time')),
-                    _ms_to_utc(root.attrib.get('last_time_moved')),
+                    _moved_time(root.attrib.get('last_time_moved')),
                     snapshot_details[3],
                     uid, task_id, root.attrib.get('effective_uid'), root.attrib.get('affinity'),
                     root.attrib.get('real_activity'),
