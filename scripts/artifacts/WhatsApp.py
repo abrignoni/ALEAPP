@@ -87,10 +87,11 @@ __artifacts_v2__ = {
         "description": "WhatsApp call logs (msgstore.db)",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "A call whose jid is a LID jid (...@lid) is matched to wa.db contacts through "
+        "notes": "Call Start Timestamp and Call End Timestamp are blank where the stored call time is 0 or less. "
+                 "A call whose jid is a LID jid (...@lid) is matched to wa.db contacts through "
                  "msgstore.db jid_map when that table exists. Calls that match no contact are "
                  "still reported. With no wa.db every call is still reported and an incoming "
                  "call's Caller is shown by jid; run on copies of the 12 listed images' "
@@ -137,7 +138,7 @@ __artifacts_v2__ = {
         "description": "WhatsApp messages (legacy msgstore.db schema with messages.data)",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Legacy schema only (a messages table with a data column); modern databases "
@@ -147,7 +148,13 @@ __artifacts_v2__ = {
                  "group_participants jids recorded for a key_remote_jid, and shows the "
                  "key_remote_jid itself when there are none. The row whose key_remote_jid is "
                  "-1 is not reported; pixel3_a11 and pixel3_a12 each hold one such row, with "
-                 "no data value. Rows are in timestamp order. On the listed images other than "
+                 "no data value. Message Timestamp and Received Timestamp are blank where the stored "
+                 "value is 0 or less. A study of WhatsApp 2.11 lists received_timestamp as -1 on "
+                 "messages that are not incoming (Cosimo Anglano, 'Forensic Analysis of WhatsApp "
+                 "Messenger on Android Smartphones', Table 3, https://arxiv.org/abs/1507.07739). "
+                 "Figures 3 and 8 of the same study show outgoing messages that store a time there. "
+                 "On pixel3_a12 all 14 outgoing rows store 0 in received_timestamp. A reported row holding -1 was exercised only "
+                 "on a constructed database. Rows are in timestamp order. On the listed images other than "
                  "pixel3_a11 and pixel3_a12, msgstore.db has no messages table and 0 rows are "
                  "reported. Each Android user's msgstore.db is read. Android User is the user "
                  "number taken from the database's path (data/data is user 0). It is blank "
@@ -181,10 +188,12 @@ __artifacts_v2__ = {
         "description": "WhatsApp messages in chats whose jid is not a group (@g.us) or channel (@newsletter) jid (modern msgstore.db schema)",
         "author": "@abrignoni, @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows are selected by the chat's jid: every message in a chat whose jid does "
+        "notes": "Message Timestamp, Received Timestamp and Final Location Timestamp are blank where the "
+                 "stored value is 0 or less. "
+                 "Rows are selected by the chat's jid: every message in a chat whose jid does "
                  "not end in @g.us or @newsletter. g.us is the server name the third-party "
                  "open-source client whatsmeow gives for group jids (GroupServer, "
                  "https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); "
@@ -301,10 +310,12 @@ __artifacts_v2__ = {
         "description": "WhatsApp messages in chats whose jid is a group (@g.us) jid (modern msgstore.db schema)",
         "author": "@abrignoni, @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows are selected by the chat's jid: every message in a chat whose jid ends "
+        "notes": "Message Timestamp, Received Timestamp and Final Location Timestamp are blank where the "
+                 "stored value is 0 or less. "
+                 "Rows are selected by the chat's jid: every message in a chat whose jid ends "
                  "in @g.us. g.us is the server name the third-party open-source client "
                  "whatsmeow gives for group jids (GroupServer, "
                  "https://github.com/tulir/whatsmeow/blob/8b41cfe6d9c487e17858cf00be40e951f575dbe8/types/jid.go#L24); "
@@ -377,7 +388,7 @@ __artifacts_v2__ = {
         "description": "WhatsApp group chats (chats with a subject in msgstore.db other than channels), with the group creator where wa.db records one and the group picture where the app stored one",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Reads msgstore.db's chat table joined to jid, one row per chat that carries "
@@ -392,7 +403,7 @@ __artifacts_v2__ = {
                  "18 are newsletter chats (10 on kevin_pocox7_a15, 5 on russell_a14, 3 on "
                  "samsungs20_a13) and the 9 reported are groups (...@g.us). Chat Created "
                  "Timestamp is chat.created_timestamp read as milliseconds since 1970-01-01 "
-                 "UTC. On all 9 group rows it equalled the timestamp of the chat's earliest "
+                 "UTC, blank where the stored value is 0 or less. On all 9 group rows it equalled the timestamp of the chat's earliest "
                  "stored message, a system message (message_type 7, message_system action_type "
                  "11) with from_me=1. What that message records, and whether the value marks "
                  "when the group was created or when the chat was created on this device, was "
@@ -458,12 +469,12 @@ __artifacts_v2__ = {
         "description": "WhatsApp channels with a row in msgstore.db's newsletter table",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-27",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Reads msgstore.db's newsletter table, one row per channel, joined to the "
                  "channel's chat. Chat Created Timestamp is chat.created_timestamp read as "
-                 "milliseconds since 1970-01-01 UTC. On the three tested images holding "
+                 "milliseconds since 1970-01-01 UTC, blank where it is 0 or less. On the three tested images holding "
                  "channels (kevin_pocox7_a15, russell_a14, samsungs20_a13; 18 channels), each "
                  "channel's earliest stored message was one of two system messages with "
                  "from_me=1 (message_system action_type 132 and 134) carrying that same "
@@ -517,10 +528,11 @@ __artifacts_v2__ = {
         "description": "Messages stored in WhatsApp channel (newsletter) chats",
         "author": "@AlexisBrignoni, Claude, Codex, @G33KF",
         "creation_date": "2026-09-27",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Every message in a channel (newsletter) chat in msgstore.db. Channel Name "
+        "notes": "Message Timestamp and Received Timestamp are blank where the stored value is 0 or less. "
+                 "Every message in a channel (newsletter) chat in msgstore.db. Channel Name "
                  "comes from the newsletter table, falling back to the chat subject and then "
                  "the jid. On the three tested images holding channel messages "
                  "(kevin_pocox7_a15, russell_a14, samsungs20_a13; 5,217 rows), "
@@ -1180,8 +1192,9 @@ def _whatsapp_call_logs(store):
         contacts = _wa_contacts(cursor)
         rows = _run(cursor, f'''
         SELECT
-            datetime(call_log.timestamp/1000,'unixepoch'),
-            datetime((call_log.timestamp/1000 + call_log.duration),'unixepoch'),
+            CASE WHEN call_log.timestamp > 0 THEN datetime(call_log.timestamp/1000,'unixepoch') END,
+            CASE WHEN call_log.timestamp > 0
+                THEN datetime((call_log.timestamp/1000 + call_log.duration),'unixepoch') END,
             strftime('%H:%M:%S', call_log.duration ,'unixepoch'),
             chat.subject,
             CASE WHEN call_log.from_me=0 THEN "Incoming" WHEN call_log.from_me=1 THEN "Outgoing" END,
@@ -1232,9 +1245,9 @@ def _whatsapp_messages(store):
                 FROM group_participants GROUP BY gjid)'''
         rows = _run(cursor, f'''
         SELECT
-            datetime(messages.timestamp/1000,'unixepoch'),
-            CASE messages.received_timestamp WHEN 0 THEN ''
-                ELSE datetime(messages.received_timestamp/1000,'unixepoch') END,
+            CASE WHEN messages.timestamp > 0 THEN datetime(messages.timestamp/1000,'unixepoch') END,
+            CASE WHEN messages.received_timestamp > 0
+                THEN datetime(messages.received_timestamp/1000,'unixepoch') END,
             messages.key_remote_jid,
             CASE WHEN groups.recipients IS NULL THEN messages.key_remote_jid
                 ELSE groups.recipients END,
@@ -1270,9 +1283,9 @@ def _whatsapp_one_to_one_messages(store):
         contacts = _wa_contacts(cursor)
         rows = _run(cursor, f'''
         SELECT
-            CASE WHEN message.timestamp = 0 THEN '' ELSE datetime(message.timestamp/1000,'unixepoch') END,
-            CASE WHEN message.received_timestamp = 0 THEN ''
-                ELSE datetime(message.received_timestamp/1000,'unixepoch') END,
+            CASE WHEN message.timestamp > 0 THEN datetime(message.timestamp/1000,'unixepoch') END,
+            CASE WHEN message.received_timestamp > 0
+                THEN datetime(message.received_timestamp/1000,'unixepoch') END,
             COALESCE(NULLIF(wa_contacts.wa_name, ''), {contact_jid}),
             CASE WHEN message.from_me=0 THEN COALESCE(wa_contacts.jid, {contact_jid}) ELSE "" END,
             CASE WHEN message.from_me=0 THEN "Incoming" WHEN message.from_me=1 THEN "Outgoing" END,
@@ -1285,7 +1298,8 @@ def _whatsapp_one_to_one_messages(store):
             message_location.live_location_share_duration,
             message_location.live_location_final_latitude,
             message_location.live_location_final_longitude,
-            datetime(message_location.live_location_final_timestamp/1000,'unixepoch'),
+            CASE WHEN message_location.live_location_final_timestamp > 0
+                THEN datetime(message_location.live_location_final_timestamp/1000,'unixepoch') END,
             COALESCE(wa_contacts.jid, {contact_jid}),
             message._id
         FROM message
@@ -1331,9 +1345,9 @@ def _whatsapp_group_messages(store):
         contacts = _wa_contacts(cursor)
         rows = _run(cursor, f'''
         SELECT
-            CASE WHEN message.timestamp = 0 THEN '' ELSE datetime(message.timestamp/1000,'unixepoch') END,
-            CASE WHEN message.received_timestamp = 0 THEN ''
-                ELSE datetime(message.received_timestamp/1000,'unixepoch') END,
+            CASE WHEN message.timestamp > 0 THEN datetime(message.timestamp/1000,'unixepoch') END,
+            CASE WHEN message.received_timestamp > 0
+                THEN datetime(message.received_timestamp/1000,'unixepoch') END,
             chat.subject,
             CASE WHEN message.from_me=1 THEN "Self" ELSE COALESCE(NULLIF(wa_contacts.wa_name, ''), {contact_jid}) END,
             CASE WHEN message.from_me=0 THEN COALESCE(wa_contacts.jid, {contact_jid}) ELSE "" END,
@@ -1347,7 +1361,8 @@ def _whatsapp_group_messages(store):
             message_location.live_location_share_duration,
             message_location.live_location_final_latitude,
             message_location.live_location_final_longitude,
-            datetime(message_location.live_location_final_timestamp/1000,'unixepoch'),
+            CASE WHEN message_location.live_location_final_timestamp > 0
+                THEN datetime(message_location.live_location_final_timestamp/1000,'unixepoch') END,
             chat_jid.raw_string,
             message._id
         FROM message
@@ -1409,7 +1424,7 @@ def _whatsapp_group_details(store):
             number = f'(SELECT number FROM wadb.wa_contacts WHERE wadb.wa_contacts.jid = {contact})'
         rows = _run(cursor, f'''
         SELECT
-            datetime(chat.created_timestamp/1000,'unixepoch'),
+            CASE WHEN chat.created_timestamp > 0 THEN datetime(chat.created_timestamp/1000,'unixepoch') END,
             chat.subject,
             {creator},
             {mapped},
@@ -1458,8 +1473,7 @@ def _whatsapp_channels(store):
         if _has_table(cursor, 'newsletter'):
             rows = _run(cursor, '''
             SELECT
-                CASE WHEN COALESCE(chat.created_timestamp, 0) = 0 THEN ''
-                    ELSE datetime(chat.created_timestamp/1000,'unixepoch') END,
+                CASE WHEN chat.created_timestamp > 0 THEN datetime(chat.created_timestamp/1000,'unixepoch') END,
                 COALESCE(NULLIF(newsletter.name, ''), NULLIF(chat.subject, ''), jid.raw_string),
                 jid.raw_string,
                 newsletter.description,
@@ -1502,9 +1516,9 @@ def _whatsapp_channel_messages(store):
             reaction = 'newsletter_message.reaction_from_me'
         rows = _run(cursor, f'''
         SELECT
-            CASE WHEN message.timestamp = 0 THEN '' ELSE datetime(message.timestamp/1000,'unixepoch') END,
-            CASE WHEN message.received_timestamp = 0 THEN ''
-                ELSE datetime(message.received_timestamp/1000,'unixepoch') END,
+            CASE WHEN message.timestamp > 0 THEN datetime(message.timestamp/1000,'unixepoch') END,
+            CASE WHEN message.received_timestamp > 0
+                THEN datetime(message.received_timestamp/1000,'unixepoch') END,
             CASE WHEN message.from_me=0 THEN "Incoming" WHEN message.from_me=1 THEN "Outgoing" END,
             COALESCE({name}, NULLIF(chat.subject, ''), jid.raw_string),
             message.text_data,
