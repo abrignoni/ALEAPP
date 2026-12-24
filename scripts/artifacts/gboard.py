@@ -4,10 +4,15 @@ __artifacts_v2__ = {
         "description": "Rows of the clips table in gboard_clipboard.db, with the clipboard image where the file is present. item_type and entity_type are reported as stored, including NULL, zero and unknown values. Their meanings are not established here.",
         "author": "@ydkhatri, @AlexisBrignoni, Codex",
         "creation_date": "2021-01-09",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "",
+        "notes": "On the nine tested images that carry the clips table it held the same four text "
+                 "entries, byte for byte, across several device makes and Android versions (one an "
+                 "emulator), so these entries are not user-entered clipboard content. The stored "
+                 "timestamp was not uniform across the images (seven distinct values across the "
+                 "nine). Whether this store captures text the user copies was not seen on the "
+                 "tested data, so the absence of user clips here is a limit of the tested data.",
         "paths": ('*/com.google.android.inputmethod.latin/databases/gboard_clipboard.db*',
                   '*/com.google.android.inputmethod.latin/files/clipboard_image/*'),
         "output_types": "standard",
@@ -69,10 +74,10 @@ __artifacts_v2__ = {
         "description": "Gboard keyboard input sessions (trainingcachev3.db)",
         "author": "@ydkhatri",
         "creation_date": "2021-01-09",
-        "last_update_date": "2026-11-26",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": "When the extraction holds this database under more than one storage path (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is reported once, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. On emu_a15_oss_v2 this added 1 row (36 to 37).",
+        "notes": "When the extraction holds this database under more than one storage path (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is reported once, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. On emu_a15_oss_v2 this added 1 row (36 to 37). Each Android user's copy is read on its own, and an Android User column names the user whose storage held each row (blank for a row read from a rollback snapshot, whose user the column does not resolve; no tested image carried such a snapshot of this store).",
         "paths": ('*/com.google.android.inputmethod.latin/databases/trainingcachev3.db*',),
         "output_types": "standard",
         "artifact_icon": "brand-chrome",
@@ -80,7 +85,7 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.inputmethod.latin vc 175827782 | 12 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.inputmethod.latin vc 175401514 | 359 rows",
             "pixel7a_a14": "Android 14 | com.google.android.inputmethod.latin vc 128278094 | 230 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.inputmethod.latin vc 114763994 | 357 rows",
+            "russell_pixel6a_a13": "Android 13 | com.google.android.inputmethod.latin vc 114763994 | 357 rows across 2 Android users",
             "userb2_a13": "Android 13 | com.google.android.inputmethod.latin vc 155404870 | 70 rows",
         },
     }
@@ -97,7 +102,7 @@ from scripts.ilapfuncs import decode_protobuf, is_sqlite_sidecar
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, \
     does_table_exist_in_db, check_in_media
-from scripts.artifacts.storagePathViews import union_view_rows, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 
 
 class keyboard_event:
@@ -419,6 +424,7 @@ def get_gboardCache_sessions(context):
         if db is None:
             continue
         source_paths.append(file_found)
+        user = android_user(context.get_relative_path(file_found))
         cursor = db.cursor()
         try:
             cursor.execute('''
@@ -431,10 +437,10 @@ def get_gboardCache_sessions(context):
         except sqlite3.Error:
             rows = []
         db.close()
-        file_rows.append((file_found, [(_str_to_utc(row[0]), _str_to_utc(row[1]), row[2], row[3]) for row in rows]))
+        file_rows.append((file_found, [(_str_to_utc(row[0]), _str_to_utc(row[1]), user, row[2], row[3]) for row in rows]))
 
     data_list = union_view_rows(context, file_rows)
 
     data_headers = (('_session_id (as timestamp)', 'datetime'), ('_timestamp_', 'datetime'),
-                    'Session ID', 'Application')
+                    'Android User', 'Session ID', 'Application')
     return data_headers, data_list, '\n'.join(source_paths)

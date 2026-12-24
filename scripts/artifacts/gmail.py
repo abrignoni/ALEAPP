@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "gmailActive: Get gmail account information",
         "author": "Joshua James {joshua@dfirscience.org}",
         "creation_date": "2021-11-08",
-        "last_update_date": "2026-08-24",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Email",
         "notes": "One row per Gmail.xml that records an active-account value, so a device "
@@ -12,7 +12,11 @@ __artifacts_v2__ = {
                  "user's active account. Duplicate storage spellings of the same file "
                  "(data/data, data/user/<n>, data_mirror) are collapsed before reading, and "
                  "files are read in sorted path order so the output does not depend on the "
-                 "host platform's directory listing order.",
+                 "host platform's directory listing order. An Android User column names the "
+                 "user whose storage held each row, and a Source File column keeps the "
+                 "relative path so a copy read from a rollback snapshot, which this column "
+                 "leaves with a blank Android User, stays distinct from the live file. No "
+                 "tested image carried such a snapshot of Gmail.xml.",
         "paths": ('*/com.google.android.gm/shared_prefs/Gmail.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "mail",
@@ -41,7 +45,7 @@ __artifacts_v2__ = {
 import re
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.context import Context
 from scripts.ilapfuncs import artifact_processor, logfunc
 
@@ -81,7 +85,8 @@ def get_gmailActive(context):
         for child in root:
             if child.attrib.get('name') == "active-account" and child.text:
                 logfunc("Active gmail account found: " + child.text)
-                data_list.append((child.text, Context.get_relative_path(file_found)))
+                relative = Context.get_relative_path(file_found)
+                data_list.append((child.text, android_user(relative), relative))
 
-    data_headers = ('Active Gmail Address', 'Source File')
+    data_headers = ('Active Gmail Address', 'Android User', 'Source File')
     return data_headers, data_list, '\n'.join(sorted(source_paths))

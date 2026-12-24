@@ -95,12 +95,12 @@ __artifacts_v2__ = {
         "name": "Google Calendar App Events",
         "description": "Events from the Google Calendar app's own store (cal_v2a, Events "
                        "table), kept separately from the calendar provider "
-                       "database: start and end, title, description, the calendar and "
-                       "account they belong to and the event web link, decoded from each "
-                       "event's protobuf record.",
+                       "database: start and end, title, description, the calendar they "
+                       "belong to and the event web link, decoded from each event's "
+                       "protobuf record, with the account taken from the Accounts table.",
         "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Productivity",
         "notes": "The fields are read from the event protobuf by number: link 3, Created "
@@ -111,7 +111,7 @@ __artifacts_v2__ = {
                  "event type is stored as a raw integer and is reported as-is. Where the "
                  "Events table has no EventType column the cell is empty "
                  "(russell_pixel6a_a13, all 96 rows)."
-                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user, and an Android User column names the user whose storage held each row (blank for a row read from a rollback snapshot, whose user the column does not resolve; no tested image carried such a snapshot of this store). On the two tested extractions that hold a second Android user's cal_v2a (russell_a14, russell_pixel6a_a13) that user's store held no events, so Android User held one value (0) on every row.",
         "paths": ('*/com.google.android.calendar/databases/cal_v2a*',),
         "output_types": "standard",
         "artifact_icon": "calendar",
@@ -119,6 +119,7 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.calendar | 0 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.calendar | 190 rows",
             "pixel7a_a14": "Android 14 | com.google.android.calendar | 0 rows",
+            "russell_a14": "Android 14 | com.google.android.calendar | 300 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.calendar | 96 rows",
             "userb2_a13": "Android 13 | com.google.android.calendar | 0 rows",
         },
@@ -128,7 +129,7 @@ __artifacts_v2__ = {
 import datetime
 import sqlite3
 
-from scripts.artifacts.storagePathViews import union_view_rows, unique_files, user_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files, user_files
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, \
     get_sqlite_db_records, convert_unix_ts_to_utc, decode_protobuf, does_column_exist_in_db, \
     alex_default_row_filter, logfunc
@@ -247,6 +248,7 @@ def googleCalendarAppEvents(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('cal_v2a')]:
         copy_rows = []
+        user = android_user(context.get_relative_path(file_found))
         try:
             # older Google Calendar versions do not have the EventType column
             event_type_column = 'e.EventType' if does_column_exist_in_db(
@@ -292,6 +294,7 @@ def googleCalendarAppEvents(context):
                     link,
                     ical_uid,
                     row[1],
+                    user,
                 ))
         except sqlite3.Error as ex:
             logfunc(f'googleCalendarAppEvents: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
@@ -315,5 +318,6 @@ def googleCalendarAppEvents(context):
         'Event Web Link',
         'iCal UID',
         'Event ID',
+        'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
