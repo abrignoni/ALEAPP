@@ -75,6 +75,31 @@ jobs:
       - name: Run admin compatibility tests
         run: python -m unittest discover -s admin/test/scripts -p 'test_*.py'
 
+  # The weekly macOS install below uses no cache, so this is what refills the macOS caches
+  # on main when the runners move to a newer Python patch release, which changes the key.
+  fill-macos-cache:
+    if: github.event_name == 'schedule'
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-msl-lock.txt
+
+      - name: Install runtime dependencies with the lock
+        run: python admin/scripts/install_requirements.py
+
   install:
     # README promises these versions. On Windows, x64 and ARM64, they must
     # install with no compiler: only the pure-Python packages that publish no
