@@ -64,6 +64,13 @@ jobs:
           # Latest supported Python. On Windows ARM pip builds bcrypt 3.2.0 and lz4 from
           # source; the runner's toolchain covers both.
           python-version: '3.14'
+          # Keeps the wheels pip builds, a large part of the Mac legs, which take longest.
+          # The weekly run on main fills it. release.yml does not use a cache.
+          cache: ${{ runner.os != 'Windows' && 'pip' || '' }}
+          cache-dependency-path: |
+            requirements.txt
+            requirements-msl-lock.txt
+            packaging/requirements-build.txt
 
       - name: Linux, the window's toolkit and a display for its self-check
         # The window imports tkinter, and PyInstaller needs that import to succeed at
