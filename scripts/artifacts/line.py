@@ -65,10 +65,11 @@ __artifacts_v2__ = {
         "notes": ("Direction is read from the chat_history 'from_mid' and 'type' columns. A message row "
                   "whose from_mid is empty, or is the account's own id, is Outgoing, and one with "
                   "another id is Incoming. In the decompiled code of LINE vc 141220285, the version on "
-                  "pixel7a_a14, a query named MyServerMessageIds picks out the account's own messages "
-                  "by a from_mid that is the account's id or NULL. The code of the other LINE versions "
-                  "was not read. The account's own id is taken from the chat_id of a type 33 row, which "
-                  "that code names CREATE_MEMO_CHAT. On pixel3_a12, pixel7a_a14 and "
+                  "pixel7a_a14, a query named MyServerMessageIds (class S31.y$q) picks out the "
+                  "account's own messages by a from_mid that is the account's id or NULL. The code of "
+                  "the other LINE versions was not read. The account's own id is taken from the chat_id "
+                  "of a type 33 row, which that code names CREATE_MEMO_CHAT (class T31.c, as are the "
+                  "other message types). On pixel3_a12, pixel7a_a14 and "
                   "samsung_a166u_a16_known_20261116 the chat table row with that id holds the same id "
                   "in owner_mid. On pixel7a_a14 the contact database profile name for it is the display "
                   "name in the image creation log. On samsung_a166u_a16_known_20261116 the Keep Memo "
@@ -86,11 +87,12 @@ __artifacts_v2__ = {
                   "Every other type, such as a member joining or a message being unsent, has a blank "
                   "Direction, because from_mid can be empty there without the account having sent "
                   "anything.\n"
-                  "Status is the chat_history 'status' column with the names in that code: 2 and 5 "
-                  "Sending, 8 Requested, 1, 3 and 7 Fixed, 4 and 6 Failed; another value is reported as "
-                  "stored. It describes the state of the message and not its direction. What Fixed "
-                  "covers was not established. On pixel3_a12, pixel7a_a14 and "
-                  "samsung_a166u_a16_known_20261116 every row held 3.\n"
+                  "Status is the chat_history 'status' column with the name in that code (class "
+                  "l51.a$b) and the stored number in parentheses: 2 and 5 Sending, 8 Requested, 1, 3 "
+                  "and 7 Fixed, 4 and 6 Failed; another value is reported as stored, without a name. It "
+                  "describes the state of the message and not its direction. What Fixed covers was not "
+                  "established. On pixel3_a12, pixel7a_a14 and samsung_a166u_a16_known_20261116 every "
+                  "row held 3.\n"
                   "In the conversation view the Outgoing rows are shown as the local user's and every "
                   "other row as received, including the rows with a blank Direction.\n"
                   "Thread ID is the row's own chat_history.chat_id on every row. To ID is filled only "
@@ -143,15 +145,15 @@ __artifacts_v2__ = {
                   "the file in its own user's storage. Before every database was read, the same tree "
                   "returned one user's twenty six rows and none of the other's.\n"
                   "Attachment Type and Local URI are reported as stored. The code of LINE vc 141220285 "
-                  "names the Attachment Type values seen here: 0 NONE, 1 IMAGE, 2 VIDEO, 4 HTML, 15 "
-                  "LOCATION, 16 POSTNOTIFICATION and 17 RICH. The values seen on the tested images were "
-                  "0, 1, 2, 4, 15, 16 and 17; the four rows that resolved to a file all carried type 1. "
-                  "Rows with a type of 6, which that code names CALL, are excluded here, and calls are "
-                  "reported by the Line - Call Logs artifact from call_history. Every row with message "
-                  "type 4 on the tested images had attachment type 6, so no such row is reported from "
-                  "them. Local URI held a value on one row of one tested image, a content:// MediaStore "
-                  "reference to a video, and was null on every other row; it is reported as stored and "
-                  "is not resolved to a file here."),
+                  "names the Attachment Type values seen here (class G71.z3): 0 NONE, 1 IMAGE, 2 VIDEO, "
+                  "4 HTML, 15 LOCATION, 16 POSTNOTIFICATION and 17 RICH. The values seen on the tested "
+                  "images were 0, 1, 2, 4, 15, 16 and 17; the four rows that resolved to a file all "
+                  "carried type 1. Rows with a type of 6, which that code names CALL, are excluded "
+                  "here, and calls are reported by the Line - Call Logs artifact from call_history. "
+                  "Every row with message type 4 on the tested images had attachment type 6, so no such "
+                  "row is reported from them. Local URI held a value on one row of one tested image, a "
+                  "content:// MediaStore reference to a video, and was null on every other row; it is "
+                  "reported as stored and is not resolved to a file here."),
         "paths": ('*/jp.naver.line.android/databases/**',
                   '*/jp.naver.line.android/files/chats/*'),
         "output_types": "standard",
@@ -249,6 +251,10 @@ _MESSAGE_TYPES = (1, 5, 8, 17)
 _MEMO_CHAT_TYPE = 33
 _STATUS = {2: 'Sending', 5: 'Sending', 8: 'Requested', 1: 'Fixed', 3: 'Fixed', 7: 'Fixed',
            4: 'Failed', 6: 'Failed'}
+
+
+def _status(value):
+    return f'{_STATUS[value]} ({value})' if value in _STATUS else value
 
 
 def _direction(message_type, from_mid, own_ids):
@@ -496,7 +502,7 @@ def get_line_messages(context):
                 attachments.get((str(row[9]), str(row[8])), {}))
             created_time = _sec_to_utc(row[4])
             data_list.append((created_time, direction, row[2], row[3], media, media_name,
-                              media_format, row[5], row[6], to_id, _STATUS.get(row[7], row[7]),
+                              media_format, row[5], row[6], to_id, _status(row[7]),
                               thread_id, user))
 
     data_headers = (('Start Time', 'datetime'), 'Direction', 'From ID', 'Message',

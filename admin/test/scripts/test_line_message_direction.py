@@ -65,8 +65,9 @@ class LineMessageDirection(unittest.TestCase):
         self.assertEqual(members, [None, None, None, None, group, None, None, group, None])
 
     def test_status_is_the_state_of_the_message(self):
-        self.assertEqual(self.column('Status'), ['Fixed', 'Fixed', 'Fixed', 'Failed', 'Fixed', 'Fixed', 'Fixed', 99,
-                                                 'Fixed'])
+        self.assertEqual(self.column('Status'),
+                         ['Fixed (3)', 'Fixed (3)', 'Fixed (3)', 'Failed (4)', 'Fixed (3)',
+                          'Fixed (3)', 'Fixed (3)', 99, 'Fixed (3)'])
 
     def test_view_labels_sent_messages_as_the_local_users(self):
         view = line.__artifacts_v2__['get_line_messages']['data_views']['conversation']
