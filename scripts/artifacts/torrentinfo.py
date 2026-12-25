@@ -8,7 +8,7 @@ __artifacts_v2__ = {
                        "pieces as text, and the path of each file a multi-file torrent lists.",
         "author": "@abrignoni",
         "creation_date": "2023-03-26",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": "One row per .torrent file read. Each file a multi-file torrent lists is shown "
@@ -23,7 +23,7 @@ __artifacts_v2__ = {
         "paths": ('*/*.torrent',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "download",
-        "html_columns": ['Data'],
+        "multiline_columns": ['Data'],
     }
 }
 
@@ -33,7 +33,6 @@ import datetime
 import os
 
 from scripts.ilapfuncs import artifact_processor, logfunc
-from scripts.html_safe import esc
 
 
 def timestampcalc(timevalue):
@@ -69,7 +68,7 @@ def get_torrentinfo(context):
             with open(file_found, 'rb') as f:
                 decodedDict = bencoding.bdecode(f.read())
 
-            aggregate = ''
+            lines = []
             try:
                 infohash = hashlib.sha1(bencoding.bencode(decodedDict[b"info"])).hexdigest()
             except Exception:
@@ -86,9 +85,9 @@ def get_torrentinfo(context):
                                 if not isinstance(parts, (list, tuple)):
                                     parts = [parts]
                                 file = '/'.join(_text(part) for part in parts)
-                                aggregate = aggregate + f'Files: {esc(file)} <br>'
+                                lines.append(f'Files: {file}')
                         else:
-                            aggregate = aggregate + f'{esc(_text(x))}: {esc(_text(y))} <br>'
+                            lines.append(f'{_text(x)}: {_text(y)}')
                 elif key == b'pieces':
                     pass
                 elif key == b'creation date':
@@ -96,13 +95,13 @@ def get_torrentinfo(context):
                         created = timestampcalc(value)
                     except (TypeError, ValueError, OverflowError, OSError):
                         created = _text(value)
-                    aggregate = aggregate + f'creation date: {esc(created)} <br>'
+                    lines.append(f'creation date: {created}')
                 else:
-                    aggregate = aggregate + f'{esc(_text(key))}: {esc(_text(value))} <br>'
+                    lines.append(f'{_text(key)}: {_text(value)}')
 
             if file_found not in sources:
                 sources.append(file_found)
-            data_list.append((relative, infohash, aggregate))
+            data_list.append((relative, infohash, '\n'.join(lines)))
         except Exception as e:
             logfunc(f'torrentinfo: could not read {relative}: {e}')
 

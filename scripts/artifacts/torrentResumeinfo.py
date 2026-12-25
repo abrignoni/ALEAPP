@@ -2,17 +2,19 @@
 __artifacts_v2__ = {
     "get_torrentResumeinfo": {
         "name": "torrentResumeinfo",
-        "description": "Parses torrent resume data (file, info hash and data) from .resume files.",
+        "description": "Parses .resume files: the file path, an info hash (SHA-1 of the bencoded info "
+                       "dictionary, computed by this parser) and the other keys as text.",
         "author": "@abrignoni",
         "creation_date": "2023-03-26",
-        "last_update_date": "2023-03-26",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Cloud & Files",
-        "notes": "",
+        "notes": "The pieces key is left out. Byte values are shown as Python literals. The creation "
+                 "date is read as Unix seconds and shown in UTC; no source for that unit is cited here.",
         "paths": ('*/*.resume',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "download",
-        "html_columns": ['Data'],
+        "multiline_columns": ['Data'],
     }
 }
 
@@ -21,7 +23,6 @@ import hashlib
 import datetime
 
 from scripts.ilapfuncs import artifact_processor
-from scripts.html_safe import esc
 
 
 def timestampcalc(timevalue):
@@ -42,7 +43,7 @@ def get_torrentResumeinfo(context):
         with open(file_found, 'rb') as f:
             decodedDict = bencoding.bdecode(f.read())
 
-        aggregate = ''
+        lines = []
         try:
             infoh= hashlib.sha1(bencoding.bencode(decodedDict[b"info"])).hexdigest()
             infohash = infoh
@@ -56,17 +57,15 @@ def get_torrentResumeinfo(context):
                         pass
                     else:
                         xs = x.decode()
-                        aggregate = aggregate + f'{esc(xs)}: {esc(y)} <br>'
+                        lines.append(f'{xs}: {y}')
             elif key.decode() == 'pieces':
                 pass
             elif key.decode() == 'creation date':
-                # The branch above pins the key to this literal, so say it outright
-                # rather than re-decoding it, and escape the formatted timestamp.
-                aggregate = aggregate + f'creation date: {esc(timestampcalc(value))} <br>'
+                lines.append(f'creation date: {timestampcalc(value)}')
             else:
-                aggregate = aggregate + f'{esc(key.decode())}: {esc(value)} <br>' #add if value is binary decode
+                lines.append(f'{key.decode()}: {value}') #add if value is binary decode
 
-        data_list.append((context.get_relative_path(file_found),infohash,aggregate.strip()))
+        data_list.append((context.get_relative_path(file_found),infohash,'\n'.join(lines)))
 
     data_headers = ('File', 'InfoHash', 'Data')
     return data_headers, data_list, source_path

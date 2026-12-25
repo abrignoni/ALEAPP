@@ -6,17 +6,18 @@ __artifacts_v2__ = {
                        "found (pikpak_files_*.db).",
         "author": "@abrignoni",
         "creation_date": "2023-03-24",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Cloud & Files",
-        "notes": "Each matched pikpak_files_*.db is read once per storage view. A Source "
-                 "File column is added when rows come from more than one database. A "
+        "notes": "Copies of one pikpak_files_*.db under different storage paths are collapsed, so "
+                 "each database is read once. A Source File column is added when more than one "
+                 "database is read. Local Update Time is read as Unix milliseconds and shown in "
+                 "UTC; no source for that unit is recorded here. A "
                  "database that cannot be queried is named in the run log and skipped. "
                  "Create Time, Modify Time and Delete Time are reported as stored.",
         "paths": ('*/com.pikcloud.pikpak/databases/pikpak_files_*.db*',),
         "output_types": "standard",
         "artifact_icon": "file",
-        "html_columns": ['Thumbnail Link'],
     }
 }
 
@@ -24,7 +25,6 @@ import datetime
 import sqlite3
 
 from scripts.artifacts.storagePathViews import unique_files
-from scripts.html_safe import safe_url
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 
@@ -58,8 +58,8 @@ def get_pikpakCloudlist(context):
                                 if row[3] else '')
             except (ValueError, TypeError, OverflowError, OSError):
                 local_update = ''
-            link = safe_url(row[8])
-            data_list.append((row[0], row[1], row[2], local_update, row[4], row[5], row[6], row[7], link))
+            data_list.append((row[0], row[1], row[2], local_update, row[4], row[5], row[6], row[7],
+                              '' if row[8] is None else row[8]))
             origins.append(relative)
         sources.append(file_found)
 

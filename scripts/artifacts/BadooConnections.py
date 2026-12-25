@@ -1,15 +1,15 @@
 __artifacts_v2__ = {
     "get_badoo_conn": {
         "name": "BadooConnections",
-        "description": "Rows from the Badoo CombinedConnectionsDatabase (com.badoo.mobile), with "
-                       "name, gender, origin, sort timestamp, avatar URL and display message as "
-                       "stored",
+        "description": "Rows from the Badoo CombinedConnectionsDatabase (com.badoo.mobile): name, "
+                       "gender, origin, sort timestamp, avatar URL and display message",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-05-03",
-        "last_update_date": "2026-12-16",
+        "last_update_date": "2026-12-24",
         "requirements": "Python 3.7 or higher",
         "category": "Dating",
-        "notes": "",
+        "notes": "Sort Timestamp is read as Unix milliseconds and shown in UTC; no source for that "
+                 "unit is recorded here. The other columns are as stored.",
         "sample_data": {
             "anne_a15": "Android 15 | com.badoo.mobile not in the file listing, 0 rows",
             "cookbook_a11": "Android 11 | com.badoo.mobile not in the file listing, 0 rows",
@@ -39,13 +39,11 @@ __artifacts_v2__ = {
         "paths": ('*com.badoo.mobile/databases/CombinedConnectionsDatabase*',),
         "output_types": "standard",
         "artifact_icon": "users",
-        "html_columns": ['Avatar URL'],
     }
 }
 
 import datetime
 
-from scripts.html_safe import esc
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 
@@ -71,8 +69,8 @@ def get_badoo_conn(context):
         sort_timestamp = datetime.datetime.fromtimestamp(int(row[4]) / 1000, datetime.timezone.utc) if row[4] else ''
         # The avatar URL is remote, so an <img> here would make opening the report
         # fetch it and disclose the examination to the service. Report the URL as
-        # escaped text instead; the evidence is preserved, nothing is fetched.
-        avatar_url = esc(row[5]) if row[5] else ''
+        # text instead; the evidence is preserved, nothing is fetched.
+        avatar_url = row[5] or ''
         data_list.append((sort_timestamp, row[0], row[1], row[2], row[3], avatar_url, row[6]))
 
     data_headers = (('Sort Timestamp', 'datetime'), 'ID', 'Name', 'Gender', 'Origin', 'Avatar URL', 'Display Message')
