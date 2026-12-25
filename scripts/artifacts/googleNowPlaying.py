@@ -5,16 +5,17 @@ __artifacts_v2__ = {
         "description": "Decoded entries of the Now Playing recognition_history table, grouped across consecutive matching selected fields.",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2020-03-22",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "Protobuf fields are decoded by number; their meanings and the timestamp/duration "
                  "unit assumptions are not sourced. The existing SQL timestamp conversion and "
                  "duration display are retained, without a claim of listening or user presence. "
-                 "Consecutive matching selected fields are compared before HTML escaping; each "
-                 "group includes its first entry, and missing or zero duration is displayed empty. "
+                 "Consecutive entries are grouped when the timezone, title, artist, album, year and "
+                 "displayed duration match. A text field that the decoder reads as a nested message is "
+                 "shown blank and compared as blank. Each group includes its first entry, and missing or zero duration is displayed empty. "
                  "The legacy timestamp rule remains: a timestamp equal to the accumulated text "
-                 "is suppressed, while later timestamps are joined with comma/line breaks. "
+                 "is suppressed, while later timestamps are added, each on its own line. "
                  "This grouped report does not preserve every source occurrence. Duplicate storage "
                  "spellings of one database (data/data, data/user/<n>, data_mirror) are collapsed "
                  "before reading, so each database is read once; databases of different Android "
@@ -26,16 +27,14 @@ __artifacts_v2__ = {
         "sample_data": {
             "userb2_a13": "Android 13 | com.google.android.as vc 8997612 | 296 rows",
         },
-        "html_columns": ['Timestamp'],
+        "multiline_columns": ['Timestamp'],
     }
 }
 
 import time
 from scripts.ilapfuncs import decode_protobuf
 
-from html import escape
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_platform_windows
-from scripts.html_safe import esc
 from scripts.artifacts.storagePathViews import unique_files
 
 is_windows = is_platform_windows()
@@ -145,7 +144,7 @@ def get_googleNowPlaying(context):
                 if durationinsecs:
                     duration = time.strftime('%H:%M:%S', time.gmtime(durationinsecs))
                 raw_fields = (timezones, songtitle, artist, duration, album, year)
-                current_row = [timestamp, escape(timezones), escape(songtitle), escape(artist), duration, escape(album), year]
+                current_row = [timestamp, timezones, songtitle, artist, duration, album, year]
                 if not last_data_set:
                     last_data_set = current_row
                     last_raw_fields = raw_fields
@@ -153,7 +152,7 @@ def get_googleNowPlaying(context):
                     if last_data_set[0] == timestamp:  # exact duplicate, do not add
                         pass
                     else:
-                        last_data_set[0] += ',<br />' + esc(timestamp)
+                        last_data_set[0] += '\n' + (timestamp or '')
                 else:
                     data_list.append(last_data_set)
                     last_data_set = current_row

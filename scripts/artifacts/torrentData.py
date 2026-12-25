@@ -7,12 +7,13 @@ __artifacts_v2__ = {
                        "folder and file name of each listed file from .torrent files.",
         "author": "@abrignoni",
         "creation_date": "2023-09-15",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Cloud & Files",
-        "notes": "One row per .torrent file read. In the Path column each listed file is one "
-                 "line: the folder is every component of the file's path list except the last, "
-                 "joined with '/', and the file name is the last component. The info hash is "
+        "notes": "One row per .torrent file read. In the Path column the listed files are "
+                 "separated by line breaks. Each is the components of the file's path list joined "
+                 "with '/', the last one being the file name. A line break or '/' inside a "
+                 "component is not marked. The info hash is "
                  "computed after decoding and re-encoding the info dictionary; that the "
                  "re-encoded bytes equal the bytes in the file was not established. Source File "
                  "names the .torrent file each row was read from. A file that does not decode "
@@ -21,7 +22,7 @@ __artifacts_v2__ = {
         "paths": ('*/*.torrent',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "download",
-        "html_columns": ['Path'],
+        "multiline_columns": ['Path'],
     }
 }
 
@@ -30,7 +31,6 @@ import os
 import bencoding
 
 from scripts.ilapfuncs import artifact_processor, logfunc
-from scripts.html_safe import esc
 
 
 def _text(value):
@@ -58,25 +58,20 @@ def get_TorrentData(context):
             info = decoded[b'info']
             info_hash = hashlib.sha1(bencoding.bencode(info)).hexdigest().upper()
             torrentname = _text(info[b'name']) if b'name' in info else ''
-            aggf = ''
+            listed = []
             if b'files' in info:
-                aggf = '<table>'
                 for entry in info[b'files']:
                     parts = entry.get(b'path', [])
                     if not isinstance(parts, (list, tuple)):
                         parts = [parts]
-                    parts = [_text(part) for part in parts]
-                    dirr = '/'.join(parts[:-1])
-                    filen = parts[-1] if parts else ''
-                    aggf = aggf + f'<tr><td>{esc(dirr)}</td><td>{esc(filen)}</td></tr>'
-                aggf = aggf + '</table>'
+                    listed.append('/'.join(_text(part) for part in parts))
         except Exception as ex:
             logfunc(f'TorrentData: could not read {relative}: {ex}')
             continue
 
         if file_found not in sources:
             sources.append(file_found)
-        data_list.append((torrentname, info_hash, aggf, relative))
+        data_list.append((torrentname, info_hash, '\n'.join(listed), relative))
 
     data_headers = ('Torrent Name', 'Info Hash', 'Path', 'Source File')
     return data_headers, data_list, '\n'.join(sources)

@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the userProperty key and value rows of the Adidas Running app's user.db into one row.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}, @AlexisBrignoni, Codex",
         "creation_date": "2023-03-24",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-24",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "The lastV3SessionSyncAtLocalTime column holds that key's value as stored, as text. "
@@ -19,13 +19,11 @@ __artifacts_v2__ = {
         "paths": ('*com.runtastic.android/databases/user.db*',),
         "output_types": "standard",
         "artifact_icon": "user",
-        "html_columns": ['Image'],
     }
 }
 
 import datetime
 
-from scripts.html_safe import esc
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, sqlite_databases
 
 
@@ -85,9 +83,8 @@ def get_adidas_user(context):
 
     # The avatar URL is remote, so an <img> here would make opening the report
     # fetch it and disclose the examination to the service. Report the URL as
-    # escaped text instead; the evidence is preserved, nothing is fetched.
-    image_html = esc(image) if image else ''
-    data_list = [(created_at, last_sync, user_id, name, height, weight, country, gender, email, image_html, my_fitness_pal, garmin_connect, polar)]
+    # text instead; the evidence is preserved, nothing is fetched.
+    data_list = [(created_at, last_sync, user_id, name, height, weight, country, gender, email, image or '', my_fitness_pal, garmin_connect, polar)]
 
-    data_headers = (('Created At', 'datetime'), 'lastV3SessionSyncAtLocalTime', 'ID', 'Name', 'Height', 'Weight', 'Country', 'Gender', 'Email', 'Image', 'My Fitness Pal', 'Garmin Connect', 'Polar')
+    data_headers = (('Created At', 'datetime'), 'lastV3SessionSyncAtLocalTime', 'ID', 'Name', 'Height', 'Weight', 'Country', 'Gender', 'Email', 'Avatar URL', 'My Fitness Pal', 'Garmin Connect', 'Polar')
     return data_headers, data_list, source_path

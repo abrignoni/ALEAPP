@@ -4,18 +4,18 @@ __artifacts_v2__ = {
         "description": "Parses the users table of the Puma Trac database.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}, @AlexisBrignoni, Codex",
         "creation_date": "2023-03-25",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-24",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
-        "notes": "Date of Birth is read as Unix milliseconds. Workout Duration (as stored) "
+        "notes": "Date of Birth is read as Unix milliseconds; no source for that unit is "
+                 "recorded here. Workout Duration (as stored) "
                  "retains preferences_workoutDuration, including zero and NULL. Workout "
-                 "Duration / 60 (unit unverified) preserves the existing division and N/A "
-                 "fallback; its unit is not established. An empty profile image URL is "
-                 "shown as N/A. Every distinct main database state is read. Known canonical aliases collapse only when main/WAL/journal bytes agree; conflicts remain separate. Combined inputs carry per-row evidence sources.",
+                 "Duration / 60 (unit unverified) is N/A for a missing or zero duration in LAVA "
+                 "and the TSV and blank on the HTML page; its unit is not established. An empty "
+                 "profile image URL is N/A in LAVA and the TSV and blank on the HTML page. Every distinct main database state is read. Known canonical aliases collapse only when main/WAL/journal bytes agree; conflicts remain separate. Combined inputs carry per-row evidence sources.",
         "paths": ('*com.pumapumatrac/databases/pumatrac-db*',),
         "output_types": "standard",
         "artifact_icon": "user",
-        "html_columns": ['Profile Image URL'],
     }
 }
 
@@ -28,7 +28,6 @@ from scripts.artifacts.storagePathViews import canonical_path
 
 _EPOCH_UTC = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 
-from scripts.html_safe import esc
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 
@@ -98,8 +97,8 @@ def get_puma_users(context):
             work_time = row[16] / 60 if row[16] else 'N/A'
             # The avatar URL is remote, so an <img> here would make opening the report
             # fetch it and disclose the examination to the service. Report the URL as
-            # escaped text instead; the evidence is preserved, nothing is fetched.
-            image = esc(row[10]) if row[10] else 'N/A'
+            # text instead; the evidence is preserved, nothing is fetched.
+            image = row[10] or 'N/A'
             data_list.append((row[0], row[1], row[2], row[3], dob, row[5], row[6], row[7], row[8], row[9], image, row[11], row[12], row[13], row[14], row[15], row[16], work_time))
             if multiple_sources:
                 data_list[-1] += (context.get_relative_path(source_path),)

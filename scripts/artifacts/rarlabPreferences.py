@@ -4,14 +4,14 @@ __artifacts_v2__ = {
         "description": "Parses RAR (RARLAB) application preferences (key, text and value) from the com.rarlab.rar preferences XML.",
         "author": "@abrignoni",
         "creation_date": "2023-03-29",
-        "last_update_date": "2023-03-29",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "App Data Stores",
         "notes": "",
         "paths": ('*/com.rarlab.rar_preferences.xml',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
-        "html_columns": ['Text'],
+        "multiline_columns": ['Text'],
     }
 }
 
@@ -20,7 +20,6 @@ import re
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, abxread, checkabx, logfunc
-from scripts.html_safe import esc
 
 
 INVALID_XML_CHARS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
@@ -66,12 +65,9 @@ def get_rarlabPreferences(context):
                 if name is not None:
                     if name == 'ArcHistory' or name == 'ExtrPathHistory':
                         items = json.loads(text)
-                        agg = ''
-                        for x in items:
-                            agg = agg + f'{esc(x)}<br>'
-                        data_list.append((name,agg,value))
+                        data_list.append((name,'\n'.join('' if x is None else str(x) for x in items),value))
                     else:
-                        data_list.append((name,esc(text),value))
+                        data_list.append((name,text or '',value))
 
     data_headers = ('Key', 'Text', 'Value')
     return data_headers, data_list, source_path

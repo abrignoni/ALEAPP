@@ -58,7 +58,7 @@ def write_database(path, cases, wal=False):
 
 
 class NowPlayingGroupBoundariesTest(unittest.TestCase):
-    def test_actual_protobuf_transitions_and_preescape_keys(self):
+    def test_actual_protobuf_transitions_and_text_as_decoded(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'com.google.android.as/databases/history_db'
             cases = [(1700000000000 + i * 1000, title, 60.0)
@@ -71,10 +71,10 @@ class NowPlayingGroupBoundariesTest(unittest.TestCase):
             with patch.object(module, 'logfunc'):
                 headers, rows, source = module.get_googleNowPlaying.__wrapped__(Context(folder, [path]))
             self.assertEqual(len(rows), 3)
-            self.assertEqual([row[2] for row in rows], ['A &amp; &lt;é&gt;', 'B', 'C'])
+            self.assertEqual([row[2] for row in rows], ['A & <é>', 'B', 'C'])
             self.assertEqual([row[0] for row in rows],
-                             [selected[0][0] + ',<br />' + selected[1][0],
-                              selected[2][0] + ',<br />' + selected[3][0], selected[4][0]])
+                             [selected[0][0] + '\n' + selected[1][0],
+                              selected[2][0] + '\n' + selected[3][0], selected[4][0]])
             self.assertEqual([row[4] for row in rows], ['00:01:00'] * 3)
             self.assertEqual(headers[0], 'Timestamp')
             self.assertEqual(source, str(path))
@@ -91,7 +91,7 @@ class NowPlayingGroupBoundariesTest(unittest.TestCase):
             with patch.object(module, 'logfunc'):
                 _, rows, _ = module.get_googleNowPlaying.__wrapped__(Context(folder, [path]))
             self.assertEqual(len(rows), 2)
-            self.assertEqual(rows[0][0], ',<br />'.join([selected[0][0], selected[2][0], selected[3][0]]))
+            self.assertEqual(rows[0][0], '\n'.join([selected[0][0], selected[2][0], selected[3][0]]))
             self.assertEqual([row[4] for row in rows], ['00:01:00', ''])
             first_missing = Path(folder) / 'com.google.intelligence.sense/db/history_db'
             db = write_database(first_missing, [(1700000000000, 'first', MISSING)])
