@@ -53,17 +53,10 @@ jobs:
           # Intel Macs. GitHub drops x86_64 macOS when macos-15-intel retires in 2027.
           - os: macos-15-intel
             name: macos-15-intel
-          # 22.04 rather than 24.04: a build runs only on the glibc it was made against or
-          # a newer one, and 22.04's 2.35 still covers the SIFT workstation and the LTS
-          # releases examiners keep.
-          - os: ubuntu-22.04
-            name: ubuntu-22.04-x64
-          - os: ubuntu-22.04-arm
-            name: ubuntu-22.04-arm
     name: build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    steps:
+    steps: &build_steps
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
@@ -170,11 +163,30 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  # The same steps on Linux, in a job of their own so the native packages below wait for
+  # these two builds and not for the Macs, which take longest.
+  build-linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04 rather than 24.04: a build runs only on the glibc it was made against or
+          # a newer one, and 22.04's 2.35 still covers the SIFT workstation and the LTS
+          # releases examiners keep.
+          - os: ubuntu-22.04
+            name: ubuntu-22.04-x64
+          - os: ubuntu-22.04-arm
+            name: ubuntu-22.04-arm
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps: *build_steps
+
   # The steps release.yml's linux-packages job runs: build both packages from the folder
   # build above, install each where its users would (the .deb on Ubuntu 22.04, the .rpm in
   # a Fedora container), run it, and remove it.
   linux-packages:
-    needs: build
+    needs: build-linux
     strategy:
       fail-fast: false
       matrix:
