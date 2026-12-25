@@ -61,6 +61,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import importlib.util
 
@@ -803,10 +804,16 @@ def build_rpm() -> Path:
 
 
 def build_linux_packages() -> list[Path]:
-    """Both native packages from the same folder build."""
+    """Both native packages from the same folder build, made at the same time.
+
+    Each stages its own copy under build/ and only reads the folder build, and most of the
+    time goes to compressing. Both are waited for; a failure in either stops the build.
+    """
     if not sys.platform.startswith("linux"):
         sys.exit("build: the native Linux packages are built on Linux")
-    return [build_deb(), build_rpm()]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        packages = [pool.submit(build_deb), pool.submit(build_rpm)]
+    return [package.result() for package in packages]
 
 
 # -- verify ------------------------------------------------------------------------------
