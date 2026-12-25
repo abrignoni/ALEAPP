@@ -82,11 +82,12 @@ __artifacts_v2__ = {
                   "rows the logs cover; the logs do not cover every row.\n"
                   "Message rows are those with type 1, 5, 8 or 17, which the code names MESSAGE, "
                   "STICKER, POSTNOTIFICATION and E2EE_UNDECRYPTED and groups as normal messages. It "
-                  "puts type 4, VOIP, in that group too, but the code also has an end of group call "
-                  "notice of that type that is stored without a from_mid, so type 4 is left out here. "
-                  "Every other type, such as a member joining or a message being unsent, has a blank "
-                  "Direction, because from_mid can be empty there without the account having sent "
-                  "anything.\n"
+                  "puts type 4, VOIP, in that group too. The code also defines an end of group call "
+                  "notice of that type, and the code that writes such notices sets no from_mid. Whether "
+                  "LINE writes that notice was not established, so Direction is blank on type 4 rows. "
+                  "Every other type also has a blank Direction. For some of them, such as a member "
+                  "joining or a message being unsent, that code can store the row without a from_mid "
+                  "whoever acted.\n"
                   "Status is the chat_history 'status' column with the name in that code (class "
                   "l51.a$b) and the stored number in parentheses: 2 and 5 Sending, 8 Requested, 1, 3 "
                   "and 7 Fixed, 4 and 6 Failed; another value is reported as stored, without a name. It "
@@ -245,8 +246,9 @@ from scripts.ilapfuncs import (artifact_processor, attach_sqlite_db_readonly, ch
 
 
 # chat_history.type of the rows that are messages, from LINE's own grouping: MESSAGE, STICKER,
-# POSTNOTIFICATION and E2EE_UNDECRYPTED. VOIP (4) is in that group too and is left out, because an
-# end of group call notice has that type and no sender. The rest are notices about the chat.
+# POSTNOTIFICATION and E2EE_UNDECRYPTED. VOIP (4) is in that group too and gets no side, because the
+# app also defines an end of group call notice of that type, written with no sender if at all.
+# Every other type gets no side either; most are notices about the chat.
 _MESSAGE_TYPES = (1, 5, 8, 17)
 _MEMO_CHAT_TYPE = 33
 _STATUS = {2: 'Sending', 5: 'Sending', 8: 'Requested', 1: 'Fixed', 3: 'Fixed', 7: 'Fixed',
@@ -258,7 +260,8 @@ def _status(value):
 
 
 def _direction(message_type, from_mid, own_ids):
-    """Outgoing for a message with no sender or the account's own id, '' for a chat notice."""
+    """Outgoing for a message with no sender or the account's own id, '' for any type not in
+    _MESSAGE_TYPES."""
     if message_type not in _MESSAGE_TYPES:
         return ''
     return 'Outgoing' if not from_mid or from_mid in own_ids else 'Incoming'
