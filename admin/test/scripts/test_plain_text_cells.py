@@ -132,10 +132,12 @@ class PlainTextCellsTest(unittest.TestCase):
         paths[2].write_bytes(b'di1ei2ee ')
         paths[3].write_bytes(bencoding.bencode({b'caption': b'x', b'n': 1}))
         paths[4].write_bytes(b'd4:infod4:nameee ')
-        rows, _ = self.run_artifact('torrentResumeinfo', 'get_torrentResumeinfo', *paths)
+        paths = paths[3:] + paths[:3]
+        rows, page = self.run_artifact('torrentResumeinfo', 'get_torrentResumeinfo', *paths)
         self.assertEqual([row['Data'] for row in rows], ["caption: b'x'\nn: 1", 'name: None'])
         self.assertEqual([line.replace('\\', '/').split(':')[0] for line in self.logged],
                          [f'Could not read Download/{name}.resume' for name in 'abc'])
+        self.assertEqual([name for name in 'abcde' if f'{name}.resume' in page.split('<table')[0]], ['d', 'e'])
 
     def test_libretorrent(self):
         path = self.source('data/data/org.proninyaroslav.libretorrent/databases/libretorrent.db')
