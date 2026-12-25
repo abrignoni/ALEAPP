@@ -12,11 +12,12 @@ __artifacts_v2__ = {
                  "unit assumptions are not sourced. The existing SQL timestamp conversion and "
                  "duration display are retained, without a claim of listening or user presence. "
                  "Consecutive entries are grouped when the timezone, title, artist, album, year and "
-                 "displayed duration match. A text field that the decoder reads as a nested message is "
-                 "shown blank and compared as blank. Each group includes its first entry, and missing or zero duration is displayed empty. "
-                 "The legacy timestamp rule remains: a timestamp equal to the accumulated text "
-                 "is suppressed, while later timestamps are added, each on its own line. "
-                 "This grouped report does not preserve every source occurrence. Duplicate storage "
+                 "displayed duration match. The timezone, title, artist and album are read as text. "
+                 "One that occurs more than once in an entry is shown blank and compared as blank. "
+                 "Each group includes its first entry, and missing or zero duration is displayed "
+                 "empty. The legacy timestamp rule remains: a timestamp equal to the accumulated "
+                 "text is suppressed, while later timestamps are added, each on its own line. This "
+                 "grouped report does not preserve every source occurrence. Duplicate storage "
                  "spellings of one database (data/data, data/user/<n>, data_mirror) are collapsed "
                  "before reading, so each database is read once; databases of different Android "
                  "users or packages are read separately and every database read is named as a "
@@ -106,9 +107,15 @@ def get_googleNowPlaying(context):
         all_rows = cursor.fetchall()
         usageentries = len(all_rows)
         if usageentries > 0:
-            pb_types = {'9': {'type': 'message', 'message_typedef':
+            # Without a type, a text whose bytes also parse as a message is decoded as one and lost.
+            text = {'type': 'bytes', 'name': ''}
+            pb_types = {'7': text,
+                        '9': {'type': 'message', 'message_typedef':
                         {
-                        '6': {'type': 'double', 'name': ''}  # This definition converts field to a double from generic fixed64
+                        '3': text,
+                        '4': text,
+                        '6': {'type': 'double', 'name': ''},  # This definition converts field to a double from generic fixed64
+                        '13': text
                         }}
                         }
             last_raw_fields = None
