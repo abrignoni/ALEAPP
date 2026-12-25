@@ -188,7 +188,7 @@ class CalllogVendorCallsDbTest(unittest.TestCase):
             self.assertEqual(headers, expected_headers)
             self.assertEqual(rows, expected)
             self.assertEqual(rows[0][2:5], (ICC_A, 'com.android.phone', '+15551234567'))
-            self.assertEqual(rows[0][6], 'Incoming' + calllog.CALL_TYPE_ICONS['Incoming'])
+            self.assertEqual(rows[0][6], 'Incoming')
             self.assertEqual(source.splitlines(), [str(calls_db), str(telephony)])
 
             _, accounts, _ = run(root, [calls_db, telephony], get_calllog_phone_accounts)
@@ -254,7 +254,7 @@ class CalllogVendorCallsDbTest(unittest.TestCase):
             narrow_row = [row for row in rows if row[4] == '+15550000000'][0]
             self.assertEqual(narrow_row[0], datetime.datetime(2023, 11, 14, 22, 13, 20, 123000,
                                                               tzinfo=datetime.timezone.utc))
-            self.assertEqual(narrow_row[6], 'Incoming' + calllog.CALL_TYPE_ICONS['Incoming'])
+            self.assertEqual(narrow_row[6], 'Incoming')
             self.assertEqual((narrow_row[1], narrow_row[9], narrow_row[10], narrow_row[15]), (' ', '', ' ', ''))
             self.assertEqual(source.splitlines(), [str(garbage), str(narrow), str(no_table), str(good)])
             messages = [str(call) for call in log.call_args_list]
