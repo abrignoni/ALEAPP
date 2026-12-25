@@ -29,6 +29,15 @@ on:
       - 'requirements-msl-lock.txt'
       # every job installs through this script
       - 'admin/scripts/install_requirements.py'
+  # Fills the pip caches that pull requests read, when what gets installed changes
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/python_runtime_contract.yml'
+      - 'requirements.txt'
+      - 'requirements-msl-lock.txt'
+      - 'admin/scripts/install_requirements.py'
   schedule:
     - cron: '23 6 * * 1'
 
@@ -52,12 +61,44 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          # Keeps the wheels pip builds from source, which is most of the install on 3.15.
+          # A run reads the caches of its own branch and of main, so the push trigger
+          # above is what fills them for pull requests.
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-msl-lock.txt
 
       - name: Install runtime dependencies
         run: python admin/scripts/install_requirements.py
 
       - name: Run admin compatibility tests
         run: python -m unittest discover -s admin/test/scripts -p 'test_*.py'
+
+  # The weekly macOS install below uses no cache, so this is what refills the macOS caches
+  # on main when the runners move to a newer Python patch release, which changes the key.
+  fill-macos-cache:
+    if: github.event_name == 'schedule'
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-msl-lock.txt
+
+      - name: Install runtime dependencies with the lock
+        run: python admin/scripts/install_requirements.py
 
   install:
     # README promises these versions. On Windows, x64 and ARM64, they must
@@ -92,6 +133,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          # macOS only. Windows must show that it installs without a compiler, and the
+          # weekly run that it installs as a user's machine does, so neither uses a cache.
+          cache: ${{ runner.os == 'macOS' && github.event_name != 'schedule' && 'pip' || '' }}
+          cache-dependency-path: |
+            requirements.txt
+            requirements-msl-lock.txt
 
       - name: Install runtime dependencies from wheels with the lock (Windows)
         if: runner.os == 'Windows' && github.event_name != 'schedule'
