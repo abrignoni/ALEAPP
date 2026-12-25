@@ -37,7 +37,7 @@ class RunnerTests(unittest.TestCase):
     def test_passing_files_are_all_counted(self):
         status, output = self.run_with({f'test_{number}.py': PASSING for number in range(15)})
         self.assertEqual(status, 0, output)
-        self.assertIn('Ran 15 tests from 15 files', output)
+        self.assertIn('Ran 15 tests (0 skipped) from 15 files', output)
         self.assertIn('2 of 2 batches passed', output)
 
     def test_one_failure_fails_the_run_and_is_shown(self):
@@ -58,12 +58,18 @@ class RunnerTests(unittest.TestCase):
     def test_modules_in_the_checkout_root_can_be_imported(self):
         status, output = self.run_with({'test_a.py': 'import admin.test.scripts.run_unit_tests\n' + PASSING})
         self.assertEqual(status, 0, output)
-        self.assertIn('Ran 1 tests from 1 files', output)
+        self.assertIn('Ran 1 tests (0 skipped) from 1 files', output)
 
     def test_a_helper_named_like_a_test_does_not_fail_the_run(self):
         status, output = self.run_with({'test_a.py': PASSING, 'test_helper.py': 'VALUE = 1\n'})
         self.assertEqual(status, 0, output)
-        self.assertIn('Ran 1 tests from 2 files', output)
+        self.assertIn('Ran 1 tests (0 skipped) from 2 files', output)
+
+    def test_skipped_tests_are_counted(self):
+        skipping = PASSING.replace('pass\n', 'self.skipTest("planted")\n')
+        status, output = self.run_with({'test_a.py': PASSING, 'test_b.py': skipping})
+        self.assertEqual(status, 0, output)
+        self.assertIn('Ran 2 tests (1 skipped) from 2 files', output)
 
 
 if __name__ == '__main__':

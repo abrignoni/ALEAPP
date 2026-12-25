@@ -36,6 +36,7 @@ TESTS = Path('admin') / 'test' / 'scripts'
 PATTERN = 'test_*.py'
 BATCH_SIZE = 12
 RAN_RE = re.compile(r'^Ran (\d+) tests? in ', re.M)
+SKIPPED_RE = re.compile(r'^(?:OK|FAILED) \(.*?\bskipped=(\d+)', re.M)
 
 
 def batches(names, size=BATCH_SIZE):
@@ -57,6 +58,11 @@ def tests_ran(output):
     """The test count unittest printed last, or None when the batch never got that far."""
     counts = RAN_RE.findall(output)
     return int(counts[-1]) if counts else None
+
+
+def tests_skipped(output):
+    counts = SKIPPED_RE.findall(output)
+    return int(counts[-1]) if counts else 0
 
 
 def work(folder, waiting, results):
@@ -107,15 +113,16 @@ def main(argv=None):
         for worker in workers:
             worker.join()
 
-    failed = total = 0
+    failed = total = skipped = 0
     for batch, status, output, seconds in results:
         count = tests_ran(output)
         total += count or 0
+        skipped += tests_skipped(output)
         if status or count is None:
             failed += 1
             print(f'--- failed (exit {status}, {seconds:.0f} s): {" ".join(batch)}\n{output}', flush=True)
     ended = len(results)
-    print(f'Ran {total} tests from {len(names)} files in {time.monotonic() - started:.1f}s: '
+    print(f'Ran {total} tests ({skipped} skipped) from {len(names)} files in {time.monotonic() - started:.1f}s: '
           f'{ended - failed} of {expected} batches passed')
     return 0 if names and not failed and ended == expected else 1
 
