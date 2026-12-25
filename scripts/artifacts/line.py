@@ -55,99 +55,103 @@ __artifacts_v2__ = {
     "get_line_messages": {
         "name": "Line - Messages",
         "description": "LINE messages, with any picture the app kept shown on the message's own "
-                       "row, plus time, sender, thread, and direction and recipient as the "
-                       "store records them.",
+                       "row, plus time, direction, sender, group members on sent messages, "
+                       "status and thread.",
         "author": "@markmckinnon",
         "creation_date": "2021-03-15",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": ("Direction is decoded from the chat_history 'status' column, 1 read as "
-                  "Incoming and 2 as Outgoing, with every other value reported as stored. "
-                  "That mapping predates this work and no source for it was found.\n"
-                  "In the conversation view only rows carrying the declared sent value, "
-                  "Outgoing, are counted as sent and every other row is counted as "
-                  "received, which is how LAVA classifies a conversation "
-                  "(src/renderer/api/platform.electron.js).\n"
-                  "Thread ID is the row's own chat_history.chat_id on every row. To ID is "
-                  "filled only for rows recognized as Outgoing whose chat id has rows in the "
-                  "membership table, and it holds that table's m_id values for the chat id "
-                  "(membership is keyed on id and m_id). On every other row it is blank; a "
-                  "chat id is not reported as a recipient. Whether the member list includes "
-                  "the account itself was not established. No tested row was Outgoing and "
-                  "the membership table was empty on the three earlier tested images, so both were "
-                  "checked on a database built by hand from the pixel3_a12 one, with "
-                  "membership rows and Outgoing rows added: the three rows whose chat id "
-                  "matched membership carried their chat id in Thread ID where the code "
-                  "before this change left it blank, the two Outgoing rows in chats with "
-                  "membership rows carried the member list in To ID, and an Outgoing row in "
-                  "a chat with no membership rows had a blank To ID where the code before "
-                  "this change put the chat id.\n"
-                  "Nothing in the tested images exercises the Direction mapping. On the three earlier images, "
-                  "chat_history.status held 3 on every one of the 64 "
-                  "reported rows, so no row was labelled Incoming or Outgoing, To ID was "
-                  "empty on every row, and the membership table was empty, which means the "
-                  "conversation view attributed no message to the device owner. What a "
-                  "status of 3 denotes was not established and it is reported as stored. "
-                  "from_mid was absent on 29 of those rows and present on 35, and whether "
-                  "that distinguishes direction was not established either.\n"
-                  "Messages are reported even when the contacts and membership tables are "
-                  "empty; on a tested Android 14 image both were empty while chat_history "
-                  "held rows, and the previous inner join dropped every message. "
-                  "On samsung_a166u_a16_known_20261116 (LINE 26.17.1) naver_line has no "
-                  "contacts table, and the query that named it failed and reported no messages; the "
-                  "contacts branch of the chat-id lookup is now left out where the table is "
-                  "absent. That image then reported its 23 chat_history rows in 2 threads, "
-                  "including the Keep Memo note the known-data record logs at 15:50:45 UTC "
+        "notes": ("Direction is read from the chat_history 'from_mid' and 'type' columns. A message row "
+                  "whose from_mid is empty, or is the account's own id, is Outgoing, and one with "
+                  "another id is Incoming. In the decompiled code of LINE vc 141220285, the version on "
+                  "pixel7a_a14, a query named MyServerMessageIds picks out the account's own messages "
+                  "by a from_mid that is the account's id or NULL. The code of the other LINE versions "
+                  "was not read. The account's own id is taken from the chat_id of a type 33 row, which "
+                  "that code names CREATE_MEMO_CHAT. On pixel3_a12, pixel7a_a14 and "
+                  "samsung_a166u_a16_known_20261116 the chat table row with that id holds the same id "
+                  "in owner_mid. On pixel7a_a14 the contact database profile name for it is the display "
+                  "name in the image creation log. On samsung_a166u_a16_known_20261116 the Keep Memo "
+                  "note the known-data record logs is in that chat. Where a database has no type 33 row "
+                  "the account's own id is not known, and a row with that id in from_mid would read "
+                  "Incoming. No row on pixel3_a12, pixel7a_a14 or samsung_a166u_a16_known_20261116 has "
+                  "that id in from_mid, so that branch was run on a made-up database only.\n"
+                  "On pixel7a_a14 and pixel3_a12 the published image creation logs list the text "
+                  "messages with an empty from_mid as sent and those with an id as received, for the "
+                  "rows the logs cover; the logs do not cover every row.\n"
+                  "Message rows are those with type 1, 5, 8 or 17, which the code names MESSAGE, "
+                  "STICKER, POSTNOTIFICATION and E2EE_UNDECRYPTED and groups as normal messages. It "
+                  "puts type 4, VOIP, in that group too, but the code also has an end of group call "
+                  "notice of that type that is stored without a from_mid, so type 4 is left out here. "
+                  "Every other type, such as a member joining or a message being unsent, has a blank "
+                  "Direction, because from_mid can be empty there without the account having sent "
+                  "anything.\n"
+                  "Status is the chat_history 'status' column with the names in that code: 2 and 5 "
+                  "Sending, 8 Requested, 1, 3 and 7 Fixed, 4 and 6 Failed; another value is reported as "
+                  "stored. It describes the state of the message and not its direction. What Fixed "
+                  "covers was not established. On pixel3_a12, pixel7a_a14 and "
+                  "samsung_a166u_a16_known_20261116 every row held 3.\n"
+                  "In the conversation view the Outgoing rows are shown as the local user's and every "
+                  "other row as received, including the rows with a blank Direction.\n"
+                  "Thread ID is the row's own chat_history.chat_id on every row. To ID is filled only "
+                  "for Outgoing rows whose chat id has rows in the membership table, and it holds that "
+                  "table's m_id values for the chat id. On every other row it is blank; a chat id is "
+                  "not reported as a recipient. Whether the member list includes the account itself was "
+                  "not established. The membership table was empty on pixel3_a12, pixel7a_a14 and "
+                  "samsung_a166u_a16_known_20261116, so To ID was run on a made-up database only.\n"
+                  "Messages are reported even when the contacts and membership tables are empty; on a "
+                  "tested Android 14 image both were empty while chat_history held rows, and the "
+                  "previous inner join dropped every message. On samsung_a166u_a16_known_20261116 (LINE "
+                  "26.17.1) naver_line has no contacts table, and the query that named it failed and "
+                  "reported no messages; the contacts branch of the chat-id lookup is now left out "
+                  "where the table is absent. That image then reported its 23 chat_history rows in 2 "
+                  "threads, including the Keep Memo note the known-data record logs at 15:50:45 UTC "
                   "(created_time stored 15:50:42 UTC); every row held status 3.\n"
-                  "Attachment shows the file the app kept for that message, on the message's "
-                  "own row. The link is one the app recorded rather than a match on size or "
-                  "time: the app writes the file to files/chats/<chat id>/messages/<message "
-                  "id>, so the folder is the row's chat_id and the file name is the row's id. "
-                  "Every one of the seven attachment files across the tested images sat under "
-                  "the chat_id its row names and was named for that row's id.\n"
-                  "Those files are not in the app's private storage. On both tested images "
-                  "that carry them they sit in the user's external storage, under "
-                  "Android/data/jp.naver.line.android/files/chats, while the database sits in "
-                  "the app's private storage, so an extraction that collected one and not the "
-                  "other will show messages with no picture or files with no message.\n"
-                  "A full file and a .thumb sibling can both exist. The full file is the one "
-                  "shown; the thumbnail is shown only when the full file is absent, and "
-                  "Attachment File names which of the two was used, so a row reading .thumb is "
-                  "a row whose full sized file was not in the extraction. That case is real: "
-                  "on the tested Android 12 image one row had a thumbnail and no full file.\n"
-                  "Attachment Format is read from the file's leading bytes rather than from "
-                  "its name, because these files carry no extension. All seven files across "
-                  "the tested images were JPEG. A file whose bytes match no known signature is "
-                  "reported by name and format so the examiner knows it exists, and is not "
-                  "rendered.\n"
-                  "Because the two live in different places, a file is paired with a message "
-                  "on the Android user both belong to, read from the path: data/data is user "
-                  "0, and data/user/<n>, data_mirror, data/media/<n> and storage/emulated/<n> "
-                  "name their own. Where no user can be read from a path, nothing is paired "
-                  "with it and a line is logged, because a wrong picture on a message is "
-                  "worse than no picture.\n"
-                  "The app keeps a separate database per Android user and every one of them "
-                  "is read, with Android User carrying the one each row came from, rather "
-                  "than only the last database the extraction happened to offer. The "
-                  "duplicate storage views of one file are collapsed first, so a database is "
-                  "not read once per view. Every tested image held one Android user, so the "
-                  "two user case was checked on a tree built by hand from one of them, "
-                  "carrying a second user whose chat folder held files of the same names "
-                  "with different content: the rows doubled to twenty six under each user, "
-                  "a message altered in the added copy appeared only against that user, and "
-                  "each row resolved to the file in its own user's storage. Read the way it "
-                  "was before this change, the same tree returned one user's twenty six "
-                  "rows and none of the other's.\n"
-                  "Attachment Type and Local URI are reported as stored. No source for the "
-                  "type codes was found, so none is named here. The values seen on the "
-                  "tested images were 0, 1, 2, 4, 15, 16 and 17; the four rows that resolved "
-                  "to a file all carried type 1. Rows with a type of 6 are excluded here and "
-                  "calls are reported by the Line - Call Logs artifact from call_history; no "
-                  "source for that type reading is named. Local URI held a value on "
-                  "one row of one tested image, a content:// MediaStore reference to a video, "
-                  "and was null on every other row; it is reported as stored and is not "
-                  "resolved to a file here."),
+                  "Attachment shows the file the app kept for that message, on the message's own row. "
+                  "The link is one the app recorded rather than a match on size or time: the app writes "
+                  "the file to files/chats/<chat id>/messages/<message id>, so the folder is the row's "
+                  "chat_id and the file name is the row's id. Every one of the seven attachment files "
+                  "across the tested images sat under the chat_id its row names and was named for that "
+                  "row's id.\n"
+                  "Those files are not in the app's private storage. On both tested images that carry "
+                  "them they sit in the user's external storage, under "
+                  "Android/data/jp.naver.line.android/files/chats, while the database sits in the app's "
+                  "private storage, so an extraction that collected one and not the other will show "
+                  "messages with no picture or files with no message.\n"
+                  "A full file and a .thumb sibling can both exist. The full file is the one shown; the "
+                  "thumbnail is shown only when the full file is absent, and Attachment File names "
+                  "which of the two was used, so a row reading .thumb is a row whose full sized file "
+                  "was not in the extraction. That case is real: on the tested Android 12 image one row "
+                  "had a thumbnail and no full file.\n"
+                  "Attachment Format is read from the file's leading bytes rather than from its name, "
+                  "because these files carry no extension. All seven files across the tested images "
+                  "were JPEG. A file whose bytes match no known signature is reported by name and "
+                  "format so the examiner knows it exists, and is not rendered.\n"
+                  "Because the two live in different places, a file is paired with a message on the "
+                  "Android user both belong to, read from the path: data/data is user 0, and "
+                  "data/user/<n>, data_mirror, data/media/<n> and storage/emulated/<n> name their own. "
+                  "Where no user can be read from a path, nothing is paired with it and a line is "
+                  "logged, because a wrong picture on a message is worse than no picture.\n"
+                  "The app keeps a separate database per Android user and every one of them is read, "
+                  "with Android User carrying the one each row came from, rather than only the last "
+                  "database the extraction happened to offer. The duplicate storage views of one file "
+                  "are collapsed first, so a database is not read once per view. Every tested image "
+                  "held one Android user, so the two user case was checked on a tree built by hand from "
+                  "one of them, carrying a second user whose chat folder held files of the same names "
+                  "with different content: the rows doubled to twenty six under each user, a message "
+                  "altered in the added copy appeared only against that user, and each row resolved to "
+                  "the file in its own user's storage. Before every database was read, the same tree "
+                  "returned one user's twenty six rows and none of the other's.\n"
+                  "Attachment Type and Local URI are reported as stored. The code of LINE vc 141220285 "
+                  "names the Attachment Type values seen here: 0 NONE, 1 IMAGE, 2 VIDEO, 4 HTML, 15 "
+                  "LOCATION, 16 POSTNOTIFICATION and 17 RICH. The values seen on the tested images were "
+                  "0, 1, 2, 4, 15, 16 and 17; the four rows that resolved to a file all carried type 1. "
+                  "Rows with a type of 6, which that code names CALL, are excluded here, and calls are "
+                  "reported by the Line - Call Logs artifact from call_history. Every row with message "
+                  "type 4 on the tested images had attachment type 6, so no such row is reported from "
+                  "them. Local URI held a value on one row of one tested image, a content:// MediaStore "
+                  "reference to a video, and was null on every other row; it is reported as stored and "
+                  "is not resolved to a file here."),
         "paths": ('*/jp.naver.line.android/databases/**',
                   '*/jp.naver.line.android/files/chats/*'),
         "output_types": "standard",
@@ -166,6 +170,7 @@ __artifacts_v2__ = {
                 "directionSentValue": "Outgoing",
                 "timeColumn": "Start Time",
                 "senderColumn": "From ID",
+                "sentMessageStaticLabel": "Local User",
                 "mediaColumn": "Attachment"
             }
         },
@@ -235,6 +240,22 @@ from scripts import filetype
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import (artifact_processor, attach_sqlite_db_readonly, check_in_media,
                                logfunc, open_sqlite_db_readonly)
+
+
+# chat_history.type of the rows that are messages, from LINE's own grouping: MESSAGE, STICKER,
+# POSTNOTIFICATION and E2EE_UNDECRYPTED. VOIP (4) is in that group too and is left out, because an
+# end of group call notice has that type and no sender. The rest are notices about the chat.
+_MESSAGE_TYPES = (1, 5, 8, 17)
+_MEMO_CHAT_TYPE = 33
+_STATUS = {2: 'Sending', 5: 'Sending', 8: 'Requested', 1: 'Fixed', 3: 'Fixed', 7: 'Fixed',
+           4: 'Failed', 6: 'Failed'}
+
+
+def _direction(message_type, from_mid, own_ids):
+    """Outgoing for a message with no sender or the account's own id, '' for a chat notice."""
+    if message_type not in _MESSAGE_TYPES:
+        return ''
+    return 'Outgoing' if not from_mid or from_mid in own_ids else 'Incoming'
 
 
 def _sec_to_utc(value):
@@ -444,8 +465,7 @@ def get_line_messages(context):
                        contact_book_w_groups.members, messages.from_mid,
                        messages.content, messages.created_time/1000, messages.attachement_type,
                        messages.attachement_local_uri,
-                       case messages.status when 1 then "Incoming" when 2 then "Outgoing" else messages.status end status,
-                       messages.id, messages.chat_id
+                       messages.status, messages.id, messages.chat_id, messages.type
                 FROM   chat_history AS messages
                        LEFT JOIN (SELECT id, Group_concat(M.m_id) AS members
                                   FROM   membership AS M GROUP BY id
@@ -461,23 +481,27 @@ def get_line_messages(context):
         if all_rows:
             read.append(msg_db)
 
+        # The memo chat is the account's chat with itself, so its id is the account's own.
+        own_ids = {row[9] for row in all_rows if row[10] == _MEMO_CHAT_TYPE}
         for row in all_rows:
+            direction = _direction(row[10], row[2], own_ids)
             # Thread ID is the row's own chat_id on every row. To ID is the membership
             # table's member list for that chat id and nothing else: a chat id is not
             # reported as a recipient.
             thread_id = row[9]
-            to_id = row[1] if row[7] == "Outgoing" else None
+            to_id = row[1] if direction == "Outgoing" else None
             # The pairing is on the row's own chat_id and id, which is where the app wrote the
             # file, not on the chat the join resolved, so an unmatched contact cannot move it.
             media, media_name, media_format = _attachment(
                 attachments.get((str(row[9]), str(row[8])), {}))
             created_time = _sec_to_utc(row[4])
-            data_list.append((created_time, row[7], row[2], row[3], media, media_name,
-                              media_format, row[5], row[6], to_id, thread_id, user))
+            data_list.append((created_time, direction, row[2], row[3], media, media_name,
+                              media_format, row[5], row[6], to_id, _STATUS.get(row[7], row[7]),
+                              thread_id, user))
 
     data_headers = (('Start Time', 'datetime'), 'Direction', 'From ID', 'Message',
                     ('Attachment', 'media'), 'Attachment File', 'Attachment Format',
-                    'Attachment Type (as stored)', 'Local URI (as stored)', 'To ID', 'Thread ID',
+                    'Attachment Type (as stored)', 'Local URI (as stored)', 'To ID', 'Status', 'Thread ID',
                     'Android User')
     return data_headers, data_list, '\n'.join(read)
 
