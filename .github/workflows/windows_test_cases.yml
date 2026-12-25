@@ -31,6 +31,17 @@ concurrency:
 
 jobs:
   windows-test-cases:
+    # The two comparisons run side by side, each in its own checkout because both stage
+    # under admin/test/temp. Neither stops the other, so one run reports both.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: baselines
+            args: ''
+          - name: storage views
+            args: '--storage-views'
+    name: windows-test-cases (${{ matrix.name }})
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -51,10 +62,7 @@ jobs:
       - name: Install dependencies
         run: python admin/scripts/install_requirements.py --prefer-binary
 
-      - name: Run test cases against recorded baselines
-        run: python admin/test/scripts/run_test_cases.py
-
-      - name: Check storage-view arithmetic on the same cases
-        # Runs after a failed first leg too, so one run reports both.
-        if: ${{ !cancelled() }}
-        run: python admin/test/scripts/run_test_cases.py --storage-views
+      # baselines: compare with the recorded output. storage views: check the row-count
+      # arithmetic on the same cases.
+      - name: Run test cases (${{ matrix.name }})
+        run: python admin/test/scripts/run_test_cases.py ${{ matrix.args }}
