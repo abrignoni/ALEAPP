@@ -12,8 +12,8 @@ at a time.
 Each worker has its own copy of the checkout, temporary folder and HOME, because
 tests change the working directory and stage files under admin/test/temp.
 
-Exit status is 1 if a batch fails, ends without reporting a test count, or a
-file holds no tests; 0 otherwise.
+Exit status is 1 if a batch fails or ends without reporting a test count; 0
+otherwise.
 
 Usage: python admin/test/scripts/run_unit_tests.py [--jobs N]
 """
@@ -45,17 +45,12 @@ def batches(names, size=BATCH_SIZE):
 
 def run_batch(names):
     """Run the named test files in this process; returns the exit status."""
+    # `python -m unittest` can import from the working directory; a script cannot by itself.
+    sys.path.insert(0, os.getcwd())
     suite = unittest.TestSuite()
-    empty = []
     for name in names:
-        found = unittest.TestLoader().discover(str(TESTS), pattern=name)
-        if not found.countTestCases():
-            empty.append(name)
-        suite.addTests(found)
-    result = unittest.TextTestRunner().run(suite)
-    for name in empty:
-        print(f'{name}: no tests found', file=sys.stderr)
-    return 0 if result.wasSuccessful() and not empty else 1
+        suite.addTests(unittest.TestLoader().discover(str(TESTS), pattern=name))
+    return 0 if unittest.TextTestRunner().run(suite).wasSuccessful() else 1
 
 
 def tests_ran(output):

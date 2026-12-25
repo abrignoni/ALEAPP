@@ -55,10 +55,15 @@ class RunnerTests(unittest.TestCase):
         status, output = self.run_with({'test_a.py': 'import os\nos._exit(0)\n'})
         self.assertEqual(status, 1, output)
 
-    def test_a_file_without_tests_fails_the_run(self):
-        status, output = self.run_with({'test_a.py': PASSING, 'test_b.py': 'VALUE = 1\n'})
-        self.assertEqual(status, 1)
-        self.assertIn('test_b.py: no tests found', output)
+    def test_modules_in_the_checkout_root_can_be_imported(self):
+        status, output = self.run_with({'test_a.py': 'import admin.test.scripts.run_unit_tests\n' + PASSING})
+        self.assertEqual(status, 0, output)
+        self.assertIn('Ran 1 tests from 1 files', output)
+
+    def test_a_helper_named_like_a_test_does_not_fail_the_run(self):
+        status, output = self.run_with({'test_a.py': PASSING, 'test_helper.py': 'VALUE = 1\n'})
+        self.assertEqual(status, 0, output)
+        self.assertIn('Ran 1 tests from 2 files', output)
 
 
 if __name__ == '__main__':
