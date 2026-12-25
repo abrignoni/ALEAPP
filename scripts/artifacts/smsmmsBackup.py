@@ -20,7 +20,15 @@ __artifacts_v2__ = {
                  "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#596), "
                  "and the restore service deletes each file it has restored "
                  "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#682), "
-                 "so an extraction rarely holds one in that folder.",
+                 "so an extraction rarely holds one in that folder. "
+                 "From Local User is Yes when Message Box is Sent, Drafts, Outbox or Failed, No when it is Inbox and "
+                 "blank for any other value. Local User means this phone's side of the conversation, not an "
+                 "identified person. The AOSP Messaging app takes the sent, outbox and failed MMS it reads as outgoing (https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/datamodel/action/SyncMessageBatch.java#236). It does not read drafts (https://android.googlesource.com/platform/packages/apps/Messaging/+/de315b762312dd1a5d2bbd16e62ef2bd123f61e5/src/com/android/messaging/sms/MmsUtils.java#159). Drafts is Yes here because AOSP describes that box as the MMS app's drafts folder (https://android.googlesource.com/platform/frameworks/base/+/ae7c8db0495fc8f83ed91aba9c610a3f7fb03e67/core/java/android/provider/Telephony.java#2409). "
+                 "The backup agent asks the provider for MMS messages without naming a box "
+                 "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#461), so a message that was not sent can be in the file. "
+                 "In LAVA's conversation view (LAVA main f1bd8c8, 2026-12-24) every message whose From Local "
+                 "User is not Yes is shown as received, under its Recipients if it has any. That includes the "
+                 "ones where From Local User is blank. No image listed here has a row, so From Local User was run on made-up backup files only.",
         "paths": ('*/com.android.providers.telephony/d_f/*_backup',
                   '*/user_de/*/com.android.providers.telephony/files/*_backup',
                   '*/data_mirror/data_de/*/*/com.android.providers.telephony/files/*_backup'),
@@ -40,11 +48,12 @@ __artifacts_v2__ = {
                 "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Recipients",
                 "textColumn": "Body",
-                "directionColumn": "Message Box",
-                "directionSentValue": "Sent",
+                "directionColumn": "From Local User",
+                "directionSentValue": "Yes",
                 "timeColumn": "Date",
                 "senderColumn": "Recipients",
-                "sentMessageStaticLabel": "Local User"
+                "sentMessageStaticLabel": "Local User",
+                "extraColumns": ["Message Box"]
             }
         },
     },
@@ -72,7 +81,15 @@ __artifacts_v2__ = {
                  "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#596), "
                  "and the restore service deletes each file it has restored "
                  "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#682), "
-                 "so an extraction rarely holds one in that folder.",
+                 "so an extraction rarely holds one in that folder. "
+                 "From Local User is Yes when Direction is Sent, Draft, Outbox, Failed or Queued, No when it is Received and "
+                 "blank for any other value. Local User means this phone's side of the conversation, not an "
+                 "identified person. AOSP counts sent, outbox, failed and queued as outgoing (https://android.googlesource.com/platform/frameworks/base/+/ae7c8db0495fc8f83ed91aba9c610a3f7fb03e67/core/java/android/provider/Telephony.java#585). It leaves drafts out of that list; Draft is Yes here because AOSP describes that box as the drafts in the SMS app (https://android.googlesource.com/platform/frameworks/base/+/ae7c8db0495fc8f83ed91aba9c610a3f7fb03e67/core/java/android/provider/Telephony.java#716). "
+                 "The backup agent asks the provider for SMS messages without naming a box "
+                 "(https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/bca387f553a4493c88e24455172225fd1049c91f/src/com/android/providers/telephony/TelephonyBackupAgent.java#459), so a message that was not sent can be in the file. "
+                 "In LAVA's conversation view (LAVA main f1bd8c8, 2026-12-24) every message whose From Local "
+                 "User is not Yes is shown as received, under its Address if it has one. That includes the "
+                 "ones where From Local User is blank. No image listed here has a row, so From Local User was run on made-up backup files only.",
         "paths": ('*/com.android.providers.telephony/d_f/*_backup',
                   '*/user_de/*/com.android.providers.telephony/files/*_backup',
                   '*/data_mirror/data_de/*/*/com.android.providers.telephony/files/*_backup'),
@@ -92,11 +109,12 @@ __artifacts_v2__ = {
                 "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Address",
                 "textColumn": "Body",
-                "directionColumn": "Direction",
-                "directionSentValue": "Sent",
+                "directionColumn": "From Local User",
+                "directionSentValue": "Yes",
                 "timeColumn": "Date",
                 "senderColumn": "Address",
-                "sentMessageStaticLabel": "Local User"
+                "sentMessageStaticLabel": "Local User",
+                "extraColumns": ["Direction"]
             }
         },
     }
@@ -118,6 +136,19 @@ EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 MMS_BOX = {'0': 'All messages', '1': 'Inbox', '2': 'Sent', '3': 'Drafts', '4': 'Outbox', '5': 'Failed'}
 # Telephony.Sms type values stored in the backup XML
 SMS_TYPE = {'1': 'Received', '2': 'Sent', '3': 'Draft', '4': 'Outbox', '5': 'Failed', '6': 'Queued'}
+
+
+# The boxes that hold this phone's own messages, sent or not
+LOCAL_USER_BOXES = ('Sent', 'Draft', 'Drafts', 'Outbox', 'Failed', 'Queued')
+
+
+def _from_local_user(box):
+    """Yes for the local user's own boxes, No for the inbox, else blank.
+
+    LAVA's conversation view takes one value as the sent one, so the boxes are folded here."""
+    if box in LOCAL_USER_BOXES:
+        return 'Yes'
+    return 'No' if box in ('Inbox', 'Received') else ''
 
 
 def ReadUnixTimeMs(unix_time):
@@ -186,12 +217,14 @@ def get_mms_from_backup(context):
         for mms in messages:
             recipients = ', '.join(mms.get('recipients', []))
             body = mms.get('mms_body', '')
+            box = MMS_BOX.get(mms.get('msg_box', ''), mms.get('msg_box', ''))
             data_list.append((
                 ReadUnixTime(mms.get('date', 0)),
                 ReadUnixTime(mms.get('date_sent', 0)),
-                MMS_BOX.get(mms.get('msg_box', ''), mms.get('msg_box', '')),
+                _from_local_user(box),
                 recipients,
                 body,
+                box,
                 mms.get('ct_l', ''),
                 mms.get('sub', ''),
                 mms.get('read', ''),
@@ -206,9 +239,10 @@ def get_mms_from_backup(context):
     data_headers = (
         ('Date', 'datetime'),
         ('date_sent', 'datetime'),
-        'Message Box',
+        'From Local User',
         'Recipients',
         'Body',
+        'Message Box',
         'Content Location',
         'Subject',
         'Read',
@@ -234,12 +268,14 @@ def get_sms_from_backup(context):
         for sms in messages:
             address = sms.get('address', '')
             body = sms.get('body', '')
+            box = SMS_TYPE.get(sms.get('type', ''), sms.get('type', ''))
             data_list.append((
                 ReadUnixTimeMs(sms.get('date', 0)),
                 ReadUnixTimeMs(sms.get('date_sent', 0)),
-                SMS_TYPE.get(sms.get('type', ''), sms.get('type', '')),
+                _from_local_user(box),
                 address,
                 body,
+                box,
                 sms.get('read', ''),
                 sms.get('type', ''),
                 ', '.join(sms.get('recipients', [])),
@@ -248,5 +284,5 @@ def get_sms_from_backup(context):
                 json.dumps([folder, address], ensure_ascii=False),
             ))
 
-    data_headers = (('Date', 'datetime'), ('date_sent', 'datetime'), 'Direction', ('Address', 'phonenumber'), 'Body', 'Read', 'Type', 'recipients', 'Status', 'Source File', 'Conversation Key')
+    data_headers = (('Date', 'datetime'), ('date_sent', 'datetime'), 'From Local User', ('Address', 'phonenumber'), 'Body', 'Direction', 'Read', 'Type', 'recipients', 'Status', 'Source File', 'Conversation Key')
     return data_headers, data_list, '\n'.join(sources)
