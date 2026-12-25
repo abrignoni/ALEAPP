@@ -173,20 +173,6 @@ Imported as a module by 14 artifact module(s), whose uses of its names are not c
 | | `ZoneClock.known` | property | (no docstring) |
 | | `ZoneClock.to_utc` | `to_utc(self, text)` | UTC datetime for a printed wall time, or None when the zone is unknown or the text is not a time. |
 
-## `scripts.html_safe`
-
-`scripts/html_safe.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 14 | `esc` | `esc(value)` | HTML-escape a single evidence value for safe use in text or an attribute. |
-| 1 | `safe_source` | `safe_source(text)` | Escape an evidence text/document body for display as source on the HTML page. |
-| 1 | `safe_url` | `safe_url(url, text=None, target=None)` | Render an evidence URL as escaped text. **Never returns a link.** |
-| 0 | `is_linked_media` | `is_linked_media(name)` | True when a report cell may link to a media file with this name. |
-| 0 | `safe_join` | `safe_join(values, sep='<br>')` | Escape each evidence value and join with a tool-controlled separator. |
-| 0 | `safe_local_link` | `safe_local_link(path, text=None)` | Build an ``<a href>`` to a file inside the report folder. |
-| 0 | `safe_local_path` | `safe_local_path(path)` | Percent-encode a report-relative path for use in an ``href``/``src`` attribute. |
-
 ## `scripts.context`
 
 `scripts/context.py`
@@ -298,6 +284,20 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 6 | `decrypt_sqlcipher_db` | `decrypt_sqlcipher_db(encrypted_path, passphrase, output_path, page_size=DEFAULT_PAGE_SIZE, kdf_iterations=1, hmac_algorithm='sha1', kdf_algorithm='sha1', raw_key=False, apply_wal=True, plaintext_header_size=0, external_salt=None)` | Decrypt a SQLCipher database to a plaintext SQLite file. |
+
+## `scripts.html_safe`
+
+`scripts/html_safe.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 4 | `esc` | `esc(value)` | HTML-escape a single evidence value for safe use in text or an attribute. |
+| 1 | `safe_source` | `safe_source(text)` | Escape an evidence text/document body for display as source on the HTML page. |
+| 0 | `is_linked_media` | `is_linked_media(name)` | True when a report cell may link to a media file with this name. |
+| 0 | `safe_join` | `safe_join(values, sep='<br>')` | Escape each evidence value and join with a tool-controlled separator. |
+| 0 | `safe_local_link` | `safe_local_link(path, text=None)` | Build an ``<a href>`` to a file inside the report folder. |
+| 0 | `safe_local_path` | `safe_local_path(path)` | Percent-encode a report-relative path for use in an ``href``/``src`` attribute. |
+| 0 | `safe_url` | `safe_url(url, text=None, target=None)` | Render an evidence URL as escaped text. **Never returns a link.** |
 
 ## `scripts.mmkv_parser`
 
