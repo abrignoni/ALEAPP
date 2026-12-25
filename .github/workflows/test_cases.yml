@@ -19,6 +19,8 @@ on:
       - 'admin/test/results/**'
       - 'admin/test/scripts/**'
       - 'requirements.txt'
+      - 'requirements-msl-lock.txt'
+      - 'admin/scripts/install_requirements.py'
       - '.github/workflows/test_cases.yml'
   push:
     branches:
@@ -29,6 +31,11 @@ on:
       - 'admin/test/cases/**'
       - 'admin/test/results/**'
       - 'admin/test/scripts/**'
+      # A run on main saves the pip cache that later pull requests read
+      - 'requirements.txt'
+      - 'requirements-msl-lock.txt'
+      - 'admin/scripts/install_requirements.py'
+      - '.github/workflows/test_cases.yml'
   workflow_dispatch:
 
 permissions:
@@ -45,6 +52,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.x'
+          # Keeps the wheels pip builds. PyPI has no 3.15 wheel for sqlcipher3, lz4 or
+          # zstd at the pinned versions, and compiling them took most of this job.
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-msl-lock.txt
 
       - name: Install runtime dependencies
         run: python admin/scripts/install_requirements.py
