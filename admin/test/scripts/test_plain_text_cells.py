@@ -134,7 +134,7 @@ class PlainTextCellsTest(unittest.TestCase):
         paths[4].write_bytes(b'd4:infod4:nameee ')
         rows, _ = self.run_artifact('torrentResumeinfo', 'get_torrentResumeinfo', *paths)
         self.assertEqual([row['Data'] for row in rows], ["caption: b'x'\nn: 1", 'name: None'])
-        self.assertEqual([line.split(':')[0] for line in self.logged],
+        self.assertEqual([line.replace('\\', '/').split(':')[0] for line in self.logged],
                          [f'Could not read Download/{name}.resume' for name in 'abc'])
 
     def test_libretorrent(self):
