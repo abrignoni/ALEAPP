@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "module_name": "googleQuickSearchboxPodcasts",
+    "artifact_name": "Google Quick Search Box - Podcast Episode Queue",
+    "function_name": "quicksearch_podcast_queue",
+    "case_number": "casemagnet_ctf2022_a9",
+    "number_of_columns": 10,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 594,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/googleQuickSearchboxPodcasts/testdata.googleQuickSearchboxPodcasts.quicksearch_podcast_queue.casemagnet_ctf2022_a9.zip",
+    "start_time": "2026-12-15T06:05:05.392345+00:00",
+    "end_time": "2026-12-15T06:05:05.399570+00:00",
+    "run_time_seconds": 0.001516103744506836,
+    "last_commit": {
+      "hash": "768c686c42339ba63eb96710ead42881f4daa7b6",
+      "author_name": "oceanite",
+      "author_email": "dkristinginting@gmail.com",
+      "date": "2026-12-14T16:43:05+07:00",
+      "message": "Add Google app podcast library, download, queue and progress artifacts"
+    }
+  },
+  "headers": [
+    "Position",
+    "Episode Title",
+    "Duration (seconds)",
+    "Duration",
+    "Show",
+    "Episode ID",
+    "Feed URL",
+    "Title Found In",
+    "Account",
+    "Android User"
+  ],
+  "data": [
+    [
+      1,
+      "Mac King Part One",
+      1625,
+      "0:27:05",
+      "The Insider",
+      "80ca0206-bd81-4641-be24-0dd0e30c0d6b",
+      "https://anchor.fm/s/7137a48/podcast/rss",
+      "files/podcasts/local_proto_storage/settings",
+      "rafaelshell24@gmail.com",
+      "0"
+    ],
+    [
+      2,
+      "",
+      "",
+      "",
+      "",
+      "5ec9262e-9876-4d86-bc72-e351f0f708cb",
+      "https://anchor.fm/s/7137a48/podcast/rss",
+      "",
+      "rafaelshell24@gmail.com",
+      "0"
+    ],
+    [
+      3,
+      "",
+      "",
+      "",
+      "",
+      "b51bf08d-3256-42cb-a844-17b7d6a2c64d",
+      "https://anchor.fm/s/7137a48/podcast/rss",
+      "",
+      "rafaelshell24@gmail.com",
+      "0"
+    ],
+    [
+      4,
+      "Exandria Unlimited Episode 7: Beyond the Heart City",
+      13916,
+      "3:51:56",
+      "Critical Role",
+      "fe967801-9630-4d53-90eb-8038870dfba5",
+      "https://feed.podbean.com/critrole/feed.xml",
+      "cache/accounts/3/EpisodeDataCache",
+      "rafaelshell24@gmail.com",
+      "0"
+    ]
+  ]
+}

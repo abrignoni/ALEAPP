@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "module_name": "googleQuickSearchboxPodcasts",
+    "artifact_name": "Google Quick Search Box - Podcast Playback Progress",
+    "function_name": "quicksearch_podcast_progress",
+    "case_number": "casemagnet_ctf2022_a9",
+    "number_of_columns": 10,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 260,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/googleQuickSearchboxPodcasts/testdata.googleQuickSearchboxPodcasts.quicksearch_podcast_progress.casemagnet_ctf2022_a9.zip",
+    "start_time": "2026-12-15T16:36:58.390840+00:00",
+    "end_time": "2026-12-15T16:36:58.411202+00:00",
+    "run_time_seconds": 0.0032024383544921875,
+    "last_commit": {
+      "hash": "768c686c42339ba63eb96710ead42881f4daa7b6",
+      "author_name": "oceanite",
+      "author_email": "dkristinginting@gmail.com",
+      "date": "2026-12-14T16:43:05+07:00",
+      "message": "Add Google app podcast library, download, queue and progress artifacts"
+    }
+  },
+  "headers": [
+    "Entry Time",
+    "Episode Title",
+    "Show",
+    "Position",
+    "Episode Duration",
+    "Stored Fraction",
+    "Episode ID",
+    "Title Found In",
+    "Account",
+    "Android User"
+  ],
+  "data": [
+    [
+      1644735788,
+      "Mac King Part One",
+      "The Insider",
+      "0:22:14.048",
+      "0:27:05",
+      0.8206,
+      "80ca0206-bd81-4641-be24-0dd0e30c0d6b",
+      "files/podcasts/local_proto_storage/settings",
+      "rafaelshell24@gmail.com",
+      "0"
+    ],
+    [
+      1644733903,
+      "",
+      "The Insider",
+      "0:30:20.684",
+      "",
+      1.0,
+      "7f8fa5be-04d9-4f99-b08b-4cb2bc2c6b4f",
+      "",
+      "rafaelshell24@gmail.com",
+      "0"
+    ]
+  ]
+}
