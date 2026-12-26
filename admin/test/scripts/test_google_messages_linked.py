@@ -81,6 +81,20 @@ class GoogleMessagesLinkedTests(unittest.TestCase):
         self.assertEqual([(r['Message'], r['Message Status'], r['Web ID']) for r in rows],
                          [('Synthetic 1', '', None)])
 
+    def messages_store(self, user, *ids):
+        return self.make(user=user, messages=[(i, 1, 1, '') for i in ids])
+
+    def test_two_users_sharing_a_conversation_id_keep_separate_keys(self):
+        paths = [self.messages_store('data/data', 1, 2),
+                 self.messages_store('data/user/0', 2, 3),
+                 self.messages_store('data/user/10', 1)]
+        rows = rows_by_header(self.run_artifact(get_googleMessages, *paths))
+        self.assertEqual({(r['Android User'], r['Conversation ID'], r['Conversation Key']) for r in rows},
+                         {('0', 1, '0:1'), ('10', 1, '10:1')})
+        self.assertEqual([(r['Message'], r['Android User'], r['Conversation Key']) for r in rows],
+                         [('Synthetic 1', '0', '0:1'), ('Synthetic 2', '0', '0:1'),
+                          ('Synthetic 3', '0', '0:1'), ('Synthetic 1', '10', '10:1')])
+
     def test_scheduled_message_with_several_parts_is_one_row(self):
         path = self.make(f'''
             CREATE TABLE scheduled_send ({SCHEDULED});
