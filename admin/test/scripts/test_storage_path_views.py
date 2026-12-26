@@ -25,8 +25,9 @@ class FakeContext:
         return list(self._files)
 
     def get_relative_path(self, full_path):
-        if self._data_folder in full_path:
-            return full_path.replace(self._data_folder + '/', '').lstrip('/')
+        prefix = self._data_folder.replace('\\', '/') + '/'
+        if full_path.replace('\\', '/').startswith(prefix):
+            return full_path[len(prefix):]
         return full_path
 
 
