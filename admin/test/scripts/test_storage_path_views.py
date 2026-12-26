@@ -186,6 +186,9 @@ class TestRawPartitionRoot(unittest.TestCase):
             ('lba0/data/user/10/com.foo/x.db', '10'),
             ('lba0/data/user_de/10/com.foo/x.db', '10'),
             ('lba0/media/0/Android/data/com.foo/x.db', ''),
+            ('lba0/data/media/10/Android/data/com.foo/x.db', ''),
+            ('lba0/data/system_ce/10/accounts_ce.db', ''),
+            ('lba0/data/misc_ce/10/rollback/9/com.foo/x.db', ''),
             ('dump/lba0/user/10/com.foo/x.db', ''),
             ('lba0extra/user/10/com.foo/x.db', ''),
             ('user/10/com.foo/x.db', ''),
@@ -299,6 +302,14 @@ class TestRollbackSnapshots(unittest.TestCase):
         live = self.write(self.LIVE, b'same')
         snap = self.write(self.SNAP, b'same')
         self.assertEqual(self.run_unique([snap, live]), [live])
+
+    def test_raw_snapshots_match_live_files_only_on_the_same_volume(self):
+        for storage, view in (('ce', 'user'), ('de', 'user_de')):
+            with self.subTest(storage=storage):
+                live = self.write(f'lba0/{view}/10/com.foo/x.db', b'same')
+                snap = self.write(f'lba0/misc_{storage}/10/rollback/9/com.foo/x.db', b'same')
+                other = self.write(f'p1_lba2048/misc_{storage}/10/rollback/9/com.foo/x.db', b'same')
+                self.assertEqual(self.run_unique([snap, other, live]), [other, live])
 
     def test_a_snapshot_that_differs_is_kept_in_its_place(self):
         live = self.write(self.LIVE, b'now')
