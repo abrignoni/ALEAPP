@@ -8,27 +8,34 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-25",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "Read from the decompiled EuiccService.apk (com.samsung.euicc) of sharon_a14 (Android 14). "
-                 "Timestamp is SQLite's CURRENT_TIMESTAMP at insert, which is UTC. Log Time is the device's local "
-                 "clock at the same moment, as stored, with no year and no zone; databases of version 1 do not have "
-                 "it. Both follow the device clock.\n"
-                 "Before each new line the service deletes rows past the newest 500 and rows from 7 or more days "
-                 "before, so the table is a short window and a missing event is not evidence that nothing happened. Rows "
-                 "stay until the next line is written, so the window can end long before the extraction.\n"
-                 "SIM State is the state named by Android's SIM_STATE_CHANGED broadcast, as stored. Card is EUICC when "
-                 "the service took the slot's card to be an eSIM chip and UICC when it did not. Slot is the broadcast's "
-                 "phone index, which newer lines call logicalSlotIndex; Log Data has the line in full, with the physical "
-                 "slot and port where the line has them. A SIM state does not say who inserted or "
+        "notes": "Read from the decompiled EuiccService.apk (com.samsung.euicc) of sharon_a13 (database version 1) "
+                 "and sharon_a14 (version 2). The code for version 3 was not available. Timestamp is SQLite's "
+                 "CURRENT_TIMESTAMP at insert, which is UTC. Log Time is the device's local clock at the same "
+                 "moment, as stored, with no year and no zone; databases of version 1 do not have it. Both follow "
+                 "the device clock.\n"
+                 "In that code, before each new ListEsimLogger line the service deletes rows past the newest 500 and "
+                 "rows dated 7 or more days back, counted from midnight UTC. How ListNotificationLogger is trimmed "
+                 "was not established: on anne_a15 it holds rows more than 10 days apart. The log is a short window, "
+                 "so a missing event is not evidence that nothing happened. Rows stay until the next line is "
+                 "written, so the window can end long before the extraction.\n"
+                 "SIM State is the state named by Android's SIM_STATE_CHANGED broadcast, as stored. Card is EUICC "
+                 "when the service took the slot's card to be an eSIM chip and UICC when it did not. Slot is the "
+                 "broadcast's phone index, which newer lines call logicalSlotIndex; Log Data has the line in full, "
+                 "with the physical slot and port where the line has them. A SIM state does not say who inserted or "
                  "removed a SIM, and LOADED does not mean a new SIM: samsung_a166u_a16_known_20261117 has 48 LOADED "
                  "lines and one SIM in Samsung Physical SIMs.\n"
                  "Lines of any other form are kept with those columns blank. In the code the service also logs "
-                 "profile downloads, enables and disables here; no such line was seen on the tested images. A line "
-                 "can hold a push token, reported as stored.\n"
-                 "Table names the source table. ListNotificationLogger is in databases of version 3, whose code "
-                 "was not available, so what makes the service write to it was not established. The paths also take "
-                 "esim_logs.db in the EFS partition, which has the same two tables and was empty on both images that "
-                 "have it. Store is the Android user, or EFS for that copy. Store held "
-                 "one value (0) on every row of the tested images, and Table held one value on every image except anne_a15; Store stays to separate a second user's copy.",
+                 "successful profile downloads, enables, disables and deletes, and errors. No line for a successful "
+                 "one was seen on the tested images; samsung_a166u_a16_known_20261116 has one line for a failed "
+                 "disable of a provisioning profile. A line can hold a push token or most of one, reported as "
+                 "stored. In the code, a push line can also hold the event ID and server address of a pending "
+                 "profile.\n"
+                 "Table names the source table. ListNotificationLogger is only in databases of version 3, so what "
+                 "makes the service write to it was not established. The paths also take esim_logs.db in the EFS "
+                 "partition, which has the same two tables and was empty on both images that have it. Store is the "
+                 "Android user, or EFS for that copy. Store held one value (0) on every row of the tested images, "
+                 "and Table held one value on every image except anne_a15; Store stays to separate a second user's "
+                 "copy.",
         "paths": ('*/com.samsung.euicc/databases/esimLogger.db*', '*/sec_efs/esim_logs.db*'),
         "output_types": "standard",
         "artifact_icon": "smartphone",
@@ -37,8 +44,8 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows (file not present)",
             "hc_pixel8pro_a16": "Android 16 | 0 rows (file not present)",
             "s20fe_a13": "Android 13 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 340 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 501 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 340 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 501 rows",
             "samsunga53_a14": "Android 14 | 0 rows (file not present)",
             "samsungs20_a13": "Android 13 | 5 rows",
             "sharon_a13": "Android 13 | 5 rows",
@@ -68,8 +75,8 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows (file not present)",
             "hc_pixel8pro_a16": "Android 16 | 0 rows (file not present)",
             "s20fe_a13": "Android 13 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 2 rows",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 2 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 2 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 2 rows",
             "samsunga53_a14": "Android 14 | 0 rows (file not present)",
             "samsungs20_a13": "Android 13 | 1 row",
             "sharon_a13": "Android 13 | 2 rows",
@@ -85,10 +92,11 @@ __artifacts_v2__ = {
         "last_update_date": "2026-12-25",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "Read from the decompiled EuiccService.apk (com.samsung.euicc) of sharon_a14 (Android 14). "
-                 "The service names the file NVM followed by the EID it read from the chip and stores the firmware "
-                 "version in it. Only names with 32 digits after NVM are reported. An EID identifies the chip in the "
-                 "phone, not a subscriber or a plan, and a row does not mean an eSIM profile was ever installed.",
+        "notes": "Read from the decompiled EuiccService.apk (com.samsung.euicc) of sharon_a14 (Android 14). The "
+                 "service names the file NVM followed by the card ID Android reports for the eSIM slot, which is the "
+                 "EID, and stores the firmware version in it. Only names with 32 digits after NVM are reported. An "
+                 "EID identifies the chip in the phone, not a subscriber or a plan, and a row does not mean an eSIM "
+                 "profile was ever installed.",
         "paths": ('*/com.samsung.euicc/shared_prefs/NVM*.xml',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "cpu",
@@ -97,8 +105,8 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows (file not present)",
             "hc_pixel8pro_a16": "Android 16 | 0 rows (file not present)",
             "s20fe_a13": "Android 13 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 1 row",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 1 row",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 1 row",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 1 row",
             "samsunga53_a14": "Android 14 | 0 rows (file not present)",
             "samsungs20_a13": "Android 13 | 1 row",
             "sharon_a13": "Android 13 | 1 row",
@@ -107,21 +115,23 @@ __artifacts_v2__ = {
     },
     "get_samsung_esim_profiles": {
         "name": "Samsung eSIM Profiles",
-        "description": "eSIM profiles Samsung's SIM manager listed on the phone, from the ESimProfile table of "
-                       "sim_profile.db.",
+        "description": "Operational eSIM profiles in the list Samsung's SIM manager last stored, from the ESimProfile "
+                       "table of sim_profile.db.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-25",
         "last_update_date": "2026-12-25",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "Read from the decompiled TelephonyUI.apk (com.samsung.android.app.telephonyui) of "
-                 "sharon_a14 (Android 14). "
-                 "Last Updated is the device clock when the app last refreshed the profile list, not when the profile "
-                 "was installed. At each refresh the app deletes the profiles that are no longer on the chip, so the "
-                 "table lists the profiles of the last refresh and not the ones removed before it. SIM Name is the "
-                 "name shown to the user and can be edited. Service Provider is the PLMN column, which the app fills "
-                 "with the profile's service provider name. Enabled is Yes for 1 and No for 0. Profile Name is as "
-                 "stored; the app writes default text where it has no name.\n"
+        "notes": "Read from the decompiled TelephonyUI.apk (com.samsung.android.app.telephonyui) of sharon_a14 "
+                 "(Android 14). Last Updated is the device clock when the app last refreshed the profile list, not "
+                 "when the profile was installed. At each refresh the app deletes the profiles missing from the list "
+                 "it received. It also empties the table when that list is empty or the eSIM is reset, so an empty "
+                 "table does not mean there was never an eSIM.\n"
+                 "SIM Name is the name shown to the user and can be edited. Service Provider is the PLMN column: the "
+                 "profile's service provider name at first, later the operator name the phone shows, or default "
+                 "text. Phone Number or Default Text is the PROFNAME column. It is not the profile's name: the app "
+                 "writes default text for a new row and later the phone number it has for the second SIM slot, or "
+                 "default text when it has none. Enabled is Yes for 1 and No for 0.\n"
                  "The app keeps the file in /efs/sec_efs, outside the data partition, and moves an older copy there "
                  "from its own data folder. Store is EFS or the Android user of the older copy. The table was empty "
                  "or absent on every tested image, so the columns come from the code and were checked only on a "
@@ -134,8 +144,8 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows (ESimProfile is empty)",
             "hc_pixel8pro_a16": "Android 16 | 0 rows (file not present)",
             "s20fe_a13": "Android 13 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 0 rows (ESimProfile is empty)",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 0 rows (ESimProfile is empty)",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows (ESimProfile is empty)",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows (ESimProfile is empty)",
             "samsunga53_a14": "Android 14 | 0 rows (file not present)",
             "samsungs20_a13": "Android 13 | 0 rows (ESimProfile is empty)",
             "sharon_a13": "Android 13 | 0 rows (ESimProfile is empty)",
@@ -144,25 +154,30 @@ __artifacts_v2__ = {
     },
     "get_samsung_esim_transfers": {
         "name": "Samsung SIM Transfers",
-        "description": "SIMs that Samsung's SIM manager recorded as moved to another phone or converted to an eSIM, "
+        "description": "SIMs that Samsung's SIM manager recorded for a move to another phone or a conversion to an eSIM, "
                        "from the D2dTransferredSimInfo table of sim_profile.db.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-25",
         "last_update_date": "2026-12-25",
         "requirements": "none",
         "category": "Device Information",
-        "notes": "Read from the decompiled TelephonyUI.apk (com.samsung.android.app.telephonyui) of "
-                 "sharon_a14 (Android 14). "
-                 "The app writes these rows on the phone the SIM is leaving. Transfer Type is Transfer to another "
-                 "phone for 0 or no value and Converted to eSIM for 1, the two cases the code tests; another number is "
-                 "shown as stored. Completed is Yes for 1 and No for 0. ICCID is the SIM being moved or converted, and "
-                 "the app adds an F to one of 19 digits. New eSIM ICCID is filled for a conversion. New Device Name, "
-                 "New Device Serial, Phone Number and Carrier are as stored; for a move the code passes the network "
-                 "code it calls plmn as the carrier. The table has no time column, so a row does not say when the "
-                 "transfer happened.\n"
-                 "The result code, the subscription data and the extra integer are not reported because their "
-                 "meaning was not established. The table was empty or absent on every tested image, so the columns "
-                 "come from the code and were checked only on a constructed database.",
+        "notes": "Read from the decompiled TelephonyUI.apk (com.samsung.android.app.telephonyui) of sharon_a14 "
+                 "(Android 14). For a move to another phone, the app writes the row on the old phone when the user "
+                 "accepts the transfer. For a conversion, it writes the row on the phone that converts the SIM. "
+                 "Transfer Type is Transfer to another phone for 0 or no value and Converted to eSIM for 1, the two "
+                 "cases the code tests; another number is shown as stored.\n"
+                 "Completed is the app's own flag, Yes for 1 and No for 0. The app also sets it after an incomplete "
+                 "transfer and when the network rejects the SIM, so Yes does not prove the SIM worked on the "
+                 "other phone.\n"
+                 "ICCID is the SIM being moved or converted, and the app adds an F to one of 19 digits. New eSIM "
+                 "ICCID is filled for a conversion. For a move, New Device Name is the name of the new phone and "
+                 "Carrier is the SIM's display name, or the operator name when there is none; both can be default or "
+                 "user-chosen text. Phone Number is formatted by the app and can be default text. The code read does "
+                 "not fill New Device Serial. The table has no time column, so a row does not say when the transfer "
+                 "happened.\n"
+                 "The result code, the subscription data and the extra integer (which the code calls subId) are not "
+                 "reported. The table was empty or absent on every tested image, so the columns come from the code "
+                 "and were checked only on a constructed database.",
         "paths": ('*/sec_efs/sim_profile.db*', '*/com.samsung.android.app.telephonyui/databases/sim_profile.db*'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "repeat",
@@ -171,8 +186,8 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows (sim_profile.db has no D2dTransferredSimInfo table)",
             "hc_pixel8pro_a16": "Android 16 | 0 rows (file not present)",
             "s20fe_a13": "Android 13 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 0 rows (sim_profile.db has no D2dTransferredSimInfo table)",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 0 rows (sim_profile.db has no D2dTransferredSimInfo table)",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows (sim_profile.db has no D2dTransferredSimInfo table)",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows (sim_profile.db has no D2dTransferredSimInfo table)",
             "samsunga53_a14": "Android 14 | 0 rows (file not present)",
             "samsungs20_a13": "Android 13 | 0 rows (D2dTransferredSimInfo is empty)",
             "sharon_a13": "Android 13 | 0 rows (sim_profile.db has no D2dTransferredSimInfo table)",
@@ -201,8 +216,8 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows (file not present)",
             "hc_pixel8pro_a16": "Android 16 | 0 rows (file not present)",
             "s20fe_a13": "Android 13 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 1 row",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 1 row",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 1 row",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 1 row",
             "samsunga53_a14": "Android 14 | 0 rows (file not present)",
             "samsungs20_a13": "Android 13 | 0 rows (file not present)",
             "sharon_a13": "Android 13 | 0 rows (file not present)",
@@ -232,8 +247,8 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows (file not present)",
             "hc_pixel8pro_a16": "Android 16 | 0 rows (file not present)",
             "s20fe_a13": "Android 13 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 0 rows (file not present)",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows (file not present)",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows (file not present)",
             "samsunga53_a14": "Android 14 | 0 rows (file not present)",
             "samsungs20_a13": "Android 13 | 0 rows (downloaded_profiles is empty)",
             "sharon_a13": "Android 13 | 0 rows (file not present)",
@@ -250,7 +265,7 @@ __artifacts_v2__ = {
         "requirements": "none",
         "category": "Device Information",
         "notes": "Read from the decompiled EuiccService.apk (com.samsung.euicc) of sharon_a14 (Android 14). "
-                 "Event is INSTALL, ENABLE, DISABLE or DELETE as stored. Timestamp is SQLite's CURRENT_TIMESTAMP when "
+                 "Event is INSTALL, ENABLE, DISABLE or DELETE; any other operation is its raw code. Timestamp is SQLite's CURRENT_TIMESTAMP when "
                  "the row was added, in UTC, which need not be when the profile changed. Table is ListToSend (notices "
                  "for the server in Server Address) or ListToRemove, which has no address. The service deletes rows "
                  "from both, so an empty table does not mean no profile was installed or deleted. The notice body is not "
@@ -264,8 +279,8 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 0 rows (file not present)",
             "hc_pixel8pro_a16": "Android 16 | 0 rows (file not present)",
             "s20fe_a13": "Android 13 | 0 rows (file not present)",
-            "samsung_a166u_a16_known_20261116": "Android 166 | 0 rows (both tables are empty)",
-            "samsung_a166u_a16_known_20261117": "Android 166 | 0 rows (both tables are empty)",
+            "samsung_a166u_a16_known_20261116": "Android 16 | 0 rows (both tables are empty)",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows (both tables are empty)",
             "samsunga53_a14": "Android 14 | 0 rows (file not present)",
             "samsungs20_a13": "Android 13 | 0 rows (both tables are empty)",
             "sharon_a13": "Android 13 | 0 rows (both tables are empty)",
@@ -380,8 +395,8 @@ def get_samsung_euicc_eid(context):
 
 @artifact_processor
 def get_samsung_esim_profiles(context):
-    headers = (('Last Updated', 'datetime'), 'ICCID', 'SIM Name', 'Profile Name', 'Service Provider', 'Enabled',
-               'Store')
+    headers = (('Last Updated', 'datetime'), 'ICCID', 'SIM Name', 'Phone Number or Default Text',
+               'Service Provider', 'Enabled', 'Store')
     query = 'SELECT LAST_UPDATED, ICCID, NAME, PROFNAME, PLMN, ENABLE FROM ESimProfile'
     rows = [(convert_unix_ts_to_utc(updated), iccid, name, profile, provider, YES_NO.get(enabled, enabled), store)
             for store, (updated, iccid, name, profile, provider, enabled)
@@ -391,7 +406,7 @@ def get_samsung_esim_profiles(context):
 
 @artifact_processor
 def get_samsung_esim_transfers(context):
-    headers = ('ICCID', ('Phone Number', 'phonenumber'), 'Carrier', 'Transfer Type', 'Completed', 'New Device Name',
+    headers = ('ICCID', 'Phone Number', 'Carrier', 'Transfer Type', 'Completed', 'New Device Name',
                'New Device Serial', 'New eSIM ICCID', 'Store')
     query = '''SELECT ICCID, PHONE_NUMBER, CARRIER_NAME, ODA_SUBSCRIPTION_TYPE, IS_TRANSFER_COMPLETED,
                       NEW_DEVICE_NAME, NEW_DEVICE_SERIAL, SUBSCRIPTION_EXTRA_DATA_STRING
