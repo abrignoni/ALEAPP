@@ -143,6 +143,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | samsungBixbyRoutines |
 | samsungClock |
 | samsungContextEngine |
+| samsungEsim |
 | samsungFind |
 | samsungFinderSearchHistory |
 | samsungGalleryHistory |
