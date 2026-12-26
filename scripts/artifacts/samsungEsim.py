@@ -293,7 +293,7 @@ import re
 import sqlite3
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.storagePathViews import store_user, unique_files
+from scripts.artifacts.storagePathViews import store_user, union_view_rows, unique_files
 from scripts.ilapfuncs import (abxread, artifact_processor, checkabx, convert_human_ts_to_utc,
                                convert_unix_ts_to_utc, does_table_exist_in_db, get_sqlite_db_records, logfunc,
                                null_absent_columns)
@@ -311,22 +311,26 @@ def _store(relative_path):
 
 
 def _files(context, pattern):
-    """The matched files whose name fits pattern, one per storage view."""
-    return [str(path) for path in unique_files(context)
+    """The matched files whose name fits pattern, with a second storage view only where it differs."""
+    return [str(path) for path in unique_files(context, keep_differing_views=True)
             if re.fullmatch(pattern, str(path).replace('\\', '/').rsplit('/', 1)[-1])]
 
 
 def _table_rows(context, name, table, query):
-    """(store, row) of query for each database called name that has the table."""
+    """(store, row) of query for each database called name that has the table, rows two copies share once."""
+    file_rows = {}
     for path in _files(context, name):
         if not does_table_exist_in_db(path, table):
             continue
         store = _store(context.get_relative_path(path))
+        rows = []
+        file_rows[path] = rows
         try:
             for row in get_sqlite_db_records(path, null_absent_columns(path, query)):
-                yield store, row
+                rows.append((store, tuple(row)))
         except sqlite3.DatabaseError as error:
             logfunc(f'Stopped reading {table} in {context.get_relative_path(path)}: {error}')
+    return union_view_rows(context, file_rows.items())
 
 
 def _utc(value):
@@ -368,29 +372,31 @@ def get_samsung_euicc_log(context):
 @artifact_processor
 def get_samsung_euicc_slot_state(context):
     headers = ('Local Time (as stored)', 'Slot', 'Card', 'SIM State', 'Android User')
-    rows = []
+    file_rows = {}
     paths = _files(context, r'dumpstate\.xml')
     for path in paths:
         user = store_user(context.get_relative_path(path))
+        rows = []
         for name, value in sorted((_preferences(context, path) or {}).items()):
             slot = SLOT_KEY.match(name)
             if slot:
                 local_time, _tab, line = value.partition('\t')
                 card, _slot, state = _state_parts(line)
                 rows.append((local_time.strip(), slot.group(1), card, state or line, user))
-    return headers, rows, '\n'.join(paths)
+        file_rows[path] = rows
+    return headers, union_view_rows(context, file_rows.items()), '\n'.join(paths)
 
 
 @artifact_processor
 def get_samsung_euicc_eid(context):
     headers = ('EID', 'Chip Firmware Version', 'Android User')
-    rows = []
+    file_rows = {}
     paths = _files(context, EID_FILE.pattern)
     for path in paths:
         eid = EID_FILE.search(path).group(1)
         firmware = (_preferences(context, path) or {}).get('FIRMWARE_VERSION', '')
-        rows.append((eid, firmware, store_user(context.get_relative_path(path))))
-    return headers, rows, '\n'.join(paths)
+        file_rows[path] = [(eid, firmware, store_user(context.get_relative_path(path)))]
+    return headers, union_view_rows(context, file_rows.items()), '\n'.join(paths)
 
 
 @artifact_processor

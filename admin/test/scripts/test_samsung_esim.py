@@ -95,6 +95,19 @@ class SamsungEsimTest(unittest.TestCase):
                          [('89B', '555', '00101', 'Transfer to another phone', 'No', 'Phone', 'S1', None, 'EFS'),
                           ('89C', None, None, 'Converted to eSIM', 'Yes', '', None, '89D', 'EFS')])
 
+    def test_storage_copies_that_differ_are_joined(self):
+        table = 'create table ListEsimLogger (_id integer primary key, Timestamp, LogTime, LogData)'
+        old, shared, new = (f"insert into ListEsimLogger values ({i}, '2026-01-02 03:04:0{i}', '', 'line {i}')"
+                            for i in (1, 2, 3))
+        mirror = 'data_mirror/data_de/null/0/com.samsung.euicc/'
+        self.store(EUICC + 'databases/esimLogger.db', table, shared, new)
+        self.store(mirror + 'databases/esimLogger.db', table, old, shared)
+        state = '<map><string name="slotIndex_0">2026-01-02 03:04:05.678&#9;[UICC] SIM_STATE_CHANGED[0]: {}</string></map>'
+        self.text(EUICC + 'shared_prefs/dumpstate.xml', state.format('LOADED'))
+        self.text(mirror + 'shared_prefs/dumpstate.xml', state.format('ABSENT'))
+        self.assertEqual(sorted(row[5] for row in self.rows(esim.get_samsung_euicc_log)), ['line 1', 'line 2', 'line 3'])
+        self.assertEqual(sorted(row[3] for row in self.rows(esim.get_samsung_euicc_slot_state)), ['ABSENT', 'LOADED'])
+
     def test_physical_sims(self):
         self.store(PHONE_UI + 'psimInfo.db',
                    'create table PsimInfo (ICCID, SIM_NAME, SIM_ICON, PSIM_EXTRA_DATA_INT, PSIM_EXTRA_DATA_STRING)',
