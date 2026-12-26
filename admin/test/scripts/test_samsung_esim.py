@@ -77,6 +77,15 @@ class SamsungEsimTest(unittest.TestCase):
         self.text(EUICC + 'shared_prefs/NVM' + '1' * 32 + '.xml', '<map>')
         self.assertEqual(self.rows(esim.get_samsung_euicc_eid), [('1' * 32, '', '0')])
 
+    def test_a_damaged_binary_file_does_not_stop_the_next(self):
+        name = 'com.samsung.euicc/shared_prefs/dumpstate.xml'
+        self.text('data/user_de/0/' + name, 'ABX\x00\x10')
+        self.text('data/user_de/10/' + name,
+                  '<map><string name="slotIndex_0">2026-01-02 03:04:05.678&#9;[UICC] SIM_STATE_CHANGED[0]: LOADED'
+                  '</string></map>')
+        self.assertEqual(self.rows(esim.get_samsung_euicc_slot_state),
+                         [('2026-01-02 03:04:05.678', '0', 'UICC', 'LOADED', '10')])
+
     def test_profiles_and_transfers(self):
         self.store('efs/sec_efs/sim_profile.db',
                    'create table ESimProfile (ICCID, NAME, PROFNAME, PLMN, PPRID, CLASS, ENABLE, ICON, LAST_UPDATED)',

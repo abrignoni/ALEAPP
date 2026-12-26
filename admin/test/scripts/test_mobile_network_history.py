@@ -99,6 +99,12 @@ class MobileNetworkHistoryTest(unittest.TestCase):
         self.path(PHONE + 'shared_prefs/com.android.phone_preferences.xml').write_text('<map>', encoding='utf-8')
         self.assertEqual(self.rows(areas.get_network_tracking_areas), [])
 
+    def test_a_damaged_binary_file_does_not_stop_the_next(self):
+        name = 'shared_prefs/com.android.phone_preferences.xml'
+        self.path(PHONE + name).write_bytes(b'ABX\x00\x10')
+        self.preferences('data/user_de/10/com.android.phone/' + name, {'Plmn00101RatLTETac8Link1Level0Count': 1})
+        self.assertEqual(self.rows(areas.get_network_tracking_areas), [('00101', 'LTE', '8', 1, 0, '10')])
+
 
 if __name__ == '__main__':
     unittest.main()

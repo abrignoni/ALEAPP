@@ -345,7 +345,13 @@ def _preferences(context, path):
     """{name: text} of the string entries of a shared preferences file."""
     try:
         root = abxread(path, False).getroot() if checkabx(path) else ET.parse(path).getroot()
-    except (ET.ParseError, OSError, ValueError) as error:
+    except (ET.ParseError, OSError, ValueError, EOFError, IndexError, KeyError, NotImplementedError) as error:
+        logfunc(f'Could not read {context.get_relative_path(path)}: {type(error).__name__}')
+        return None
+    # abxread raises AbxDecodeError, a class defined inside the function, so it cannot be named here.
+    except Exception as error:  # pylint: disable=broad-except
+        if type(error).__name__ != 'AbxDecodeError':
+            raise
         logfunc(f'Could not read {context.get_relative_path(path)}: {type(error).__name__}')
         return None
     return {entry.get('name', ''): entry.text or '' for entry in root.iter('string')}
