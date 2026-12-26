@@ -1,0 +1,44 @@
+{
+  "casesynthetic_light_prefs": {
+    "description": "Synthetic LightSharedPreferences stores built by admin/test/scripts/facebook_light_prefs_fixture.py: Facebook, Messenger and Facebook Lite profile stores (two invented accounts, the Lite store under Android user 10), an authentication store with credential-like keys, and an account_manager store covering Boolean, Integer, Long, Float, Double, String and String Set values. Invented values, contains no real evidence.",
+    "maker": "synthetic",
+    "make_data": {
+      "input_data_path": "synthetic_light_prefs_dump.zip",
+      "os": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+      "timestamp": "2026-12-16T14:30:33.729302",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-16T00:00:00.000000",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "facebookLightPrefsProfile": {
+        "search_patterns": [
+          "*/app_light_prefs/com.facebook.katana/logged_in_*",
+          "*/app_light_prefs/com.facebook.orca/logged_in_*",
+          "*/app_light_prefs/com.facebook.lite/logged_in_*"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "facebookLightPrefsKeys": {
+        "search_patterns": [
+          "*/app_light_prefs/com.facebook.katana/*",
+          "*/app_light_prefs/com.facebook.orca/*",
+          "*/app_light_prefs/com.facebook.lite/*"
+        ],
+        "file_count": 5,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}
