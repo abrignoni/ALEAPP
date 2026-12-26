@@ -132,6 +132,26 @@ class ModulesTest(unittest.TestCase):
             self.assertEqual(self.vsd.named_modules(value, {'a.py'}, report), [])
             self.assertEqual(len(report.errors), 1)
 
+    def test_emit_rejects_empty_modules_without_checking_branch_changes(self):
+        for value in ('', ' , '):
+            report = self.vsd.Report()
+            with patch.object(
+                self.vsd,
+                'changed_artifact_modules',
+                side_effect=AssertionError('should not inspect branch changes'),
+            ):
+                picked = self.vsd.resolve_emit_modules(value, ARTIFACTS, report)
+            self.assertEqual(picked, {})
+            self.assertEqual(len(report.errors), 1, report.errors)
+            self.assertIn('it is empty', report.errors[0])
+
+    def test_emit_uses_changed_modules_when_modules_is_omitted(self):
+        report = self.vsd.Report()
+        with patch.object(self.vsd, 'changed_artifact_modules', return_value=['b.py']):
+            picked = self.vsd.resolve_emit_modules(None, ARTIFACTS, report)
+        self.assertEqual(picked, {'b.py': [('other', ARTIFACTS['other'][1])]})
+        self.assertEqual(report.errors, [])
+
 
 if __name__ == '__main__':
     unittest.main()
