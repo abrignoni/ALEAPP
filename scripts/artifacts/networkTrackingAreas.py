@@ -11,8 +11,22 @@ __artifacts_v2__ = {
         "category": "Network & Connectivity",
         "notes": "Meanings are from AOSP's LinkBandwidthEstimator (tag android-14.0.0_r1), which keeps a running "
                  "count of download and upload speed samples for each network, network type and area: "
-                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/refs/tags/android-14.0.0_r1/"
-                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java\n"
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/52d0b0676df388247e4399ef7b14695018519335/"
+                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java#1202 (counts), "
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/52d0b0676df388247e4399ef7b14695018519335/"
+                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java#1160 (entry name), "
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/52d0b0676df388247e4399ef7b14695018519335/"
+                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java#1082 (area code), "
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/52d0b0676df388247e4399ef7b14695018519335/"
+                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java#684 (area and total), "
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/52d0b0676df388247e4399ef7b14695018519335/"
+                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java#441 (when samples are taken), "
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/52d0b0676df388247e4399ef7b14695018519335/"
+                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java#975 (NR_NSA), "
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/7167c3c4a2ea259566d8bcca408533f063fc5907/"
+                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java#1139 (unknown area, Android 13), "
+                 "https://android.googlesource.com/platform/frameworks/opt/telephony/+/7167c3c4a2ea259566d8bcca408533f063fc5907/"
+                 "src/java/com/android/internal/telephony/data/LinkBandwidthEstimator.java#1113 (area code 0, Android 13)\n"
                  "Network is the operator's MCC and MNC. Area Code (TAC or LAC) is the tracking area code (TAC) for "
                  "LTE and 5G and the location area code (LAC) for older networks. An area code identifies a network "
                  "area, not a position.\n"
@@ -81,6 +95,20 @@ def _area_counts(root):
     return counts
 
 
+def _preferences(path, relative):
+    """The root element of a shared preferences file, text or binary XML, or None when it cannot be read."""
+    try:
+        return abxread(path, False).getroot() if checkabx(path) else ET.parse(path).getroot()
+    except (ET.ParseError, OSError, ValueError, EOFError, IndexError, KeyError, NotImplementedError) as error:
+        logfunc(f'Could not read {relative}: {type(error).__name__}')
+    # abxread raises AbxDecodeError, a class defined inside the function, so it cannot be named here.
+    except Exception as error:  # pylint: disable=broad-except
+        if type(error).__name__ != 'AbxDecodeError':
+            raise
+        logfunc(f'Could not read {relative}: {type(error).__name__}')
+    return None
+
+
 @artifact_processor
 def get_network_tracking_areas(context):
     headers = ('Network (MCC and MNC)', 'Network Type', 'Area Code (TAC or LAC)', ('Download Samples', 'number'),
@@ -88,10 +116,12 @@ def get_network_tracking_areas(context):
     file_rows = {}
     for path in map(str, unique_files(context, keep_differing_views=True)):
         relative = context.get_relative_path(path)
+        root = _preferences(path, relative)
+        if root is None:
+            continue
         try:
-            root = abxread(path, False).getroot() if checkabx(path) else ET.parse(path).getroot()
             counts = _area_counts(root)
-        except (ET.ParseError, OSError, TypeError, ValueError) as error:
+        except (TypeError, ValueError) as error:
             logfunc(f'Could not read {relative}: {type(error).__name__}')
             continue
         with_areas = {(network, network_type) for network, network_type, area in counts if area}
