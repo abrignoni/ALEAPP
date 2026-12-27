@@ -26,8 +26,9 @@ class FakeContext:
         return list(self._files)
 
     def get_relative_path(self, full_path):
-        if self._data_folder in full_path:
-            return full_path.replace(self._data_folder + '/', '').lstrip('/')
+        prefix = self._data_folder.replace('\\', '/') + '/'
+        if full_path.replace('\\', '/').startswith(prefix):
+            return full_path[len(prefix):]
         return full_path
 
 
@@ -154,6 +155,50 @@ class TestUserdataPartitionRoot(unittest.TestCase):
             self.assertEqual(canonical_path(path), (path, 0))
 
 
+class TestRawPartitionRoot(unittest.TestCase):
+    def test_android_user_from_the_volume_root(self):
+        for path, user in (
+            ('lba0/data/com.foo/x.db', '0'),
+            ('lba0/user/10/com.foo/x.db', '10'),
+            (r'p1_lba2048\user_de\10\com.foo\x.db', '10'),
+            ('p3_lba239616_basic_data_partition/user/7/com.foo/x.db', '7'),
+            ('disk0_img_p1_lba2048/user/11/com.foo/x.db', '11'),
+            ('lba0/user/10/com.foo/cache/data/user/0/com.foo/y', '10'),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(android_user(path), user)
+
+    def test_only_the_same_volume_user_and_storage_share_a_key(self):
+        data, rank = canonical_path('lba0/data/com.foo/x.db')
+        user, user_rank = canonical_path('lba0/user/0/com.foo/x.db')
+        self.assertEqual(data, 'lba0/\x00ce:0\x00/com.foo/x.db')
+        self.assertEqual(data, user)
+        self.assertLess(rank, user_rank)
+        self.assertEqual(canonical_path('lba0/user_de/10/com.foo/x.db')[0],
+                         'lba0/\x00de:10\x00/com.foo/x.db')
+
+    def test_unique_files_keeps_other_volumes_users_and_storage(self):
+        files = extracted('lba0/user/0/com.foo/x.db', 'lba0/data/com.foo/x.db',
+                          'p1_lba2048/data/com.foo/x.db', 'lba0/user/10/com.foo/x.db',
+                          'lba0/user_de/0/com.foo/x.db')
+        self.assertEqual(list(unique_files(FakeContext(files))), files[1:])
+
+    def test_other_layouts_keep_their_user(self):
+        for path, user in (
+            ('lba0/data/user/10/com.foo/x.db', '10'),
+            ('lba0/data/user_de/10/com.foo/x.db', '10'),
+            ('lba0/media/0/Android/data/com.foo/x.db', ''),
+            ('lba0/data/media/10/Android/data/com.foo/x.db', ''),
+            ('lba0/data/system_ce/10/accounts_ce.db', ''),
+            ('lba0/data/misc_ce/10/rollback/9/com.foo/x.db', ''),
+            ('dump/lba0/user/10/com.foo/x.db', ''),
+            ('lba0extra/user/10/com.foo/x.db', ''),
+            ('user/10/com.foo/x.db', ''),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(android_user(path), user)
+
+
 class TestUniqueFiles(unittest.TestCase):
     def test_three_views_collapse_to_the_data_data_copy(self):
         files = extracted(
@@ -259,6 +304,14 @@ class TestRollbackSnapshots(unittest.TestCase):
         live = self.write(self.LIVE, b'same')
         snap = self.write(self.SNAP, b'same')
         self.assertEqual(self.run_unique([snap, live]), [live])
+
+    def test_raw_snapshots_match_live_files_only_on_the_same_volume(self):
+        for storage, view in (('ce', 'user'), ('de', 'user_de')):
+            with self.subTest(storage=storage):
+                live = self.write(f'lba0/{view}/10/com.foo/x.db', b'same')
+                snap = self.write(f'lba0/misc_{storage}/10/rollback/9/com.foo/x.db', b'same')
+                other = self.write(f'p1_lba2048/misc_{storage}/10/rollback/9/com.foo/x.db', b'same')
+                self.assertEqual(self.run_unique([snap, other, live]), [other, live])
 
     def test_a_snapshot_that_differs_is_kept_in_its_place(self):
         live = self.write(self.LIVE, b'now')

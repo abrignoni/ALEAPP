@@ -30,6 +30,16 @@ under userdata/data, 18 under userdata/user/150), and the enclosing app data dir
 is the one that says whose storage it is. On the other 44 corpora no file's key or kept
 copy changed (same listing, before and after).
 
+Raw images can expose the same partition under a volume name such as lba0 or
+p1_lba2048. The raw volume layout was checked on constructed paths only:
+
+    lba0/data/<pkg>/...                         credential encrypted storage, user 0
+    lba0/user/<user>/<pkg>/...                  credential encrypted storage
+    lba0/user_de/<user>/<pkg>/...               device encrypted storage
+
+The volume stays in the key, including for rollback snapshots under lba0/misc_ce/
+and lba0/misc_de/, so copies on different volumes stay separate.
+
 Credential encrypted and device encrypted storage are separate directories holding
 different files, so they are never collapsed together: on pixel3_a12
 com.android.providers.telephony/databases/mmssms.db exists in both and the two copies
@@ -95,8 +105,16 @@ import os
 import re
 from collections import Counter
 
+# Raw image members start with a volume name (scripts/raw_image.py). Keep it in
+# group 1 so identical paths on different volumes retain distinct keys.
+_RAW_VOLUME = r'^((?:[^/]+_)?lba[0-9]+(?:_[^/]+)?/)'
+
 # Ordered so the first alternative that matches is also the preferred spelling to keep.
 _VIEWS = (
+    # Require a package-like folder so data/media and other system paths stay unassigned.
+    ('ce', re.compile(_RAW_VOLUME + r'data/(?=[^/]*\.[^/]*/)')),
+    ('de', re.compile(_RAW_VOLUME + r'user_de/(\d+)/')),
+    ('ce', re.compile(_RAW_VOLUME + r'user/(\d+)/')),
     ('ce', re.compile(r'(^|/)userdata/data/')),
     ('de', re.compile(r'(^|/)userdata/user_de/(\d+)/')),
     ('ce', re.compile(r'(^|/)userdata/user/(\d+)/')),
@@ -108,7 +126,7 @@ _VIEWS = (
 )
 
 # A pre-update snapshot of an app's data folder, kept for a rollback (see the module notes).
-_SNAPSHOT = re.compile(r'(^|/)(?:user)?data/misc_(ce|de)/(\d+)/rollback/\d+/')
+_SNAPSHOT = re.compile(r'(?:(^|/)(?:user)?data/|' + _RAW_VOLUME + r')misc_(ce|de)/(\d+)/rollback/\d+/')
 
 _SQLITE_HEADER = b'SQLite format 3\x00'
 # Each sidecar that can change what SQLite reads, and the size at or below which it holds nothing.
@@ -121,7 +139,8 @@ def snapshot_key(relative_path):
     match = _SNAPSHOT.search(path)
     if not match:
         return None
-    return f'{path[:match.start()]}{match.group(1)}\x00{match.group(2)}:{match.group(3)}\x00/{path[match.end():]}'
+    prefix, volume, storage, user = match.groups()
+    return f'{path[:match.start()]}{volume or prefix}\x00{storage}:{user}\x00/{path[match.end():]}'
 
 
 def canonical_path(relative_path):
@@ -322,7 +341,9 @@ def android_user(relative_path):
 
     data/data and userdata/data are user 0's; data/user/<n>, data/user_de/<n>,
     userdata/user/<n>, userdata/user_de/<n> and data_mirror/data_*/<volume>/<n> name the
-    user. A path outside every app data directory names no user and returns ''.
+    user. At a raw volume root, lba0/data/<pkg>/ names user 0 for a dotted package
+    name, while lba0/user/<n>/ and lba0/user_de/<n>/ name user n. This layout was
+    checked on constructed paths only. Paths outside app data directories return ''.
     """
     path = str(relative_path).replace('\\', '/')
     for _storage, pattern in _VIEWS:
