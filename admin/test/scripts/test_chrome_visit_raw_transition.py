@@ -38,7 +38,7 @@ def oracle(path,browser='Chrome'):
         date='' if stamp in (None,0,'') else datetime.datetime(1601,1,1,tzinfo=datetime.timezone.utc)+datetime.timedelta(microseconds=int(stamp))
         label=LABELS[core] if core is not None and 0<=core<len(LABELS) else None
         qualifiers=', '.join(text for mask,text in zip(MASKS,QUALIFIERS) if bits is not None and bits&mask)
-        expected.append((date,url,title,duration,raw,label,qualifiers,'',previous,browser))
+        expected.append((date,url,title,duration,raw,label,qualifiers,'',previous,browser,'0'))
     return expected
 
 

@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "module_name": "telethonSessions",
+    "artifact_name": "Telethon - Entities",
+    "function_name": "get_telethon_entities",
+    "case_number": "casesynthetic_telethon_invalid",
+    "number_of_columns": 8,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 333,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/telethonSessions/testdata.telethonSessions.get_telethon_entities.casesynthetic_telethon_invalid.zip",
+    "start_time": "2026-12-15T11:45:25.304690+00:00",
+    "end_time": "2026-12-15T11:45:25.413793+00:00",
+    "run_time_seconds": 0.0009737014770507812,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-15T11:45:25.406615",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Cached At",
+    "Entity ID",
+    "Entity Kind",
+    "Entity Name",
+    "Username",
+    "Entity Phone",
+    "Session Name",
+    "Source File"
+  ],
+  "data": [
+    [
+      1767225780,
+      -1005550100003,
+      "channel",
+      "Test Channel",
+      "test_channel",
+      "",
+      "good",
+      "data/media/0/Download/good.session"
+    ],
+    [
+      1767225720,
+      -4000000123,
+      "group",
+      "Test Group",
+      "",
+      "",
+      "good",
+      "data/media/0/Download/good.session"
+    ],
+    [
+      1767225840,
+      0,
+      "own account marker",
+      "",
+      "",
+      "",
+      "good",
+      "data/media/0/Download/good.session"
+    ],
+    [
+      1767225600,
+      5550100001,
+      "user",
+      "Test User One",
+      "test_user_one",
+      "15550100001",
+      "good",
+      "data/media/0/Download/good.session"
+    ]
+  ]
+}

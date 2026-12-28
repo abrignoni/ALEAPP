@@ -1,82 +1,69 @@
 __artifacts_v2__ = {
     "get_ChessComAccount": {
         "name": "Chess.com Account",
-        "description": "Parses Chess.com account credentials and session data",
-        "author": "@kibaffo33",
+        "description": "Account values of the Chess.com preferences files: the stored user name or email, password, "
+                       "username, email and member since values",
+        "author": "@kibaffo33, @AlexisBrignoni, Claude",
         "creation_date": "2022-03-27",
-        "last_update_date": "2022-03-27",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Music, Video & News",
-        "notes": "",
-        "paths": ('*/com.chess/shared_prefs/com.chess.app.login_credentials.xml', '*/data/com.chess/shared_prefs/com.chess.app.session_preferences.xml'),
+        "notes": "No image in sample_data holds a file this artifact reads, so no row has been seen; the "
+                 "columns are named from the table and column names and the queries are exercised by unit "
+                 "tests on made-up files only (admin/test/scripts/test_chess_apps.py). pref_member_since is "
+                 "read as Unix seconds and shown as UTC, a unit not checked on real data; a value that is not "
+                 "a number is shown as stored, and a zero or empty one is blank. Every Android user's copy is "
+                 "read. Android User is the user in the path (0 for data/data) and is blank for a file outside "
+                 "an app data folder.",
+        "paths": ('*/com.chess/shared_prefs/com.chess.app.login_credentials.xml', '*/com.chess/shared_prefs/com.chess.app.session_preferences.xml'),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "layout-grid",
+        "sample_data": {
+            "anne_a15": "Android 15 | 0 rows",
+            "cookbook_a11": "Android 11 | 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | 0 rows",
+            "emu_a15_oss_v17": "Android 15 | 0 rows",
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | 0 rows",
+            "hickman_a13": "Android 13 | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "pixel7a_a14": "Android 14 | 0 rows",
+            "russell_a14": "Android 14 | 0 rows",
+            "russell_pixel6a_a13": "Android 13 | 0 rows",
+            "s20fe_a13": "Android 13 | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+            "samsungs20_a13": "Android 13 | 0 rows",
+            "sharon_a13": "Android 13 | 0 rows",
+            "sharon_a14": "Android 14 | 0 rows",
+            "userb2_a13": "Android 13 | 0 rows",
+        },
     }
 }
 
-import datetime
-import re
-import xml.etree.ElementTree as ET
+from scripts.ilapfuncs import artifact_processor
+from scripts.artifacts.ChessComGames import SESSION, seconds_to_utc, xml_strings
+from scripts.artifacts.storagePathViews import user_files
 
-from scripts.ilapfuncs import artifact_processor, logfunc
-
-
-INVALID_XML_CHARS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
-BARE_AMPERSAND = re.compile(r'&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9A-Fa-f]+);)')
-
-
-def _parse_xml(file_found):
-    """Parse XML, recovering from invalid tokens / unescaped ampersands; empty element if unparseable."""
-    try:
-        return ET.parse(file_found).getroot()
-    except ET.ParseError:
-        with open(file_found, encoding='utf-8', errors='replace') as f:
-            xml = BARE_AMPERSAND.sub('&amp;', INVALID_XML_CHARS.sub('', f.read()))
-        try:
-            return ET.fromstring(xml)
-        except ET.ParseError as ex:
-            logfunc(f'Skipping unparseable XML {file_found}: {ex}')
-            return ET.Element('empty')
+FIELDS = (('com.chess.app.login_credentials.xml', ('pref_username_or_email', 'pref_password')),
+          (SESSION, ('pref_username', 'pref_email', 'pref_member_since')))
 
 
 @artifact_processor
 def get_ChessComAccount(context):
-    files_found = context.get_files_found()
-
     data_list = []
-    source_path = ''
+    sources = []
+    for file_name, names in FIELDS:
+        for file_found, user in user_files(context, file_name):
+            sources.append(file_found)
+            for name, value in xml_strings(file_found):
+                if name in names:
+                    if name == 'pref_member_since':
+                        value = str(seconds_to_utc(value))
+                    data_list.append((name, value, user))
 
-    credentials_file = ''
-    session_file = ''
-    for file_found in files_found:
-        file_found = str(file_found)
-        if file_found.endswith('login_credentials.xml'):
-            credentials_file = file_found
-        elif file_found.endswith('session_preferences.xml'):
-            session_file = file_found
-
-    # Login credentials
-    if credentials_file:
-        source_path = credentials_file
-        cred_root = _parse_xml(credentials_file)
-        for item in cred_root.findall("string"):
-            key = item.attrib.get("name")
-            value = item.text
-            if key in ["pref_username_or_email", "pref_password"]:
-                data_list.append((key, value))
-
-    # Session
-    if session_file:
-        if not source_path:
-            source_path = session_file
-        sesh_root = _parse_xml(session_file)
-        for item in sesh_root.findall("string"):
-            key = item.attrib.get("name")
-            value = item.text
-            if key in ["pref_username", "pref_email", "pref_member_since"]:
-                if key == "pref_member_since" and value:
-                    value = datetime.datetime.fromtimestamp(int(value), datetime.timezone.utc).isoformat(sep=" ", timespec="seconds")
-                data_list.append((key, value))
-
-    data_headers = ('Key', 'Value')
-    return data_headers, data_list, source_path
+    data_headers = ('Key', 'Value', 'Android User')
+    return data_headers, data_list, '\n'.join(sources)

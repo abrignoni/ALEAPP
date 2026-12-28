@@ -4,10 +4,12 @@
                                                   on macOS also dist/ALEAPP.app
     python packaging/build.py exe --onefile       phase 1: dist/aleapp[.exe], a single executable
                                                   (no installer from this)
-    python packaging/build.py smoke [--onefile]   run what phase 1 built, headlessly: --version, a run
+    python packaging/build.py smoke [--onefile]   run what phase 1 built: --version, a run
                                                   over an empty extraction and over a raw image, the
                                                   bundled mister_skinnylegs plugins, and the window's
-                                                  --selfcheck
+                                                  --selfcheck; on
+                                                  Windows also a double-click's start, which opens
+                                                  the window for a few seconds
     python packaging/build.py installer           phase 2: Windows -> dist/ALEAPP-Setup-<version>.exe (Inno Setup);
                                                   macOS -> dist/ALEAPP-<version>.dmg around dist/ALEAPP.app (dmgbuild);
                                                   Linux -> dist/ALEAPP-<version>.AppImage (appimagetool)
@@ -71,6 +73,7 @@ BUILD_REQUIREMENTS = PACKAGING / "requirements-build.txt"
 MSL_LOCK = ROOT / "requirements-msl-lock.txt"
 INSTALL_SCRIPT = ROOT / "admin" / "scripts" / "install_requirements.py"
 ISS = PACKAGING / "installer.iss"
+WINDOWS_START = PACKAGING / "windows_start.py"
 ICO = PACKAGING / "aleapp.ico"
 ICNS = ROOT / "assets" / "icon.icns"
 ICON_PNG = ROOT / "assets" / "icon.png"
@@ -98,6 +101,8 @@ CONTENTS = "_internal"
 BUNDLE_ID = "org.leapps.ALEAPP"
 PUBLISHER = "Alexis Brignoni"
 COPYRIGHT = "Result of a collaborative effort in the DFIR community."
+# Debian requires an email address in Maintainer. This one delivers nowhere; issues go to HOMEPAGE.
+MAINTAINER_EMAIL = "abrignoni@users.noreply.github.com"
 HOMEPAGE = "https://github.com/abrignoni/ALEAPP"
 # The native Linux packages (.deb and .rpm) wrap the same one-folder build the AppImage
 # wraps: the folder goes to /usr/lib/aleapp/, /usr/bin/aleapp is a relative symlink to
@@ -209,6 +214,27 @@ def windows_version_fields(version: str) -> dict:
             "ProductVersion": version,
         },
     }
+
+
+CONSOLE_POLICY = ('<consoleAllocationPolicy xmlns="http://schemas.microsoft.com/SMI/2024/WindowsSettings">'
+                  'detached</consoleAllocationPolicy>')
+
+
+def windows_manifest(base: bytes) -> str:
+    """PyInstaller's own application manifest with the console allocation policy added.
+
+    Windows gives a console program a console of its own when it did not inherit one. With
+    this policy, read by Windows 11 24H2 (build 26100) and later, it does not, so opening
+    the window from Explorer leaves no terminal behind. Started from a terminal the program
+    still uses that terminal, and the shell still waits for its exit code.
+    https://learn.microsoft.com/en-us/windows/console/console-allocation-policy
+    """
+    text = base.decode("utf-8")
+    end = "</windowsSettings>"
+    if text.count(end) != 1:
+        sys.exit("PyInstaller's application manifest no longer has exactly one windowsSettings "
+                 "element; windows_manifest() in packaging/build.py has to be adapted.")
+    return text.replace(end, CONSOLE_POLICY + end)
 
 
 def exe_name(stem: str, windows: bool | None = None) -> str:
@@ -618,6 +644,8 @@ def package_version(version: str) -> str:
 
 def linux_staging(folder: Path, root: Path) -> Path:
     """Lay the one-folder build out as the filesystem root a package installs."""
+    if (folder / EXE).is_symlink():
+        sys.exit(f"build: {folder / EXE} is a symlink; the packages need the executable itself")
     if root.exists():
         shutil.rmtree(root)
     libdir = root / "usr" / "lib" / LINUX_PKG
@@ -653,7 +681,7 @@ def debian_control(version: str, arch: str, installed_kib: int) -> str:
         f"Package: {LINUX_PKG}",
         f"Version: {version}",
         f"Architecture: {arch}",
-        f"Maintainer: {PUBLISHER} <{HOMEPAGE}>",
+        f"Maintainer: {PUBLISHER} <{MAINTAINER_EMAIL}>",
         f"Installed-Size: {installed_kib}",
         "Section: utils",
         "Priority: optional",
@@ -697,7 +725,7 @@ def rpm_spec(version: str, arch: str) -> str:
         LINUX_DESCRIPTION,
         "",
         "%install",
-        "cp -a %{_sourcedir}/root/. %{buildroot}/",
+        "cp -a \"%{_sourcedir}/root/.\" \"%{buildroot}/\"",
         "",
         "%files",
         f"/usr/lib/{LINUX_PKG}/",
@@ -737,9 +765,12 @@ def build_deb() -> Path:
     (debian / "control").write_text(debian_control(version, arch, kib), encoding="utf-8")
     (debian / "md5sums").write_text(debian_md5sums(stage), encoding="utf-8")
     out = DIST / f"{LINUX_PKG}_{version}_{arch}.deb"
-    out.unlink(missing_ok=True)
-    run([dpkg_deb, "--root-owner-group", "--build", str(stage), str(out)])
-    assert_artifact(out, "Debian package")
+    partial = out.with_name(out.name + ".partial")
+    partial.unlink(missing_ok=True)
+    run([dpkg_deb, "--root-owner-group", "--build", str(stage), str(partial)])
+    assert_artifact(partial, "Debian package")
+    # Swapped in only once built, so a failed rebuild leaves the previous package in place.
+    partial.replace(out)
     return out
 
 
@@ -761,9 +792,13 @@ def build_rpm() -> Path:
     built = topdir / "RPMS" / arch / f"{LINUX_PKG}-{version}-1.{arch}.rpm"
     assert_artifact(built, "rpmbuild output")
     out = DIST / built.name
-    out.unlink(missing_ok=True)
-    shutil.copyfile(built, out)
-    assert_artifact(out, "RPM package")
+    partial = out.with_name(out.name + ".partial")
+    # Left over from an interrupted copy it could be a symlink, which copyfile writes through.
+    partial.unlink(missing_ok=True)
+    shutil.copyfile(built, partial)
+    assert_artifact(partial, "RPM package")
+    # Swapped in only once copied, so a failed rebuild leaves the previous package in place.
+    partial.replace(out)
     return out
 
 
@@ -873,8 +908,55 @@ def _installed_msl_plugins() -> set[str]:
     return {f"{folder}/{name}" for name in result.stdout.split()}
 
 
+def _windows_start():
+    """packaging/windows_start.py, loaded from beside this file."""
+    spec = importlib.util.spec_from_file_location("windows_start", WINDOWS_START)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check_windows_start(exe: Path, check) -> None:
+    """Open the build the way a double-click does, where the checks above give it output.
+
+    It opens the window for a few seconds and closes it. A build with no console once had
+    nowhere to print and opened nothing; one with a console leaves a terminal window behind.
+    """
+    start = _windows_start()
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    if not pythonw.is_file():
+        check(False, f"starting it as Explorer does needs {pythonw}")
+        return
+    with tempfile.TemporaryDirectory(prefix="windows-start-") as tmp:
+        written = Path(tmp) / "report.json"
+        command = [str(pythonw), str(WINDOWS_START), str(exe), f"{APP} version {read_version()}",
+                   str(written)]
+        print("==>", " ".join(command), flush=True)
+        try:
+            subprocess.run(command, timeout=start.TOTAL_LIMIT, check=False)
+        except subprocess.TimeoutExpired:
+            pass
+        report = (json.loads(written.read_text(encoding="utf-8")) if written.is_file()
+                  else {"error": "it wrote no report"})
+    found = start.problems(report)
+    what = "started as Explorer starts it, with no output, its window opens"
+    if report.get("opened_after") is not None:
+        what += f" ({report['opened_after']} s)"
+    reads_policy = report.get("windows_build", 0) >= start.CONSOLE_POLICY_BUILD
+    if reads_policy:
+        what += " and no terminal window does"
+    check(not found, what + "".join(f"\n      {problem}" for problem in found))
+    if found:
+        for window in report.get("windows", []):
+            print(f"      on screen: {window['class']} {ascii(window['title'])}", flush=True)
+    elif not reads_policy:
+        print(f"SKIP  a terminal window beside it: Windows build {report['windows_build']} is older "
+              f"than {start.CONSOLE_POLICY_BUILD}, which is the first to read the setting that "
+              "prevents one", flush=True)
+
+
 def smoke(onefile: bool) -> int:
-    """Run the built executable the ways a user does, without opening a window.
+    """Run the built executable the ways a user does. Only Windows opens a window.
 
     Each check is here because a frozen LEAPP has failed it: builds that crashed on
     startup over an import nobody declared, one that could not read a raw image. An exit
@@ -981,6 +1063,9 @@ def smoke(onefile: bool) -> int:
         check(result.returncode == 0 and "usage:" in result.stdout + result.stderr,
               "without arguments or a display, it prints the command line's help", result)
 
+    if sys.platform == "win32":
+        check_windows_start(exe, check)
+
     print(f"==> smoke: {len(failures)} of the checks failed" if failures
           else "==> smoke: every check passed", flush=True)
     return 1 if failures else 0
@@ -994,7 +1079,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--onefile", action="store_true", help="a single executable instead of one folder")
     p.add_argument("--clean", action="store_true",
                    help="remove build/ and the previous phase 1 output in dist/ first")
-    p = sub.add_parser("smoke", help="run the phase 1 executable headlessly and check what it does")
+    p = sub.add_parser("smoke", help="run the phase 1 executable and check what it does")
     p.add_argument("--onefile", action="store_true", help="check the --onefile build")
     p = sub.add_parser("installer", help="phase 2: Inno Setup installer (Windows), .dmg (macOS) "
                                          "or AppImage (Linux)")

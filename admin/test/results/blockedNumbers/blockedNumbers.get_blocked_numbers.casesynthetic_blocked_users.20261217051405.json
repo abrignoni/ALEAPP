@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "module_name": "blockedNumbers",
+    "artifact_name": "Blocked Numbers",
+    "function_name": "get_blocked_numbers",
+    "case_number": "casesynthetic_blocked_users",
+    "number_of_columns": 4,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 83,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/blockedNumbers/testdata.blockedNumbers.get_blocked_numbers.casesynthetic_blocked_users.zip",
+    "start_time": "2026-12-17T05:14:05.578662+00:00",
+    "end_time": "2026-12-17T05:14:05.611985+00:00",
+    "run_time_seconds": 0.0009558200836181641,
+    "last_commit": {
+      "hash": "85a13c0f19a78e0c1b57f4098a9b776bfa10d890",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-17T00:03:35-05:00",
+      "message": "Usefulness batch 6: storage views, store columns, notes and checked absences"
+    }
+  },
+  "headers": [
+    "ID",
+    "Original Number",
+    "E.164 Number",
+    "Android User"
+  ],
+  "data": [
+    [
+      1,
+      "5550100100",
+      "+15550100100",
+      "0"
+    ],
+    [
+      2,
+      "+15550100101",
+      "+15550100101",
+      "0"
+    ],
+    [
+      3,
+      "55501",
+      "",
+      "0"
+    ],
+    [
+      1,
+      "5550100200",
+      "+15550100200",
+      "150"
+    ]
+  ]
+}

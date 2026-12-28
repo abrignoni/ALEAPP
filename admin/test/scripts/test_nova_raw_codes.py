@@ -46,7 +46,8 @@ class TestNovaRawCodes(unittest.TestCase):
                     names=[x[0] if isinstance(x,tuple) else x for x in headers]
                     rows=[dict(zip(names,row)) for row in data]
                     self.assertEqual(len(rows),14)
-                    self.assertEqual(len({row['Source File'] for row in rows}),2)
+                    self.assertEqual(len({row['Android User'] for row in rows}),2)
+                    self.assertNotIn('Source File',names)
                     self.assertIn('Timestamp',names[0])
                     code_key='Role Code (as stored)' if function==nova.nova_chatbot_history_detail else 'Submitted By Code (as stored)'
                     label_key='Role' if function==nova.nova_chatbot_history_detail else 'Submitted By'
@@ -55,7 +56,6 @@ class TestNovaRawCodes(unittest.TestCase):
                         self.assertEqual(row[code_key],CODES[ident])
                         self.assertEqual(type(row[code_key]),type(CODES[ident]))
                         self.assertEqual(row[label_key],nova.get_role(CODES[ident]))
-                        self.assertTrue((Path(root)/row['Source File']).is_file())
                         if function==nova.nova_chatbot_history_detail:
                             self.assertEqual(row['Token (as stored)'],0)
                             self.assertLess(row['Message Timestamp'],row['Last Modified At'])

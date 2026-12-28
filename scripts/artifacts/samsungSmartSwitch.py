@@ -244,7 +244,7 @@ __artifacts_v2__ = {
             " Android User, Unique ID and Count each held one value on all 5,169 rows of the tested image (0, one number, and 1)."
         ),
         "paths": ('*/com.sec.android.easyMover/files/SmartSwitch/SmartSwitchBackup/backup_media.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
         "sample_data": {
             "samsunga53_a14": "Android 14 | com.sec.android.easyMover | 0 rows",

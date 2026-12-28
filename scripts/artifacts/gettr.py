@@ -138,7 +138,7 @@ __artifacts_v2__ = {
                  "account.",
         "paths": ('*/com.gettr.gettr/databases/g.db*',
                   '*/com.gettr.gettr/databases/private_*.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.gettr.gettr | 47 rows",

@@ -1,0 +1,31 @@
+{
+  "case1": {
+    "description": "Synthetic Google Phone data built by admin/test/scripts/google_dialer_fixture.py: annotated_call_log.db under data/data with eight invented calls whose number_attributes cover a personal contact, a business, a CNAP number marked spam and blocked, an unlisted contact source, an empty and a NULL blob, a damaged blob and fields beyond AOSP's 14; and one under data/user/10 whose table has no number_attributes column.",
+    "maker": "@prcharan592",
+    "make_data": {
+      "input_data_path": "gd_case.zip",
+      "os": "Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-18T09:37:40.167429",
+      "last_commit": {
+        "hash": "13efe255baa2088be1c3dac3efd73f5f0d8f35f8",
+        "author_name": "Brigs",
+        "author_email": "abrignoni@gmail.com",
+        "date": "2026-12-08T09:47:57-05:00",
+        "message": "Name the source field and unit for time columns in follow-up artifacts"
+      }
+    },
+    "artifacts": {
+      "googleDialerAnnotatedCallLog": {
+        "search_patterns": [
+          "*/com.google.android.dialer/databases/annotated_call_log.db*",
+          "*/com.google.android.apps.messaging/databases/annotated_call_log.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

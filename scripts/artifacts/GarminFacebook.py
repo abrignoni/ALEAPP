@@ -12,7 +12,7 @@ __artifacts_v2__ = {
                  "values are converted to UTC, read as milliseconds when 13 digits long and as "
                  "seconds otherwise.",
         "paths": ('*/com.garmin.android.apps.connectmobile/shared_prefs/com.facebook*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "activity",
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 1 row",

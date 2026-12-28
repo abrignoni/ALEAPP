@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Open Databases",
+    "function_name": "bugreport_open_databases",
+    "case_number": "casesynthetic_old",
+    "number_of_columns": 16,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 212,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_open_databases.casesynthetic_old.zip",
+    "start_time": "2026-12-21T04:21:22.143036+00:00",
+    "end_time": "2026-12-21T04:21:22.182508+00:00",
+    "run_time_seconds": 0.0043561458587646484,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Process",
+    "PID",
+    "Database Path",
+    "Open",
+    "Max Connections",
+    "Total Execution Time (as printed)",
+    "Total Statements",
+    "Average Time Per Statement",
+    "Configuration",
+    "Read Only",
+    "Secure",
+    "WAL",
+    "Connections",
+    "Operations Listed",
+    "Other",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "com.example.settings",
+      2576,
+      "/data/user_de/0/com.example.settings/databases/search_index.db",
+      "true",
+      1,
+      1420,
+      "",
+      "",
+      "openFlags=268435456, isLegacyCompatibilityWalEnabled=false, journalMode=, syncMode=",
+      "",
+      "",
+      "",
+      1,
+      2,
+      "Lookaside config: sz=0 cnt=0",
+      1235
+    ]
+  ]
+}

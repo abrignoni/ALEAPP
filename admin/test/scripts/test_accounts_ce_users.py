@@ -1,5 +1,6 @@
 """accounts_ce names the Android user on every row, with one or several user databases, and chooses
-its files by their evidence path, never by the name of the examiner's folder."""
+its files by their evidence path, never by the name of the examiner's folder. accounts_ce_extras lists
+the extras table joined to its account, the same way."""
 import pathlib
 import sqlite3
 import sys
@@ -15,9 +16,14 @@ def build(path):
     path.parent.mkdir(parents=True)
     con = sqlite3.connect(path)
     con.execute('CREATE TABLE accounts (_id INTEGER PRIMARY KEY, name TEXT, type TEXT, password TEXT)')
-    con.execute('CREATE TABLE authtokens (_id INTEGER PRIMARY KEY, accounts_id INTEGER, type TEXT, authtoken TEXT)')
+    con.execute('CREATE TABLE authtokens (_id INTEGER PRIMARY KEY, accounts_id INTEGER, type TEXT, '
+                'authtoken TEXT)')
     con.execute("INSERT INTO accounts VALUES (1, 'n', 't', NULL)")
     con.execute("INSERT INTO authtokens VALUES (1, 1, 'scope', 'token')")
+    con.execute('CREATE TABLE extras (_id INTEGER PRIMARY KEY, accounts_id INTEGER, key TEXT, value TEXT)')
+    con.execute("INSERT INTO extras VALUES (1, 1, 'k', 'v')")
+    con.execute("INSERT INTO extras VALUES (2, 9, 'orphan', 'w')")
+    con.execute("INSERT INTO extras VALUES (3, 8, 'orphan', 'x')")
     con.commit()
     con.close()
 
@@ -49,6 +55,14 @@ class AndroidUser(unittest.TestCase):
         self.assertEqual(headers[0], 'Android User')
         self.assertEqual(sorted(row[0] for row in rows), ['0', '10'])
 
+    def test_extras_rows_name_their_user_and_account_id_and_join_their_account(self):
+        headers, rows, source = run(accounts_ce.accounts_ce_extras, self.TWO)
+        self.assertEqual(headers, ('Android User', 'Account ID', 'Account Type', 'Account Name', 'Key', 'Value'))
+        expected = [(user, *row) for user in ('0', '10') for row in
+                    ((1, 't', 'n', 'k', 'v'), (9, None, None, 'orphan', 'w'), (8, None, None, 'orphan', 'x'))]
+        self.assertEqual(sorted(rows, key=str), sorted(expected, key=str))
+        self.assertEqual(len(source.split('\n')), 2)
+
     def test_one_user_keeps_the_same_columns(self):
         headers, rows, _source = run(accounts_ce.accounts_ce, self.TWO[:1])
         self.assertEqual(len(headers), 4)
@@ -62,6 +76,8 @@ class Paths(unittest.TestCase):
         for function in (accounts_ce.accounts_ce, accounts_ce.accounts_ce_authtokens):
             _headers, rows, _source = run(function, self.LIVE, 'mirror case')
             self.assertEqual(len(rows), 1, function.__name__)
+        _headers, rows, _source = run(accounts_ce.accounts_ce_extras, self.LIVE, 'mirror case')
+        self.assertEqual(len(rows), 3)
 
     def test_archive_root_named_mirror_is_still_read(self):
         _headers, rows, _source = run(accounts_ce.accounts_ce, ['mirror_export/data/system_ce/0/accounts_ce.db'])

@@ -180,8 +180,10 @@ class MainTests(unittest.TestCase):
 
     def test_the_rest_then_the_checked_wheel_both_with_the_options(self):
         self.run_main()
-        # The third install is the mister_skinnylegs lock.
-        self.assertEqual(len(self.calls), 3)
+        # The third and fourth installs are the mister_skinnylegs lock: its plain pins, then its
+        # git readers again with --force-reinstall.
+        self.assertEqual(len(self.calls), 4)
+        self.assertIn('--force-reinstall', self.calls[3])
         for command in self.calls:
             self.assertEqual(command[:6], [installer.sys.executable, '-m', 'pip', 'install', '--prefer-binary', '-q'])
         self.assertEqual(installer.heicreader_lines(self.trimmed_texts[0]), [])

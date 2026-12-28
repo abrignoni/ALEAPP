@@ -60,7 +60,7 @@ class HelperTests(unittest.TestCase):
                                   ('role', permissions.RoleReader), ('permissionmgr', permissions.PermissionManagerReader)):
             self.assertIn(expected, classes[('service', service)])
         self.assertEqual(reader.READ_BY[('service', 'package')],
-                         'Installed Packages; Package Times; Package Permissions; Permission Definitions')
+                         'Installed Packages; Package Times; Package Permissions')
         self.assertEqual(reader.READ_BY[('service', 'appops')], 'App Ops Modes; App Ops Accesses')
 
     def test_duration_text(self):
@@ -322,7 +322,7 @@ class RoleAndGrantTests(unittest.TestCase):
 
 
 class ArtifactTests(unittest.TestCase):
-    FUNCTIONS = (artifacts.bugreport_package_permissions, artifacts.bugreport_permission_definitions,
+    FUNCTIONS = (artifacts.bugreport_package_permissions,
                  artifacts.bugreport_appops_modes, artifacts.bugreport_appops_accesses, artifacts.bugreport_role_holders,
                  artifacts.bugreport_permission_grants)
 
@@ -405,7 +405,6 @@ class ArtifactTests(unittest.TestCase):
         messages = []
         with mock.patch.object(artifacts, 'logfunc', messages.append):
             self.run_artifact(artifacts.bugreport_package_permissions, path)
-            self.run_artifact(artifacts.bugreport_permission_definitions, path)
             self.run_artifact(artifacts.bugreport_appops_modes, path)
             self.run_artifact(artifacts.bugreport_appops_accesses, path)
         self.assertEqual(len([m for m in messages if 'package service dump was cut by a 10000 ms timeout' in m]), 1)

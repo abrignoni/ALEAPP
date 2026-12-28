@@ -9,7 +9,7 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "Storage aliases are selected by evidence-relative paths; mirror-only and secondary-user files remain eligible.",
         "paths": ('*/*threads_db2-uid',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.orca vc 335215725 | 1 row",
@@ -159,13 +159,13 @@ __artifacts_v2__ = {
                  "with file names. The file used is one named att. or prev. plus that "
                  "value and an extension, in the same container and in the account folder named by the "
                  "store's own msys_database_<id> file name, att. first; Attachment Persisted Path then "
-                 "stays blank. This found 1 GIF on each of hc_pixel8pro_a16, hc_pixel8pro_a17 and "
-                 "hc_pixel8pro_a17_20261104, where its attachment has no store key and a NULL "
+                 "stays blank. This found 1 GIF on each of hc_pixel8pro_a16 and hc_pixel8pro_a17, "
+                 "where its attachment has no store key and a NULL "
                  "metadata_v2, and 2 images on each of samsung_a166u_a16_known_20261116 and "
                  "samsung_a166u_a16_known_20261117, where metadata_v2 held the same hashes as the "
                  "transport table. metadata_v2 held a plaintext_hash only on those two images. On every "
-                 "attachment that had a store key and a file named by one of its hashes (9 across "
-                 "anne_a15, pixel7a_a14, the three hc_pixel8pro images and the two samsung_a166u images), "
+                 "attachment that had a store key and a file named by one of its hashes (on "
+                 "anne_a15, pixel7a_a14, hc_pixel8pro_a16, hc_pixel8pro_a17 and the two samsung_a166u images), "
                  "the att. file the hash named was a file a store key named. On anne_a15 the hash also "
                  "named a prev. file that no store key names. The Facebook app copies' hashes named files "
                  "only in the Messenger container, and a hash links only within the store's own "
@@ -176,11 +176,10 @@ __artifacts_v2__ = {
                  "1 on anne_a15 and the 2 preview files on pixel7a_a14 that no reported store key names. "
                  "Attachment Size is client_attachments.filesize as stored. It equalled the byte count of "
                  "the found file on the 5 attachments carrying both on the four images, and differed on 2 "
-                 "of 2 on pixel3_a12, 1 video of 3 on hc_pixel8pro_a17_20261104 and 3 of 3 on each "
+                 "of 2 on pixel3_a12 and 3 of 3 on each "
                  "samsung_a166u image; what the value measures is not established. Attachment "
                  "Type (as stored) is attachment_type with no sourced meaning; values 1, 2, 3 and 7 were "
-                 "seen, and the 6 rows with 7 had no MIME type and no store key. Value 4 was seen on the "
-                 "video on hc_pixel8pro_a17_20261104. A row read from both copies "
+                 "seen, and the 6 rows with 7 had no MIME type and no store key. A row read from both copies "
                  "with every compared value equal is reported once with both files in Source File, within "
                  "one evidence root, storage class and Android user. A row merges only with a row from "
                  "another file, one to one, so identical rows of one file are all kept, and Local Send "
@@ -212,7 +211,6 @@ __artifacts_v2__ = {
             "cookbook_a11": "Android 11 | com.facebook.katana vc 447626370, com.facebook.orca vc 317412704 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 20 rows",
             "hc_pixel8pro_a17": "Android 17 | com.facebook.katana vc 473224492, com.facebook.orca vc 344211717 | 20 rows",
-            "hc_pixel8pro_a17_20261104": "Android 17 | com.facebook.katana vc 476015655, com.facebook.orca vc 347015066 | 26 rows",
             "hickman_a13": "Android 13 | com.facebook.orca vc 304612195 | 20 rows",
             "pixel3_a11": "Android 11 | com.facebook.orca vc 243644802 | 0 rows",
             "pixel3_a12": "Android 12 | com.facebook.orca vc 297217591 | 14 rows",
@@ -250,7 +248,7 @@ __artifacts_v2__ = {
                  "sandboxes, or one row per linking client_attachments row when more than one links it. The "
                  "Messenger and Facebook app copies of one attachment are separate rows, so a file linked "
                  "from both stores is listed once for each. No file was "
-                 "linked to more than one on the nine images holding media bank files. Copies of one file under /data/data, "
+                 "linked to more than one on the eight images holding media bank files. Copies of one file under /data/data, "
                  "/data/user/0 and data_mirror are reported once. Linked By says how the file is tied to a "
                  "client_attachments row of an msys_database in the same evidence root, storage class and "
                  "Android user. The store is in the same app container, except for the last basis below. 'store key persisted_path': that attachment's "
@@ -282,24 +280,22 @@ __artifacts_v2__ = {
                  "on its linked rows: every linked file on an image is tied to a message in a thread with the "
                  "same participants. Linked By and "
                  "Attachment MIME Type each held one value on hickman_a13, pixel3_a12 and pixel7a_a14, and "
-                 "Name Hash Matches Content held Yes on every pixel7a_a14 row. Measured on the nine images holding media bank "
-                 "files, 36 files: 11 linked by store key only (the 8 on hickman_a13 and pixel3_a12, named "
+                 "Name Hash Matches Content held Yes on every pixel7a_a14 row. Measured on the eight images holding media bank "
+                 "files, 30 files: 10 linked by store key only (the 8 on hickman_a13 and pixel3_a12, named "
                  "<time>.att.<uuid>.jpg or <time>.prev.<uuid>.jpg in dated subfolders, and 1 file with no "
-                 "extension on each hc_pixel8pro image), 10 by store key and the transport hash, 2 by all "
-                 "three, 4 by the transport hash alone (1 GIF on each hc_pixel8pro image and 1 prev. file "
-                 "on anne_a15), 8 by both hashes without a store key (on the two samsung_a166u images), "
-                 "and 1 not linked, a 0-byte file named with 16 hexadecimal characters and .uid on "
-                 "hc_pixel8pro_a17_20261104. Name Hash Matches Content was Yes on 21 of the 24 files named "
+                 "extension on each hc_pixel8pro image), 7 by store key and the transport hash, 2 by all "
+                 "three, 3 by the transport hash alone (1 GIF on each hc_pixel8pro image and 1 prev. file "
+                 "on anne_a15) and 8 by both hashes without a store key (on the two samsung_a166u images); "
+                 "every file was linked. Name Hash Matches Content was Yes on 17 of the 20 files named "
                  "with a hash and No on 3 prev. files, 1 on anne_a15 and 1 on each samsung_a166u image; "
                  "each of the three carries the hash of the att. file of the same attachment, which is also "
                  "in the media bank. Attachment Size equalled the linked att. file's byte count, where both are present, except on "
-                 "pixel3_a12 (2 of 2), the video on hc_pixel8pro_a17_20261104 and the three attachments on "
+                 "pixel3_a12 (2 of 2) and the three attachments on "
                  "each samsung_a166u image; what the value measures is not established. No file was found "
                  "under com.facebook.katana/files/bankAndEcho on these images. Not read: the media bank "
                  "staging folders and com.facebook.katana/files/mib_msys/<account>/media_bank, which held "
                  "no file with data on these images, the bankAndEcho/echo folder, bankAndEcho/mms_media_manager "
-                 "(2 files on hc_pixel8pro_a17_20261104) and bankAndEcho/mms_media_key_store (1 file on that "
-                 "image and on each samsung_a166u image).",
+                 "and bankAndEcho/mms_media_key_store (1 file on each samsung_a166u image).",
         "paths": (
             '*/com.facebook.orca/databases/msys_database_*',
             '*/com.facebook.katana/app_mib_msys/*/msys_database_*',
@@ -313,7 +309,6 @@ __artifacts_v2__ = {
             "cookbook_a11": "Android 11 | com.facebook.orca vc 317412704 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.orca vc 343213368 | 3 rows",
             "hc_pixel8pro_a17": "Android 17 | com.facebook.orca vc 344211717 | 3 rows",
-            "hc_pixel8pro_a17_20261104": "Android 17 | com.facebook.orca vc 347015066 | 6 rows",
             "hickman_a13": "Android 13 | com.facebook.orca vc 304612195 | 4 rows",
             "pixel3_a11": "Android 11 | com.facebook.orca vc 243644802 | 0 rows",
             "pixel3_a12": "Android 12 | com.facebook.orca vc 297217591 | 4 rows",
@@ -328,9 +323,9 @@ __artifacts_v2__ = {
     "get_fb_msys_calls": {
         "name": "Facebook Messenger - Calls (msys_database)",
         "description": "Facebook/Messenger call log (msys_database)",
-        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex",
+        "author": "Kevin Pagano (@stark4n6), @AlexisBrignoni, Codex, @G33KF, Claude",
         "creation_date": "2021-03-03",
-        "last_update_date": "2026-10-05",
+        "last_update_date": "2026-12-03",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Rows that are the same record found in more than one place are merged, and the "
@@ -349,14 +344,27 @@ __artifacts_v2__ = {
                  "against known calls, so what each stored value means is not established. On "
                  "pixel7a_a14 (8 rows) and hc_pixel8pro_a16 (2 rows) the 3 rows with has_been_seen "
                  "0 all carried a Call Duration above zero. Party Name is the contacts name whose "
-                 "id equals the call's thread_key. It was filled on 4 of 8 rows on pixel7a_a14 and "
-                 "on 0 of 2 rows on hc_pixel8pro_a16.",
+                 "id equals the call's thread_key. It was filled on 4 of 8 rows on pixel7a_a14 and on "
+                 "0 of 2 rows on hc_pixel8pro_a16. Thread Participants names the call thread's members in the "
+                 "participants table other than the account (the id in the database's name, "
+                 "msys_database_<id>), each by contact name, else nickname, with the member id, sorted "
+                 "and joined with ', '. The table holds a thread's members as stored now, not at the time "
+                 "of the call; the column is blank when the table cannot be read, and a member row with no id is "
+                 "not named. On hickman_a13 Party "
+                 "Name was blank on its 3 calls and Thread Participants named a member on all 3; on "
+                 "pixel7a_a14 it named a member on all 8 calls, 4 of them with Party Name blank. Every "
+                 "call thread there held the account and one other member. On hc_pixel8pro_a16 it named a "
+                 "member on both calls. The same was also seen on a "
+                 "private sample.",
         "paths": ('*/msys_database*',),
         "output_types": "standard",
         "artifact_icon": "phone",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.facebook.katana vc 472143277, com.facebook.orca vc 343213368 | 2 rows",
+            "hickman_a13": "Android 13 | 3 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
             "pixel7a_a14": "Android 14 | com.facebook.orca vc 323609457 | 8 rows",
             "samsungs20_a13": "Android 13 | com.facebook.katana vc 467618094, com.facebook.orca vc 337415659 | 0 rows",
             "sharon_a14": "Android 14 | com.facebook.katana vc 454415791, com.facebook.orca vc 324209509 | 0 rows",
@@ -457,7 +465,7 @@ __artifacts_v2__ = {
                  "equalled the month and day of that midnight on all 78. A value stored as "
                  "midnight in a zone east of UTC would show as the previous day; none was seen.",
         "paths": ('*/msys_database*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038, com.facebook.orca vc 335215725 | 22 rows",
@@ -536,7 +544,7 @@ __artifacts_v2__ = {
                  "label, preserving NULL and unknown values; no membership interpretation is established. Friendship Status and Contact Relationship "
                  "Status are reported as stored. Storage aliases are selected by evidence-relative root and Android user, not staged path.",
         "paths": ('*/*threads_db2',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "anne_a15": "Android 15 | com.facebook.katana vc 465218038 | 0 rows",
@@ -1308,6 +1316,20 @@ def facebook_messenger_media_bank(context):
         [media_file for media_file in sorted(media_index.values())] + used)
 
 
+def _thread_members(cursor, account):
+    """{thread_key: text} naming each thread's members in participants other than the account: contact name,
+    else nickname, with the member id; sorted and deduplicated, so every copy of a store gives the same text."""
+    members = {}
+    for thread_key, contact_id, nickname, name in _q(cursor, '''
+            SELECT participants.thread_key, participants.contact_id, participants.nickname, contacts.name
+            FROM participants LEFT JOIN contacts ON contacts.id = participants.contact_id'''):
+        # a row with no member id names nobody
+        if contact_id is not None and str(contact_id) != account:
+            label = name or nickname
+            members.setdefault(thread_key, set()).add(f'{label} ({contact_id})' if label else str(contact_id))
+    return {key: ', '.join(sorted(names)) for key, names in members.items()}
+
+
 @artifact_processor
 def get_fb_msys_calls(context):
     files_found = unique_files(context)
@@ -1336,12 +1358,14 @@ def get_fb_msys_calls(context):
         FROM call_log
         LEFT JOIN contacts ON contacts.id = call_log.thread_key
         ''')
+        members = _thread_members(cursor, _store_account(file_found))
         for row in rows:
-            data_list.append((_str_to_utc(row[0]), row[1], row[2], row[3], row[4], row[5], row[6],
-                              rel))
+            data_list.append((_str_to_utc(row[0]), row[1], row[2], members.get(row[6], ''), row[3], row[4], row[5],
+                              row[6], rel))
         db.close()
 
-    data_headers = (('Call Timestamp', 'datetime'), 'Call Duration', 'Party Name', 'Call Direction',
+    data_headers = (('Call Timestamp', 'datetime'), 'Call Duration', 'Party Name',
+                    'Thread Participants', 'Call Direction',
                     'Video Call', 'Has Been Seen (as stored)', 'Thread Key', 'Source File')
     return data_headers, _merge_by_source(data_list), source
 

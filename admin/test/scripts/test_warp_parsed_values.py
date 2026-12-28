@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import itertools
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -68,17 +69,22 @@ def create_preferences(root, relative='data/data/' + PACKAGE, status='unknown', 
     return path
 
 
+def user_of(root, path):
+    match = re.search(r'data/user(?:_de)?/(\d+)/', str(Path(path).relative_to(root)))
+    return match.group(1) if match else '0'
+
+
 def direct_rows(root, path):
     values = {}
     for node in ET.parse(path).getroot():
         key = node.attrib.get('name')
         if key:
             values[key] = node.attrib['value'] if 'value' in node.attrib else (node.text or '')
-    rows = [(label, values[key], str(Path(path).relative_to(root)))
+    rows = [(label, values[key], user_of(root, path))
             for key, label in LABELS if key in values and values[key] != '']
     # These fixture account/key expectations are independent of the artifact decoder.
     account = json.loads(values['warp_account'])
-    rows.extend([(label, value, str(Path(path).relative_to(root))) for label, value in [
+    rows.extend([(label, value, user_of(root, path)) for label, value in [
         ('Account Id', account['id']), ('Account Type', 'free'),
         ('Private Key', 'present in the preferences file, not reported here')]])
     return rows
@@ -90,7 +96,7 @@ class TestParsedValues(unittest.TestCase):
             path = create_preferences(root)
             before = hashes(root)
             headers, rows, source = artifact.cloudflare_warp_registration.__wrapped__(Context(root, [path]))
-            self.assertEqual(headers, ('Item', 'Value (as stored)', 'Source File'))
+            self.assertEqual(headers, ('Item', 'Value (as stored)', 'Android User'))
             self.assertEqual(rows, direct_rows(root, path))
             self.assertEqual(source, str(path))
             self.assertEqual(len(rows), 12)
@@ -108,7 +114,7 @@ class TestParsedValues(unittest.TestCase):
                 _, rows, _ = artifact.cloudflare_warp_registration.__wrapped__(Context(root, [path]))
                 onboarding = [r for r in rows if r[0] == 'Onboarding Status (as stored)']
                 self.assertEqual(onboarding, [] if value in ('', None) else [
-                    ('Onboarding Status (as stored)', value, str(path.relative_to(root)))])
+                    ('Onboarding Status (as stored)', value, '0')])
                 self.assertEqual(rows, direct_rows(root, path))
 
     def test_attribute_empty_precedence_and_legal_control_entities(self):

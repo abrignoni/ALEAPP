@@ -8,7 +8,7 @@ __artifacts_v2__ = {
                        "the file. It is blank when either is absent or out of order",
         "author": "@abrignoni",
         "creation_date": "2023-01-30",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Browsers",
         "notes": "Timestamp Modified is the modification time the tool reads from the input for "
@@ -23,7 +23,8 @@ __artifacts_v2__ = {
                  "operating system reports for that file on the examiner's machine, including any"
                  " conversion it applied, and whatever copied the file there may have set it. The"
                  " staged copy's own time is not reported. The Source URL cell begins with the "
-                 "partition key text, so it holds more than the URL.",
+                 "partition key text, so it holds more than the URL. Cache Folder is shown only when the rows come from "
+                 "more than one cache2 entries folder; with one, that folder is the source of the artifact.",
         "paths": ('*/data/org.mozilla.firefox/cache/*/cache2/entries/**',),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -85,13 +86,15 @@ def _file_times(seeker, path):
 def get_browserCachefirefox(context):
     files_found = context.get_files_found()
     data_list = []
-    source_path = ''
+    folders = []
     for file_found in files_found:
         file_found = str(file_found)
         if os.path.isdir(file_found):
             continue
         filename = os.path.basename(file_found)
-        source_path = os.path.dirname(file_found)
+        folder = context.get_relative_path(os.path.dirname(file_found))
+        if folder not in folders:
+            folders.append(folder)
         with open(file_found, 'rb') as f:
             data = f.read()
 
@@ -122,11 +125,13 @@ def get_browserCachefirefox(context):
             media = check_in_media(file_found, name)
 
         modified, no_zone = _file_times(context.get_seeker(), file_found)
-        data_list.append((_sec_to_utc(modified), no_zone, filename, mime, media, url,
-                          context.get_relative_path(file_found)))
+        data_list.append((_sec_to_utc(modified), no_zone, filename, mime, media, url, folder))
 
     data_headers = (
         ('Timestamp Modified', 'datetime'), 'Modified (no zone, as stored)', 'Filename', 'Mime Type',
         ('Cached File', 'media'),
-        'Source URL', 'Source')
-    return data_headers, data_list, context.get_relative_path(source_path)
+        'Source URL', 'Cache Folder')
+    if len({row[-1] for row in data_list}) < 2:
+        data_headers = data_headers[:-1]
+        data_list = [row[:-1] for row in data_list]
+    return data_headers, data_list, '\n'.join(folders)

@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "module_name": "bugreportRadios",
+    "artifact_name": "Bug Report - Bluetooth Devices",
+    "function_name": "bugreport_bluetooth_devices",
+    "case_number": "casesynthetic_a15",
+    "number_of_columns": 10,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 99,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportRadios/testdata.bugreportRadios.bugreport_bluetooth_devices.casesynthetic_a15.zip",
+    "start_time": "2026-12-18T20:52:55.121410+00:00",
+    "end_time": "2026-12-18T20:52:55.141330+00:00",
+    "run_time_seconds": 0.0015790462493896484,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Listed Under",
+    "Name",
+    "Address",
+    "Address Type",
+    "Device Type",
+    "Class (as stored)",
+    "Profiles",
+    "Packages",
+    "Connection State",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Bonded devices",
+      "Example Watch",
+      "02:00:00:00:CC:11",
+      "",
+      "????",
+      "",
+      "",
+      "",
+      "",
+      83
+    ],
+    [
+      "Bonded devices",
+      "Example Buds",
+      "02:00:00:00:CC:22",
+      "",
+      "????",
+      "",
+      "",
+      "",
+      "",
+      84
+    ]
+  ]
+}

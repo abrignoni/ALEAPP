@@ -9,6 +9,8 @@ is ever pointed back at one of them.
 
 So this installs requirements.txt without its mister_skinnylegs line, then the lock with --no-deps
 (as packaging/build.py does over a regular install), then refuses a Brotli older than MIN_BROTLI.
+The lock's git lines also get --force-reinstall, so an existing install moves to a new pin even when
+the new commit carries the same version number as the installed one.
 The lock always sets the git readers and Brotli. Its other pins (lz4, zstd) are left alone when the
 first install already provided the package: on Windows that is a wheel from whl_files, for the
 Python versions PyPI has no wheel for.
@@ -83,6 +85,14 @@ def lock_lines(text, installed_version):
         else:
             print(f'Keeping {name} {installed_version(name)} as installed; the lock pins {line.strip()}')
     return kept
+
+
+def split_git_lines(lines):
+    """(the git URL lines, the rest). The git lines are reinstalled every time: two commits of one
+    reader can carry the same version number, and pip then keeps the installed commit, prints nothing
+    and exits 0 (ccl_chromium_reader 0.4.0 at 1e09f07 and at 6c51291, pip 26.1.2)."""
+    readers = [line for line in lines if '@ git+' in line]
+    return readers, [line for line in lines if '@ git+' not in line]
 
 
 def version_tuple(text):
@@ -214,7 +224,10 @@ def main(pip_options):
         if wheel:
             subprocess.run(pip + [wheel], cwd=ROOT, check=True)
     with open(MSL_LOCK, encoding='utf-8') as handle:
-        subprocess.run(pip + ['--no-deps'] + lock_lines(handle.read(), installed), cwd=ROOT, check=True)
+        readers, others = split_git_lines(lock_lines(handle.read(), installed))
+    if others:
+        subprocess.run(pip + ['--no-deps'] + others, cwd=ROOT, check=True)
+    subprocess.run(pip + ['--no-deps', '--force-reinstall'] + readers, cwd=ROOT, check=True)
     version = importlib.metadata.version('Brotli')
     check_brotli(version)
     print(f'Installed with {os.path.basename(MSL_LOCK)}; Brotli {version}')

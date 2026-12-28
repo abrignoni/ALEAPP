@@ -93,6 +93,15 @@ class _Pickle:
         self._advance(length)
         return value
 
+    def skip_string(self):
+        """Step over a string and return its stored length in bytes."""
+        length = self.read_int()
+        if length < 0:
+            raise SNSSError('negative string length')
+        self._need(length)
+        self._advance(length)
+        return length
+
     def read_string16(self):
         length = self.read_int()
         if length < 0:
@@ -147,7 +156,7 @@ def decode_navigation_entry(payload):
         'extended_info': {},
         'unread': None,
     }
-    entry['page_state_length'] = len(pickle.read_string())
+    entry['page_state_length'] = pickle.skip_string()
     entry['transition_type'] = pickle.read_int()
     try:
         type_mask = pickle.read_int()

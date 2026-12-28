@@ -1,0 +1,82 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Storage IO Counters",
+    "function_name": "bugreport_storage_io",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 12,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 223,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_storage_io.casesynthetic_cut.zip",
+    "start_time": "2026-12-21T04:21:23.091794+00:00",
+    "end_time": "2026-12-21T04:21:23.128592+00:00",
+    "run_time_seconds": 0.005390644073486328,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Name/UID",
+    "fg_rchar",
+    "fg_wchar",
+    "fg_rbytes",
+    "fg_wbytes",
+    "bg_rchar",
+    "bg_wchar",
+    "bg_rbytes",
+    "bg_wbytes",
+    "fg_fsync",
+    "bg_fsync",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "com.example.chat",
+      9120344,
+      412008,
+      51200000,
+      1310720,
+      880001200,
+      44001300,
+      7700000000,
+      91000000,
+      12,
+      3400,
+      1802
+    ],
+    [
+      "shared:android.uid.example",
+      120045,
+      88002,
+      4096000,
+      0,
+      61000200,
+      7300100,
+      990000000,
+      12000000,
+      0,
+      210,
+      1803
+    ],
+    [
+      "com.example.huge",
+      "99999999999999999999",
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      1804
+    ]
+  ]
+}

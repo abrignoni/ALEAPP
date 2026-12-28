@@ -36,7 +36,7 @@ __artifacts_v2__ = {
         "paths": ('*/com.overlook.android.fing/shared_prefs/uiprefs.xml',
                   '*/com.overlook.android.fing/shared_prefs/marketprefs.xml',
                   '*/com.overlook.android.fing/files/network.last'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "wifi",
     },
 }

@@ -59,7 +59,7 @@ __artifacts_v2__ = {
                  "profile and no other service. Both are kept as columns; a device with more "
                  "than one profile or service was not exercised.",
         "paths": ('*/flipboard.app/databases/users-v6.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "hash",
     },
 }

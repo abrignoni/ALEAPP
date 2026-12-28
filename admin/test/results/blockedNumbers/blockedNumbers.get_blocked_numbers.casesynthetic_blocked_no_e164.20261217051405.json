@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "module_name": "blockedNumbers",
+    "artifact_name": "Blocked Numbers",
+    "function_name": "get_blocked_numbers",
+    "case_number": "casesynthetic_blocked_no_e164",
+    "number_of_columns": 3,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 15,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/blockedNumbers/testdata.blockedNumbers.get_blocked_numbers.casesynthetic_blocked_no_e164.zip",
+    "start_time": "2026-12-17T05:14:05.612780+00:00",
+    "end_time": "2026-12-17T05:14:05.634928+00:00",
+    "run_time_seconds": 0.0010180473327636719,
+    "last_commit": {
+      "hash": "85a13c0f19a78e0c1b57f4098a9b776bfa10d890",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-17T00:03:35-05:00",
+      "message": "Usefulness batch 6: storage views, store columns, notes and checked absences"
+    }
+  },
+  "headers": [
+    "ID",
+    "Original Number",
+    "E.164 Number"
+  ],
+  "data": [
+    [
+      1,
+      "5550100300",
+      null
+    ]
+  ]
+}

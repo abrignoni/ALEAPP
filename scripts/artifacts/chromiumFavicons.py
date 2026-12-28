@@ -1,20 +1,16 @@
 import datetime
-import filecmp
-import hashlib
 import os
-import shutil
 import sqlite3
-import tempfile
 
-from scripts.artifacts.chrome import get_browser_name
-from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, logfunc, \
-    open_sqlite_db_readonly
+from scripts.artifacts.chrome import _app_folder, get_browser_name
+from scripts.artifacts.storagePathViews import union_view_rows, user_files
+from scripts.ilapfuncs import artifact_processor, check_in_embedded_media, logfunc
+from scripts.sqlite_journal import read_sqlite_with_rollback
 
 # favicons.icon_type holds 1 << (IconType - 1) (see notes), so these are the IconType
 # names of the persisted values.
 _ICON_TYPES = {1: 'kFavicon', 2: 'kTouchIcon', 4: 'kTouchPrecomposedIcon', 8: 'kWebManifestIcon'}
 _PAGE_URL_TYPES = {0: 'kRegular', 1: 'kRedirect'}
-_SQLITE_READONLY_ROLLBACK = 776
 
 _CC = 'https://github.com/chromium/chromium/blob/33f34ef179f55596f6c2fc8a55878b7ccf6276e4'
 
@@ -26,10 +22,10 @@ __artifacts_v2__ = {
                        "whether the urls table of the History database in the same folder holds "
                        "the page URL. Reads the Favicons databases found under the app_chrome, "
                        "app_sbrowser, app_opera and app_webview layouts; the browser is named from "
-                       "the package.",
-        "author": "@AlexisBrignoni, Claude",
+                       "the package, which is also reported as stored, with the Android user.",
+        "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-11-13",
-        "last_update_date": "2026-11-21",
+        "last_update_date": "2026-12-15",
         "requirements": "none",
         "category": "Browsers",
         "notes": "One row per icon_mapping row, which Chromium's source describes as a page URL "
@@ -57,7 +53,9 @@ __artifacts_v2__ = {
                  "latest was not exercised. Chromium's source describes last_updated as the time "
                  "the favicon was inserted, used to decide when to download it again, adding that "
                  "a zero marks a bitmap that was explicitly expired and is always zero for one "
-                 "fetched on demand, so a blank Last Updated is one of those two; last_requested "
+                 "fetched on demand, so a blank Last Updated on a row that has a bitmap is one of "
+                 "those two. A mapping whose icon has no bitmap row is also blank, with blank Sizes "
+                 "and Icon; that case did not occur on the tested images. last_requested "
                  "is the time the bitmap was last requested, non-zero only for a bitmap fetched on "
                  f"demand ({_CC}/components/favicon/core/favicon_database.cc#L76-L90). In History "
                  "is a string comparison of Page URL against the urls table of the History "
@@ -85,18 +83,23 @@ __artifacts_v2__ = {
                  "and Edge; Opera matched a version 8 database with no mappings (hickman_a13, "
                  "pixel7a_a14), and no file matched under app_webview or under a profile folder "
                  "inside app_opera. An extraction can hold the same file under several roots "
-                 "(/data/data, /data/user/0 and the /data_mirror copy); Favicons files with the "
-                 "same SHA1 are read once, which took samsunga53_a14 from 162 rows to 54 and "
-                 "hickman_a13 from 286 to 143. A file under another user (/data/user/<n>) adds its "
-                 "own rows when its bytes differ, as on russell_a14 and cookbook_a11; the "
-                 "comparison covers the Favicons file only, not its journal. A Favicons or History "
+                 "(/data/data, /data/user/0 and /data_mirror). Identical copies of the same "
+                 "profile under these paths count once. When the database or its journal differs, "
+                 "the report includes the mappings from both copies and counts shared rows once. "
+                 "Different users, packages and profiles keep their own rows even when their "
+                 "databases are identical. A Favicons or History "
                  "database with a pending rollback journal is read from a temporary copy, where "
                  "SQLite rolls the journal back, so its rows show the database with the journal's pages restored. That is the state before the unfinished write when the journal belongs to the file's last write, and the integrity check does not establish that. The rolled-back copy is used only if it passes SQLite's integrity check. Otherwise the file as found is used if it passes, with the journal ignored and the run log saying so. A file read this way can hold part of an unfinished write, and its rows are not marked in the report. The database is not read if neither passes, and the run log says so. Those two branches were exercised on constructed test databases, not on a corpus image. The artifact does not write to the evidence files, and the run log names each database read this way. The rollback read was exercised on Favicons databases on dragna_pixel9a_a16 "
-                 "(Chrome, 32 rows) and russell_a14 (Brave, a second user, 14 rows); a History "
+                 "(Chrome, 32 rows) and russell_a14 (Brave, a second user, 14 rows) and russell_pixel6a_a13 (Brave, a second user, 31 rows); a History "
                  "database with a pending journal was not exercised. "
-                 "Source File is the extraction path of the Favicons file the rows came from and is the column that "
-                 "separates users. Values not reported include the favicon_bitmaps rows of icons "
-                 "that no page URL maps to (none on the tested images).",
+                 "Values not reported include the favicon_bitmaps rows of icons "
+                 "that no page URL maps to (none on the tested images). Browser Package is the "
+                 "package folder above app_* when present. Android User comes from the storage "
+                 "path, with 0 for /data/data and the user number for /data/user and /data_mirror. "
+                 "A missing user or package leaves that field blank. On russell_a14, Chrome "
+                 "(com.android.chrome) had 29 rows for user 0 and 20 for user 10. All 14 Brave "
+                 "rows had Android User 10 and Browser Package com.brave.browser. Two builds "
+                 "with the same browser name were tested with synthetic data.",
         "paths": (
             '*/app_chrome/*/Favicons*',
             '*/app_sbrowser/*/Favicons*',
@@ -124,6 +127,8 @@ __artifacts_v2__ = {
             "samsunga53_a14": "Android 14 | 54 rows (Chrome)",
             "hc_pixel8pro_a16": "Android 16 | 43 rows (Chrome, Brave, Samsung Internet)",
             "hc_pixel8pro_a17": "Android 17 | 38 rows (Chrome, Brave, Samsung Internet)",
+            "russell_pixel6a_a13": "Android 13 | 148 rows (Chrome, two users; Brave read after journal "
+                                   "rollback)",
         },
     }
 }
@@ -154,106 +159,6 @@ def _columns(db, table):
     return {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
 
 
-def _dedupe_identical(paths):
-    '''One path per distinct file content.
-
-    Android stages the same user's data under several roots (/data/data,
-    /data/user/0 and /data_mirror/data_ce/null/0), byte-identical copies that would
-    otherwise each add their own rows. A different user (/data/user/<n>) has different
-    bytes and is kept. The first path of each content hash, sorted, is the representative.
-    '''
-    by_hash = {}
-    for path in sorted(paths):
-        try:
-            with open(path, 'rb') as handle:
-                digest = hashlib.sha1(handle.read()).hexdigest()
-        except OSError as ex:
-            logfunc(f'Chromium Favicons: could not hash {path}: {ex}')
-            by_hash[path] = path
-            continue
-        by_hash.setdefault(digest, path)
-    return list(by_hash.values())
-
-
-def _needs_rollback(error, journal):
-    '''True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database.'''
-    code = getattr(error, 'sqlite_errorcode', None)
-    matches = code == _SQLITE_READONLY_ROLLBACK if code is not None else 'readonly' in str(error)
-    return matches and os.path.isfile(journal) and os.path.getsize(journal) > 0
-
-
-def _integrity_ok(db):
-    '''True when SQLite's integrity check passes on an open database.'''
-    try:
-        row = db.execute('PRAGMA integrity_check(1)').fetchone()
-    except sqlite3.DatabaseError:
-        return False
-    return bool(row) and row[0] == 'ok'
-
-
-def _read_rolled_back(copy, path, reader):
-    '''(True, reader(db)) when SQLite restored pages to the copy and the result is sound.
-
-    SQLite can delete a journal it decides not to play back, so a rollback is established by
-    the copy's bytes differing from the evidence file after the read.
-    '''
-    db = sqlite3.connect(copy)
-    try:
-        if not _integrity_ok(db):
-            return False, None
-        result = reader(db)
-    except sqlite3.DatabaseError:
-        return False, None
-    finally:
-        db.close()
-    return not filecmp.cmp(copy, path, shallow=False), result
-
-
-def _read_database(path, reader, label):
-    '''(reader(db), the journal path if one was rolled back) for the database at path.
-
-    SQLite must roll a hot journal back before it can read, which a read-only open
-    cannot do. In that case the database and its journal are copied to a temporary
-    folder and read there, so SQLite rolls back the copy and the evidence is not changed.
-    A stale journal can damage a sound database, so the rolled-back copy is used only if
-    it passes SQLite's integrity check. Otherwise the file as found is used if it passes,
-    and the read is refused if neither does.
-    '''
-    db = open_sqlite_db_readonly(path)
-    if db is None:
-        return None, None
-    journal = f'{path}-journal'
-    try:
-        return reader(db), None
-    except sqlite3.OperationalError as ex:
-        if not _needs_rollback(ex, journal):
-            raise
-    finally:
-        db.close()
-    with tempfile.TemporaryDirectory() as folder:
-        copy = os.path.join(folder, 'database')
-        shutil.copyfile(path, copy)
-        shutil.copyfile(journal, f'{copy}-journal')
-        rolled_back, result = _read_rolled_back(copy, path, reader)
-        if rolled_back:
-            logfunc(f'Chromium Favicons: {label} had a pending rollback journal; read from a '
-                    'temporary copy after SQLite rolled it back')
-            return result, journal
-        as_found = os.path.join(folder, 'as_found')
-        shutil.copyfile(path, as_found)
-        db = sqlite3.connect(as_found)
-        try:
-            if not _integrity_ok(db):
-                raise sqlite3.DatabaseError('neither the rolled-back copy nor the file as found '
-                                            'passed the integrity check')
-            result = reader(db)
-        finally:
-            db.close()
-    logfunc(f'Chromium Favicons: {label} had a pending rollback journal that did not give a sound '
-            'database; read as found, with the journal ignored')
-    return result, None
-
-
 def _read_urls(db):
     if 'urls' not in {row[0] for row in db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}:
@@ -264,7 +169,7 @@ def _read_urls(db):
 def _history_urls(history_file, label):
     '''(url set or None when it cannot be read, the journal path if one was rolled back).'''
     try:
-        return _read_database(history_file, _read_urls, label)
+        return read_sqlite_with_rollback(history_file, _read_urls, f'Chromium Favicons: {label}')
     except (sqlite3.Error, OSError) as ex:
         logfunc(f'Chromium Favicons: could not read {history_file}: {ex}')
         return None, None
@@ -310,17 +215,17 @@ def _read_favicons(db):
 def chromiumFavicons(context):
     data_headers = (('Last Updated', 'datetime'), ('Last Requested', 'datetime'), 'Page URL',
                     'In History', 'Icon URL', 'Icon Type', 'Sizes', ('Icon', 'media'),
-                    'Page URL Type', 'Browser', 'Source File')
+                    'Page URL Type', 'Android User', 'Browser', 'Browser Package')
     files = [str(f) for f in context.get_files_found()]
-    favicons = _dedupe_identical([f for f in files if os.path.basename(f) == 'Favicons'])
+    favicons = user_files(context, 'Favicons', files, keep_differing_views=True)
     histories = {os.path.dirname(f): f for f in files if os.path.basename(f) == 'History'}
 
-    data_list = []
+    file_rows = []
     sources = []
-    for file_found in favicons:
+    for file_found, user in favicons:
         try:
-            result, journal = _read_database(file_found, _read_favicons,
-                                             context.get_relative_path(file_found))
+            result, journal = read_sqlite_with_rollback(
+                file_found, _read_favicons, f'Chromium Favicons: {context.get_relative_path(file_found)}')
         except (sqlite3.Error, OSError) as ex:
             logfunc(f'Chromium Favicons: could not read {file_found}: {ex}')
             continue
@@ -333,9 +238,9 @@ def chromiumFavicons(context):
         sources.append(file_found)
         if journal:
             sources.append(journal)
-        browser = get_browser_name(file_found)
-        if 'app_sbrowser' in file_found:
-            browser = 'Browser'
+        relative = context.get_relative_path(file_found)
+        package, folder = _app_folder(relative)
+        browser = 'Browser' if folder == 'app_sbrowser' else get_browser_name(relative)
         history_file = histories.get(os.path.dirname(file_found))
         urls, history_journal = (_history_urls(history_file, context.get_relative_path(history_file))
                                  if history_file else (None, None))
@@ -343,7 +248,7 @@ def chromiumFavicons(context):
             sources.append(history_file)
             if history_journal:
                 sources.append(history_journal)
-        relative = context.get_relative_path(file_found)
+        data_list = []
         for page_url, icon_id, icon_url, icon_type, page_url_type in rows:
             updated, requested, sizes, largest = icons.get(icon_id, (0, 0, [], None))
             media = check_in_embedded_media(file_found, largest[1]) if largest else ''
@@ -351,6 +256,7 @@ def chromiumFavicons(context):
             data_list.append((_webkit_to_utc(updated), _webkit_to_utc(requested), page_url,
                               in_history, icon_url or '', _enum_label(_ICON_TYPES, icon_type),
                               ', '.join(sizes), media or '',
-                              _enum_label(_PAGE_URL_TYPES, page_url_type), browser, relative))
+                              _enum_label(_PAGE_URL_TYPES, page_url_type), user, browser, package))
+        file_rows.append((file_found, data_list))
 
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows), '\n'.join(sources)

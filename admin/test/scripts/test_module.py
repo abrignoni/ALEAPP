@@ -37,7 +37,8 @@ import stat
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')))
 # import scripts.ilapfuncs as ilapfuncs
 from scripts.context import Context
-from scripts.search_files import FileInfo, FileSeekerZip, _CLBX_VERSION_MEMBER, _compile_pattern
+from scripts.search_files import (FileInfo, FileSeekerZip, _CLBX_VERSION_MEMBER, _PathPattern,
+                                  match_form, windows_volume_roots)
 
 
 def mock_logdevinfo(message):
@@ -60,7 +61,7 @@ def mock_logfunc(message):
     print(f"[LOGFUNC] {message}")
 
 
-def order_like_seeker(staged_files, file_infos, paths):
+def order_like_seeker(staged_files, file_infos, paths, roots=None):
     """Order staged files the way a real zip run hands them to the artifact.
 
     aleapp.py searches each of the artifact's paths in declared order and
@@ -69,18 +70,24 @@ def order_like_seeker(staged_files, file_infos, paths):
     first pattern. os.walk order depends on the file system (in iLEAPP it flipped on
     the GitHub runner image of 2026-10-18), so it is not used for that. Files no
     pattern matches follow, sorted.
+
+    ``roots`` are the Windows volume roots the seeker found in the whole archive,
+    folder entries included; without them they are found from ``file_infos``.
     """
     if isinstance(paths, str):
         paths = (paths,)
     ordered = []
     seen = set()
-    root = os.path.normcase('root/')
+    if roots is None:
+        roots = windows_volume_roots(info.source_path for info in file_infos.values())
     for pattern in paths or ():
-        pat = _compile_pattern(os.path.normcase(pattern))
+        matcher = _PathPattern(pattern)
         for extracted_path, info in file_infos.items():
             if extracted_path in seen:
                 continue
-            if pat(root + os.path.normcase(info.source_path)) is not None:
+            form = match_form(info.source_path)
+            folds = bool(roots) and form.lstrip('/').startswith(roots)
+            if matcher.matches('root/' + form, folds):
                 ordered.append(extracted_path)
                 seen.add(extracted_path)
     ordered.extend(sorted(path for path in staged_files if path not in seen))
@@ -212,7 +219,10 @@ def process_artifact(zip_path, module_name, artifact_name, _artifact_data, targe
                 for file in files:
                     staged_files.append(os.path.join(root, file))
             artifact_paths = getattr(module, '__artifacts_v2__', {}).get(artifact_name, {}).get('paths')
-            all_files.extend(order_like_seeker(staged_files, mock_seeker.file_infos, artifact_paths))
+            roots = windows_volume_roots(name for name in zip_ref.namelist()
+                                         if not name.startswith("__MACOSX"))
+            all_files.extend(order_like_seeker(staged_files, mock_seeker.file_infos,
+                                               artifact_paths, roots))
 
         # Mock for lava_db connection and cursor
         mock_lava_cursor_instance = MagicMock()
@@ -736,8 +746,10 @@ def get_last_commit_info(file_path):
     try:
         # Get the last commit hash
         git_log = subprocess.check_output(
-            ['git', 'log', '-n', '1', '--pretty=format:%H|%an|%ae|%ad|%s', '--', file_path],
-            universal_newlines=True).strip()
+            ['git', 'log', '-n', '1', '--pretty=format:%H%x00%an%x00%ae%x00%ad%x00%s', '--', file_path],
+            # git writes UTF-8; the locale default (cp1252 on Windows) fails on a
+            # name or subject outside it.
+            encoding='utf-8', errors='replace').strip()
         if not git_log:
             # File is not yet in git history
             return {
@@ -747,7 +759,10 @@ def get_last_commit_info(file_path):
                 'date': datetime.now().isoformat(),
                 'message': 'File not yet committed to git'
             }
-        commit_hash, author_name, author_email, commit_date, commit_message = git_log.split('|')
+        # NUL separates the fields: a name or subject can hold '|', and GitHub's
+        # merge commit for a pull request carries the author's display name.
+        commit_hash, author_name, author_email, commit_date, commit_message = \
+            git_log.split('\x00', 4)
 
         # Convert the commit date to ISO format
         commit_date = datetime.strptime(

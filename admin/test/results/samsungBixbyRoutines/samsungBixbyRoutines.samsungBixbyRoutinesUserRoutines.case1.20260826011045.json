@@ -22,13 +22,13 @@
     }
   },
   "headers": [
+    "Toggle Time",
     "Routine ID",
     "Name",
     "Is Running",
     "Is Manual Routine",
     "Is Favorite Routine",
     "Is Show Notification",
-    "Toggle Time",
     "Tag",
     "Icon Resource ID (as stored)",
     "Color (as stored)"

@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "module_name": "tonkeeper",
+    "artifact_name": "Tonkeeper - dApp Connections",
+    "function_name": "tonkeeper_dapp_connections",
+    "case_number": "case1",
+    "number_of_columns": 11,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 497,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/tonkeeper/testdata.tonkeeper.tonkeeper_dapp_connections.case1.zip",
+    "start_time": "2026-12-17T07:11:59.451452+00:00",
+    "end_time": "2026-12-17T07:11:59.460789+00:00",
+    "run_time_seconds": 0.00046706199645996094,
+    "last_commit": {
+      "hash": "6342db163178d3b4aabc5b5c68d41def8fd06c19",
+      "author_name": "Charan P R",
+      "author_email": "charan.pr@dsci.in",
+      "date": "2026-12-17T04:33:51+00:00",
+      "message": "Tonkeeper: owner review, spam events and sample_data"
+    }
+  },
+  "headers": [
+    "Connected",
+    "Android User",
+    "dApp Name",
+    "dApp URL",
+    "Wallet Address (derived)",
+    "Raw Address",
+    "Wallet ID",
+    "Network",
+    "Connection Type",
+    "Provider",
+    "Client ID"
+  ],
+  "data": [
+    [
+      1767225660,
+      "0",
+      "Example dApp",
+      "https://dapp.example.invalid",
+      "UQDg6S-r4rdNU-PuvgSGv1SIfyEtP3m4hFkzR7g0t3ayCnIt",
+      "0:e0e92fabe2b74d53e3eebe0486bf54887f212d3f79b884593347b834b776b20a",
+      "",
+      "mainnet (-239)",
+      "Internal (1)",
+      "",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    [
+      1767225720,
+      "0",
+      "",
+      "https://other.example.invalid",
+      "0QBPyw8PqTVTdfpb0kT4QpUPxfgnZhmztTvdgCAIh9VsYvq6",
+      "0:4fcb0f0fa9355375fa5bd244f842950fc5f8276619b3b53bdd80200887d56c62",
+      "",
+      "testnet (-3)",
+      "External (2)",
+      "",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ]
+  ]
+}

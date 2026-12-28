@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Get JSON information stored in the Garmin GCM database (json_activities table)",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2023-02-24",
+        "last_update_date": "2026-12-07",
         "requirements": "Python 3.7 or higher and json module",
         "category": "Health & Fitness",
         "notes": "",
@@ -57,7 +57,7 @@ def get_garmin_gcm_json_activities(context):
 
     data_list = []
     for row in all_rows:
-        data_list.append((row[0], _ms_to_utc(row[1]), row[2], row[3], _pretty_json(row[4])))
+        data_list.append((_ms_to_utc(row[1]), row[0], row[2], row[3], _pretty_json(row[4])))
 
-    data_headers = ('_id', ('saved_timestamp', 'datetime'), 'concept_id', 'data_type', 'json')
+    data_headers = (('saved_timestamp', 'datetime'), '_id', 'concept_id', 'data_type', 'json')
     return data_headers, data_list, source_path

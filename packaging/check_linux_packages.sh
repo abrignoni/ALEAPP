@@ -23,6 +23,18 @@ fi
 DEB="${debs[0]}"
 RPM="${rpms[0]}"
 
+# The artifact count the folder build reports. Each installed package must load as many:
+# a package that lost a file can still start and pass its own self-check with fewer.
+selfcheck_count() {
+  sed -n 's/^selfcheck passed: \([0-9][0-9]*\) artifacts.*/\1/p' | tail -n 1
+}
+WANT_ARTIFACTS="$(xvfb-run -a dist/ALEAPP/aleapp --selfcheck </dev/null | selfcheck_count)"
+if [ -z "$WANT_ARTIFACTS" ]; then
+  echo "::error::the folder build's self-check reported no artifact count"
+  exit 1
+fi
+echo "==> the folder build loads $WANT_ARTIFACTS artifacts"
+
 echo "==> $DEB"
 dpkg-deb --info "$DEB"
 tmp="$(mktemp -d)"
@@ -38,7 +50,13 @@ if [ "$got" != "$WANT" ]; then
   echo "::error::the installed .deb reports '$got', expected '$WANT'"
   exit 1
 fi
-echo "==> the installed .deb reports '$got'"
+# --selfcheck loads the window and every artifact, which --version never touches.
+loaded="$(xvfb-run -a aleapp --selfcheck </dev/null | selfcheck_count)"
+if [ "$loaded" != "$WANT_ARTIFACTS" ]; then
+  echo "::error::the installed .deb loads '$loaded' artifacts, the folder build $WANT_ARTIFACTS"
+  exit 1
+fi
+echo "==> the installed .deb reports '$got' and loads all $loaded artifacts"
 sudo apt-get remove -y -q aleapp </dev/null
 if [ -e /usr/lib/aleapp ] || [ -e /usr/bin/aleapp ]; then
   echo "::error::removing the .deb left files behind"
@@ -53,15 +71,38 @@ if rpm -qp --provides "$RPM" | grep -F '.so'; then
   exit 1
 fi
 docker run --rm -v "$PWD/dist:/pkgs:ro" -e WANT="$WANT" -e RPM="$(basename "$RPM")" \
-  fedora:latest bash -euo pipefail -c '
+  -e WANT_ARTIFACTS="$WANT_ARTIFACTS" \
+  fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c bash -euo pipefail -c '
     cat /etc/fedora-release
-    dnf install -y -q "/pkgs/$RPM"
+    # The bare image has no fonts, which Tk needs for --selfcheck; a Fedora desktop has them.
+    # A Fedora mirror can stall for half an hour. Each try ends after six minutes, or when
+    # a download falls below 64 KiB/s for a minute, and the next starts with fresh lists.
+    # Naming packages, never paths, keeps dnf from fetching the large file lists.
+    installed=no
+    for try in 1 2 3; do
+      if timeout 360 dnf install -y -q --setopt=timeout=60 --setopt=minrate=65536 \
+          --setopt=retries=3 xorg-x11-server-Xvfb fontconfig dejavu-sans-fonts "/pkgs/$RPM"; then
+        installed=yes
+        break
+      fi
+      echo "dnf install failed or ran out of time (try $try of 3)" >&2
+      dnf clean all -q || true
+    done
+    if [ "$installed" != yes ]; then
+      echo "::error::dnf could not install the .rpm in three tries"
+      exit 1
+    fi
     got="$(aleapp --version)"
     if [ "$got" != "$WANT" ]; then
       echo "::error::the installed .rpm reports [$got], expected [$WANT]"
       exit 1
     fi
-    echo "==> the installed .rpm reports [$got]"
+    loaded="$(xvfb-run -a aleapp --selfcheck | sed -n "s/^selfcheck passed: \([0-9][0-9]*\) artifacts.*/\1/p" | tail -n 1)"
+    if [ "$loaded" != "$WANT_ARTIFACTS" ]; then
+      echo "::error::the installed .rpm loads [$loaded] artifacts, the folder build $WANT_ARTIFACTS"
+      exit 1
+    fi
+    echo "==> the installed .rpm reports [$got] and loads all $loaded artifacts"
     dnf remove -y -q aleapp
     if [ -e /usr/lib/aleapp ] || [ -e /usr/bin/aleapp ]; then
       echo "::error::removing the .rpm left files behind"

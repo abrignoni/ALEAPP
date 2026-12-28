@@ -35,7 +35,7 @@ __artifacts_v2__ = {
         "category": "Productivity",
         "notes": "",
         "paths": ('*/com.todoist/databases/database.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "folder",
     }
 }

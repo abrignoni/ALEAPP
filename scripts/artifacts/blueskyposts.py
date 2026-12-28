@@ -4,13 +4,36 @@ __artifacts_v2__ = {
         "description": "Bluesky feed and posts cached in the http-cache",
         "author": "Alexis Brignoni",
         "creation_date": "2024-11-20",
-        "last_update_date": "2024-11-20",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
-        "notes": "",
+        "notes": "Times are the record's ISO 8601 text converted to UTC; a value with no Z or offset, or one that does not parse, is blank. None of the 21 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/xyz.blueskyweb.app/cache/http-cache/*.*',),
         "output_types": "standard",
         "artifact_icon": "edit",
+        "sample_data": {
+            "anne_a15": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "emu_a15_oss_v7": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "galaxys10_a10": "Android 10 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+        },
     }
 }
 
@@ -21,13 +44,16 @@ from scripts.ilapfuncs import artifact_processor
 
 
 def _iso_to_utc(value):
+    """Aware UTC datetime for an ISO text with a Z or an offset; None otherwise."""
     if not value:
-        return ''
+        return None
     try:
-        return datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00')).astimezone(
-            datetime.timezone.utc)
+        parsed = datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
     except (ValueError, TypeError):
-        return ''
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(datetime.timezone.utc)
 
 
 def _extract_post(post, collection):
@@ -36,7 +62,7 @@ def _extract_post(post, collection):
     langs = record.get('langs')
     langs = ', '.join(langs) if isinstance(langs, list) else (langs or '')
     return (
-        collection, _iso_to_utc(record.get('createdAt')), _iso_to_utc(author.get('createdAt')),
+        _iso_to_utc(record.get('createdAt')), _iso_to_utc(author.get('createdAt')), collection,
         record.get('$type'), author.get('handle'), author.get('displayName'), record.get('text'),
         post.get('replyCount'), post.get('repostCount'), post.get('likeCount'), post.get('quoteCount'),
         author.get('avatar'), author.get('did'), langs, post.get('cid'), post.get('uri'))
@@ -68,7 +94,7 @@ def get_blueskyposts(context):
                     seen.add(row)
                     data_list.append(row)
 
-    data_headers = ('Collection', ('Timestamp', 'datetime'), ('Author Created At', 'datetime'), 'Type',
+    data_headers = (('Timestamp', 'datetime'), ('Author Created At', 'datetime'), 'Collection', 'Type',
                     'Handle', 'Display Name', 'Text', 'Reply Count', 'Repost Count', 'Like Count',
                     'Quote Count', 'Avatar', 'DID', 'Language', 'CID', 'URI')
     return data_headers, data_list, source_path

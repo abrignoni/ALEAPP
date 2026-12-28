@@ -36,11 +36,11 @@ __artifacts_v2__ = {
         "output_types": "standard",
         "artifact_icon": "server",
         "sample_data": {
-            "pixel7a_a14": "Android 14 | com.discord vc 239015 | 1 row",
             "falken_a326u_a13": "Android 13 | com.discord | 1 row",
-            "userb2_a13": "Android 13 | com.discord vc 255014 | 0 rows",
-            "samsungs20_a13": "Android 13 | com.discord vc 310011 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.discord vc 333012 | 0 rows",
+            "pixel7a_a14": "Android 14 | com.discord vc 239015 | 1 row",
+            "samsungs20_a13": "Android 13 | com.discord vc 310011 | 0 rows",
+            "userb2_a13": "Android 13 | com.discord vc 255014 | 0 rows",
         },
     }
 }
@@ -59,8 +59,8 @@ from scripts.artifacts.storagePathViews import unique_files
 _ACCOUNT_ID_RE = re.compile(r'[/\\]@account\.(\d+)[/\\]')
 
 
-def _kv_cache_records(db_file, kinds):
-    """Yield (kind, record) for kv_cache0 rows whose kind is in kinds.
+def discord_kv_records(db_file, kinds, id_key='id'):
+    """Yield (kind, record) for kv_cache0 rows whose kind is in kinds and whose record holds id_key.
 
     Column a holds the record kind and data the record, each behind one prefix
     byte; data after that byte is JSON. Rows that do not decode are skipped.
@@ -77,7 +77,7 @@ def _kv_cache_records(db_file, kinds):
             record = json.loads(bytes(data[1:]))
         except (ValueError, UnicodeDecodeError):
             continue
-        if isinstance(record, dict) and record.get('id'):
+        if isinstance(record, dict) and record.get(id_key):
             yield kind, record
 
 
@@ -90,7 +90,7 @@ def discord_kv_lookup(db_files):
     guilds = {}
     channels = {}
     for db_file in db_files:
-        for kind, record in _kv_cache_records(db_file, ('guilds', 'guild_channels')):
+        for kind, record in discord_kv_records(db_file, ('guilds', 'guild_channels')):
             target = guilds if kind == 'guilds' else channels
             target.setdefault(str(record['id']), record)
     return guilds, channels

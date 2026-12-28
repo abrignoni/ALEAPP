@@ -41,7 +41,7 @@ __artifacts_v2__ = {
                  "carried user activity on this image.",
         "paths": ('*/Android/data/com.cxinventor.file.explorer/cache/thumbnail*/*/*',
                   '*/Android/data/com.alphainventor.filemanager/cache/thumbnail*/*/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
     },
     "filemanagerplus_scanned_folders": {

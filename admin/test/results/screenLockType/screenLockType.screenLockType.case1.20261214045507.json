@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "module_name": "screenLockType",
+    "artifact_name": "Screen Lock Type",
+    "function_name": "screenLockType",
+    "case_number": "case1",
+    "number_of_columns": 3,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 16,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/screenLockType/testdata.screenLockType.screenLockType.case1.zip",
+    "start_time": "2026-12-14T04:55:07.209142+00:00",
+    "end_time": "2026-12-14T04:55:07.236138+00:00",
+    "run_time_seconds": 0.0006170272827148438,
+    "last_commit": {
+      "hash": "590c67534107c5cc8e3c5dee5dfcc308bf904eff",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-13T23:54:11-05:00",
+      "message": "Screen Lock Type: report only the current protector, for any Android phone"
+    }
+  },
+  "headers": [
+    "User ID",
+    "Lock Type",
+    "Uses Weaver"
+  ],
+  "data": [
+    [
+      0,
+      "PIN",
+      "Yes"
+    ],
+    [
+      150,
+      "PIN",
+      "Yes"
+    ]
+  ]
+}

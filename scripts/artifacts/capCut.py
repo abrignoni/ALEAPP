@@ -6,28 +6,45 @@ __artifacts_v2__ = {
                        "version that ran.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "One row per row of the session table. Session Timestamp is the table's "
-                 "timestamp column, read as Unix milliseconds; what moment of a session it "
-                 "marks was not established. Duration is "
-                 "the value the row carries, as stored, because nothing in the extraction "
-                 "states its unit. Events counts the entries in the same store that name "
-                 "this session, and First Event and Last Event bound them in time; the "
-                 "entries are counted rather than listed, and what each records was not "
-                 "established. In the one sample this was built on, the entries carried no "
-                 "signed in account; this artifact does not report that field. The app's "
-                 "editing projects are not in this artifact and were not present in the "
-                 "tested sample: its project and draft tables held no rows, and where the "
-                 "app keeps project files was not established. Field mapping was done "
-                 "against a private sample provided by "
-                 "Mattia; no sample data is recorded for it.",
+        "notes": "One row per row of the session table. Session Timestamp is the table's timestamp column, "
+                 "read as Unix milliseconds; what moment of a session it marks was not established. Duration "
+                 "is the value the row carries, as stored, because nothing in the extraction states its unit. "
+                 "Events counts the entries in the same store that name this session, and First Event and Last "
+                 "Event bound them in time; the entries are counted rather than listed, and what each records "
+                 "was not established. In the one sample this was built on, the entries carried no signed in "
+                 "account; this artifact does not report that field. The app's editing projects are not in "
+                 "this artifact and were not present in the tested sample: its project and draft tables held "
+                 "no rows, and where the app keeps project files was not established. Field mapping was done "
+                 "against a private sample provided by Mattia; the images in sample_data do not hold the app.",
         "paths": (
             '*/com.lemon.lvoverseas/databases/ss_app_log.db*',
         ),
         "output_types": ["html", "tsv", "timeline", "lava"],
-        "artifact_icon": "clock"
+        "artifact_icon": "clock",
+        "sample_data": {
+            "anne_a15": "Android 15 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "cookbook_a11": "Android 11 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "dragna_pixel9a_a16": "Android 16 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "galaxys10_a10": "Android 10 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "hc_pixel8pro_a17": "Android 17 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "hickman_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "kevin_pocox7_a15": "Android 15 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "pixel3_a11": "Android 11 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "pixel3_a12": "Android 12 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "pixel7a_a14": "Android 14 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "russell_a14": "Android 14 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "russell_pixel6a_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "s20fe_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "samsunga53_a14": "Android 14 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "samsungs20_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "sharon_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "sharon_a14": "Android 14 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "userb2_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+        },
     },
     "capcut_device": {
         "name": "CapCut - Device and Install",
@@ -36,22 +53,18 @@ __artifacts_v2__ = {
                        "value it stores.",
         "author": "@AlexisBrignoni, @mattiaepi (Mattia Epifani), Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-19",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Photos & Media",
-        "notes": "One row per app data directory. Monitor Install Time 3 is the "
-                 "monitor_install_time3 "
-                 "value of applog_monitor.xml, read as Unix milliseconds; what the app marks "
-                 "with it was not established. The device identifier appears in three of the "
-                 "app's preference files and all three held the same value on the tested "
-                 "device, so the column names one value rather than comparing them. The app "
-                 "stores two candidate device identifiers under the same name in two different "
-                 "preference files and they differed on the tested device, so both are reported "
-                 "rather than one being chosen. In the one sample this was built on, the app's "
-                 "account store held no login rows; this artifact does not read that store. "
-                 "Field mapping was "
-                 "done against a private sample provided by Mattia; no sample data is "
-                 "recorded for it.",
+        "notes": "One row per app data directory. Monitor Install Time 3 is the monitor_install_time3 value of "
+                 "applog_monitor.xml, read as Unix milliseconds; what the app marks with it was not "
+                 "established. The device identifier appears in three of the app's preference files and all "
+                 "three held the same value on the tested device, so the column names one value rather than "
+                 "comparing them. The app stores two candidate device identifiers under the same name in two "
+                 "different preference files and they differed on the tested device, so both are reported "
+                 "rather than one being chosen. In the one sample this was built on, the app's account store "
+                 "held no login rows; this artifact does not read that store. Field mapping was done against a "
+                 "private sample provided by Mattia; the images in sample_data do not hold the app.",
         "paths": (
             '*/com.lemon.lvoverseas/shared_prefs/applog_stats.xml',
             '*/com.lemon.lvoverseas/shared_prefs/common_config.xml',
@@ -62,7 +75,28 @@ __artifacts_v2__ = {
             '*/com.lemon.lvoverseas/databases/ss_app_log.db*',
         ),
         "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "smartphone"
+        "artifact_icon": "smartphone",
+        "sample_data": {
+            "anne_a15": "Android 15 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "cookbook_a11": "Android 11 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "dragna_pixel9a_a16": "Android 16 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "galaxys10_a10": "Android 10 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "hc_pixel8pro_a17": "Android 17 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "hickman_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "kevin_pocox7_a15": "Android 15 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "pixel3_a11": "Android 11 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "pixel3_a12": "Android 12 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "pixel7a_a14": "Android 14 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "russell_a14": "Android 14 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "russell_pixel6a_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "s20fe_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "samsunga53_a14": "Android 14 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "samsungs20_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "sharon_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "sharon_a14": "Android 14 | 0 rows (com.lemon.lvoverseas not on the image)",
+            "userb2_a13": "Android 13 | 0 rows (com.lemon.lvoverseas not on the image)",
+        },
     },
 }
 
@@ -71,7 +105,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.ilapfuncs import (
     artifact_processor,
     logfunc,
@@ -180,6 +214,7 @@ def capcut_app_sessions(context):
         if database is None:
             continue
         relative = context.get_relative_path(source_path)
+        user = android_user(relative)
 
         # Counted per session id inside this store, so a second app data directory's
         # events cannot be counted against this one's sessions.
@@ -207,7 +242,7 @@ def capcut_app_sessions(context):
                 str(identifier if identifier is not None else ''),
                 str(non_page if non_page is not None else ''),
                 str(index if index is not None else ''),
-                relative,
+                user,
             ))
         database.close()
 
@@ -225,7 +260,7 @@ def capcut_app_sessions(context):
         'Session ID',
         'Non Page (as stored)',
         'Event Index (as stored)',
-        'Source File',
+        'Android User',
     )
     return data_headers, data_list, '\n'.join(sorted(set(source_files)))
 
@@ -281,7 +316,7 @@ def capcut_device(context):
             str(android_id or ''),
             str(version or ''),
             str(code if code is not None else ''),
-            '; '.join(relative_paths),
+            android_user(relative_paths[0]),
         ))
 
     data_headers = (
@@ -292,6 +327,6 @@ def capcut_device(context):
         'Android ID',
         'App Version',
         'Version Code',
-        'Source Files',
+        'Android User',
     )
     return data_headers, data_list, '\n'.join(sorted(set(source_files)))

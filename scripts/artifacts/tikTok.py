@@ -247,7 +247,7 @@ __artifacts_v2__ = {
                  "tested image the documents carried the account uid, sec_uid, name, "
                  "avatar URLs, country code and registration values.",
         "paths": ('*/com.zhiliaoapp.musically/shared_prefs/aweme_user.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "samsungs20_a13": "Android 13 | com.zhiliaoapp.musically vc 2024301040 | 225 rows",

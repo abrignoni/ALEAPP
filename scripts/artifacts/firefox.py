@@ -115,7 +115,7 @@ __artifacts_v2__ = {
                  "On the tested emulator Firefox 154.0.1 and Fennec F-Droid 154.0.0 were "
                  "installed side by side and both are reported.",
         "paths": ('*/files/places.sqlite*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "search",
         "sample_data": {
             "emu_a15_oss_v5": "Android 15 | org.mozilla.firefox vc 2016180578, org.mozilla.fennec_fdroid vc 1540020 | 0 rows, checked: moz_places_metadata_search_queries is empty in both stores",

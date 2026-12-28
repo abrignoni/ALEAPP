@@ -1,0 +1,43 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Connected Networks",
+    "function_name": "bugreport_connected_networks",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 16,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_connected_networks.casesynthetic_empty.zip",
+    "start_time": "2026-12-18T20:52:53.505156+00:00",
+    "end_time": "2026-12-18T20:52:53.524363+00:00",
+    "run_time_seconds": 0.00038313865661621094,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Created (UTC)",
+    "Created As Printed",
+    "Network ID",
+    "Default Network",
+    "Network Info",
+    "Interface",
+    "Link Addresses",
+    "DNS Addresses",
+    "Domains",
+    "Routes",
+    "Transports",
+    "Capabilities",
+    "Signal Strength",
+    "SSID (as printed)",
+    "Score",
+    "Source Line"
+  ],
+  "data": []
+}

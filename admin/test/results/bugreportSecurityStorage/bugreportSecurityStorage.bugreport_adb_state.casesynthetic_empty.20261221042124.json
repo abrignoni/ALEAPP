@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - ADB Manager State",
+    "function_name": "bugreport_adb_state",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 4,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_adb_state.casesynthetic_empty.zip",
+    "start_time": "2026-12-21T04:21:24.685901+00:00",
+    "end_time": "2026-12-21T04:21:24.716695+00:00",
+    "run_time_seconds": 0.0005507469177246094,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Path",
+    "Key Comment (as printed)",
+    "Value",
+    "Source Line"
+  ],
+  "data": []
+}

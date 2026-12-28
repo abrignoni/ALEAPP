@@ -146,7 +146,8 @@ class AlexRebuiltArtifactsTest(unittest.TestCase):
         make_db(path, {'calls': (CALL_COLS, [CALL_DEFAULT, CALL_REAL])}, rebuilt=True)
         _, rows, _ = run(self.root, [path], get_calllog)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0][4], '+15550100002')
+        self.assertEqual(rows[0][5], '+15550100002')  # Partner, after Android User
+        self.assertEqual(rows[0][1], '0')
         _, accounts, _ = run(self.root, [path], get_calllog_phone_accounts)
         self.assertEqual([a[-1] for a in accounts], [1])
         self.assertEqual(accounts[0][0].year, 2026)

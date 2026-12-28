@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Lock Settings Log",
+    "function_name": "bugreport_lock_settings_log",
+    "case_number": "casesynthetic_two_reports",
+    "number_of_columns": 8,
+    "number_of_rows": 6,
+    "total_data_size_bytes": 651,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_lock_settings_log.casesynthetic_two_reports.zip",
+    "start_time": "2026-12-21T04:21:24.109198+00:00",
+    "end_time": "2026-12-21T04:21:24.149335+00:00",
+    "run_time_seconds": 0.008507013320922852,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "Time Note",
+    "State",
+    "Message",
+    "Detail",
+    "Stack Frames",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1781010725,
+      "2026-06-09 18:42:05.127",
+      "",
+      "Enroll",
+      "Enroll [User 0 PIN][com.example.settings:19989]",
+      "",
+      3,
+      1622
+    ],
+    [
+      1781010725,
+      "2026-06-09 18:42:05.481",
+      "",
+      "Enroll",
+      "Enroll Finish [User 0 PIN(1)][com.example.settings:19989]",
+      "[Enroll Success(0)][0123456789abcdef][1, -2, 3](352ms)",
+      0,
+      1627
+    ],
+    [
+      1793324560,
+      "2026-10-30 07:12:40.215",
+      "",
+      "Verify",
+      "User 0(1) weaver INCORRECT_KEY(2) [com.example.systemui][1, -2, 3](1/0)(213ms)",
+      "",
+      0,
+      1638
+    ],
+    [
+      1793324561,
+      "2026-10-30 07:12:41.870",
+      "",
+      "Verify",
+      "User 0(1) weaver Success! [com.example.systemui][1, -2, 3](134ms)",
+      "",
+      0,
+      1639
+    ],
+    [
+      1793324635,
+      "2026-10-30 07:13:55.002",
+      "",
+      "Verify",
+      "User 0 PIN OK on [com.example.systemui]",
+      "",
+      0,
+      1640
+    ],
+    [
+      1793324660,
+      "2026-10-30 07:14:20.640",
+      "",
+      "Verify",
+      "User 0 PIN Fail on [com.example.systemui](2/5)]",
+      "",
+      0,
+      1641
+    ]
+  ]
+}

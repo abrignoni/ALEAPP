@@ -1,0 +1,136 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Account History",
+    "function_name": "bugreport_account_history",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 9,
+    "number_of_rows": 9,
+    "total_data_size_bytes": 625,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_account_history.casesynthetic_cut.zip",
+    "start_time": "2026-12-18T20:52:48.768168+00:00",
+    "end_time": "2026-12-18T20:52:48.788890+00:00",
+    "run_time_seconds": 0.0016319751739501953,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "User",
+    "Account ID",
+    "Action",
+    "UID",
+    "Table",
+    "Key",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1772352000,
+      "2026-03-01 09:00:00",
+      0,
+      -1,
+      "action_called_account_add",
+      10100,
+      "accounts",
+      0,
+      194
+    ],
+    [
+      1772352005,
+      "2026-03-01 09:00:05",
+      0,
+      1,
+      "action_account_add",
+      10101,
+      "accounts",
+      1,
+      195
+    ],
+    [
+      1772352005,
+      "2026-03-01 09:00:05",
+      0,
+      1,
+      "action_set_password",
+      10101,
+      "accounts",
+      2,
+      196
+    ],
+    [
+      1772472610,
+      "2026-03-02 18:30:10",
+      0,
+      2,
+      "action_account_add",
+      10102,
+      "accounts",
+      3,
+      197
+    ],
+    [
+      1786772700,
+      "2026-08-15 07:45:00",
+      0,
+      2,
+      "action_called_account_remove",
+      10102,
+      "accounts",
+      4,
+      198
+    ],
+    [
+      1786772700,
+      "2026-08-15 07:45:00",
+      0,
+      2,
+      "action_account_remove",
+      1000,
+      "accounts",
+      5,
+      199
+    ],
+    [
+      1786772709,
+      "2026-08-15 07:45:09",
+      0,
+      3,
+      "action_account_add",
+      10102,
+      "accounts",
+      6,
+      200
+    ],
+    [
+      1772352000,
+      "2026-03-01 09:00:00",
+      10,
+      -1,
+      "action_called_account_add",
+      10100,
+      "accounts",
+      0,
+      221
+    ],
+    [
+      1772352005,
+      "2026-03-01 09:00:05",
+      10,
+      1,
+      "action_account_add",
+      10101,
+      "accounts",
+      1,
+      222
+    ]
+  ]
+}

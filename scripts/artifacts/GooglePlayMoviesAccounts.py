@@ -65,7 +65,7 @@ __artifacts_v2__ = {
                  "config_proto held content rating systems, Play API endpoints and "
                  "feature flags. This artifact reads only field 1.",
         "paths": ('*/com.google.android.videos/databases/purchase_store.db*',),
-        "output_types": ["standard"],
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "film",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.videos | 1 row",

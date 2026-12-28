@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "module_name": "bugreportSensorsMedia",
+    "artifact_name": "Bug Report - Soft Input History",
+    "function_name": "bugreport_soft_input_history",
+    "case_number": "casesynthetic_a16",
+    "number_of_columns": 10,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 224,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSensorsMedia/testdata.bugreportSensorsMedia.bugreport_soft_input_history.casesynthetic_a16.zip",
+    "start_time": "2026-12-21T04:21:21.607292+00:00",
+    "end_time": "2026-12-21T04:21:21.647589+00:00",
+    "run_time_seconds": 0.0026350021362304688,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "Entry",
+    "Reason",
+    "Requesting UID",
+    "Requesting PID",
+    "Focused Window",
+    "IME Control Target",
+    "Editor Info",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1793604005,
+      "2026-11-02 08:20:05.362",
+      7,
+      "SHOW_SOFT_INPUT",
+      10300,
+      4321,
+      "f750da com.example.user.chat/com.example.user.chat.Main",
+      "f750da com.example.user.chat/com.example.user.chat.Main",
+      "inputType=1 privateImeOptions=null fieldId (viewId)=1",
+      896
+    ]
+  ]
+}

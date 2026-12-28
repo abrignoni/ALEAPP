@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Shows Original Location and Deletion Timestamp of files/folders within My Files Trash",
         "author": "@PensiveHike",
         "creation_date": "2024-06-05",
-        "last_update_date": "2024-06-05",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Cloud & Files",
         "notes": "Deletion Timestamp is reported as stored; the My Files Operation History "
@@ -94,10 +94,10 @@ def get_smyfiles_trash(context):
         else:
             media = ''
 
-        data_list.append((media, record_filepath, user, converted_timestamp, original_location,
+        data_list.append((converted_timestamp, media, record_filepath, user, original_location,
                           marked_for_deletion, marked_for_deletion_contents))
 
     data_headers = (
-        ('Media', 'media'), 'Record Path', 'Account', ('Marked for Deletion Timestamp', 'datetime'),
+        ('Marked for Deletion Timestamp', 'datetime'), ('Media', 'media'), 'Record Path', 'Account',
         'Original Location', 'File/Folder Marked For Deletion', 'Contents of Folder Marked for Deletion')
     return data_headers, data_list, source_path

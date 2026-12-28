@@ -1,0 +1,122 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Open Sockets",
+    "function_name": "bugreport_open_sockets",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 10,
+    "number_of_rows": 7,
+    "total_data_size_bytes": 393,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_open_sockets.casesynthetic_cut.zip",
+    "start_time": "2026-12-18T20:52:52.987647+00:00",
+    "end_time": "2026-12-18T20:52:53.007658+00:00",
+    "run_time_seconds": 0.0016069412231445312,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Protocol",
+    "Receive Queue",
+    "Send Queue",
+    "Local Address",
+    "Foreign Address",
+    "State",
+    "UID",
+    "Inode",
+    "Program",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "tcp",
+      0,
+      0,
+      "192.0.2.15:42676",
+      "203.0.113.4:443",
+      "ESTABLISHED",
+      86664,
+      67153498,
+      "-",
+      80
+    ],
+    [
+      "tcp",
+      130,
+      0,
+      "192.0.2.15:36384",
+      "203.0.113.9:443",
+      "CLOSE_WAIT",
+      10246,
+      67823827,
+      "-",
+      81
+    ],
+    [
+      "tcp",
+      0,
+      1,
+      "192.0.2.15:40346",
+      "203.0.113.11:443",
+      "FIN_WAIT1",
+      0,
+      0,
+      "-",
+      82
+    ],
+    [
+      "udp",
+      4352,
+      0,
+      "192.0.2.15:68",
+      "192.0.2.1:67",
+      "ESTABLISHED",
+      1073,
+      67804605,
+      "-",
+      83
+    ],
+    [
+      "udp",
+      0,
+      0,
+      "192.0.2.15:47000",
+      "203.0.113.4:443",
+      "",
+      86664,
+      67198007,
+      "-",
+      84
+    ],
+    [
+      "tcp6",
+      0,
+      0,
+      "[2001:db8::1]:41000",
+      "[2001:db8::2]:443",
+      "ESTABLISHED",
+      86664,
+      77880000,
+      "-",
+      85
+    ],
+    [
+      "raw6",
+      0,
+      0,
+      "[::]:58",
+      "[::]:*",
+      "7",
+      1000,
+      67224811,
+      "-",
+      86
+    ]
+  ]
+}

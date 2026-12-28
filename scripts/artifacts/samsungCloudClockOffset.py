@@ -26,7 +26,7 @@ __artifacts_v2__ = {
         },
         "paths": ('*/system/users/*/settings_system.xml',
                   '*/com.samsung.android.scloud/shared_prefs/SETTINGS.xml'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "clock",
     }
 }

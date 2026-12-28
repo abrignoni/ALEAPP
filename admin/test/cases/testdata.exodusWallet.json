@@ -1,0 +1,53 @@
+{
+  "case1": {
+    "description": "Synthetic RKStorage and one files/async-storage value written by admin/test/scripts/exodus_wallet_fixture.py; every value is invented.",
+    "maker": "@prcharan592",
+    "make_data": {
+      "input_data_path": "exodus_test_input.zip",
+      "os": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-16T10:20:11.422501",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-16T10:20:11.420723",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "exodus_wallet_addresses": {
+        "search_patterns": [
+          "*/exodusmovement.exodus/databases/RKStorage*",
+          "*/exodusmovement.exodus/files/async-storage/*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "exodus_wallet_balances": {
+        "search_patterns": [
+          "*/exodusmovement.exodus/databases/RKStorage*",
+          "*/exodusmovement.exodus/files/async-storage/*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "exodus_wallet_transactions": {
+        "search_patterns": [
+          "*/exodusmovement.exodus/databases/RKStorage*",
+          "*/exodusmovement.exodus/files/async-storage/*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

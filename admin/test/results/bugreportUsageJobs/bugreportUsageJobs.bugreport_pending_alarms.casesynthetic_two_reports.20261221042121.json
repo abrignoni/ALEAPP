@@ -1,0 +1,48 @@
+{
+  "metadata": {
+    "module_name": "bugreportUsageJobs",
+    "artifact_name": "Bug Report - Alarm Clocks",
+    "function_name": "bugreport_pending_alarms",
+    "case_number": "casesynthetic_two_reports",
+    "number_of_columns": 9,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 53,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportUsageJobs/testdata.bugreportUsageJobs.bugreport_pending_alarms.casesynthetic_two_reports.zip",
+    "start_time": "2026-12-21T04:21:21.980480+00:00",
+    "end_time": "2026-12-21T04:21:22.021864+00:00",
+    "run_time_seconds": 0.0035812854766845703,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Trigger Time (UTC)",
+    "Trigger As Printed",
+    "List",
+    "User",
+    "Package (as printed)",
+    "Tag",
+    "Operation",
+    "Time Note",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1793630920,
+      "2026-11-02 15:48:40.000",
+      "Next alarm clock",
+      0,
+      "",
+      "",
+      "",
+      "",
+      143
+    ]
+  ]
+}

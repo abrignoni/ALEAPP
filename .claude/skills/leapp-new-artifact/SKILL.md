@@ -54,6 +54,37 @@ section is only the order of operations for clearing that bar with the extractio
    checks will not catch it. With no rows on
    any image, name the question from the schema or source and keep the checked absence from
    step 5; a collector that returns no rows by design is judged by what its consumers show.
+7. **When reviewing someone else's PR, the verdict names the question and the row.** Write
+   one line per artifact: the question a row answers and the public image or `sample_data`
+   entry with a row that answers it, or "seen on a private sample" when the only row is on
+   one (no device, counts or values), or, when no image has rows, the checked absence step 6
+   asks for. Without that line the PR is not ready.
+8. **A review checks four things, every time**, and the verdict says where each stands:
+   - **Usefulness**: the question-and-row line above.
+   - **House style**: the module reads like the recent merged modules in the same core. That means
+     `@artifact_processor`, the headers and rows it returns, `logfunc` instead of `print`,
+     `context.get_relative_path`, the house error tuple in place of a broad `except`, and
+     the column order and naming in step 4.
+   - **Helper reuse**: for each function the diff adds, look for one that already does the job in
+     `admin/docs/generated/helper_functions_index.md`, `scripts/` and the vendored readers. Ask
+     for it to be replaced when one exists.
+   - **Bloat**: what the module adds has to be in proportion to what an examiner gets from it.
+     Ask for these to be cut:
+     - columns that repeat a value the report already gives, or that hold one value and are not
+       clear evidence (the column rule under "List the columns the artifact leaves unread" in
+       step 5 decides; a constant that keeps rows apart stays);
+     - Source File paths the report already gives;
+     - an artifact that repeats another one;
+     - dead code;
+     - wrappers around one call;
+     - guards for input only someone building it on purpose would produce (keep a guard that
+       stops one damaged or truncated record, from a broken database or a partial
+       extraction, from ending the artifact);
+     - notes that retell the code.
+
+     A long run of review rounds is a warning sign. When each round adds handling for a
+     narrower case, judge the findings against the merge bar instead of letting the module
+     grow.
 
 ## 3. Check the siblings first
 
@@ -93,6 +124,13 @@ Get these right, because they are the ones most often wrong:
   and leapps.org/artifacts filters DLEAPP by it. The other cores do not use the key.
 - **Column order**: most relevant event timestamp first, any other timestamps immediately
   after, then identifiers, then descriptive fields.
+- **Name what separates the stores, not the path.** When rows can come from more than one
+  store, give the thing that tells them apart its own column: the user, profile, account or
+  app. The report's located-at line and the LAVA manifest already list every file read, so a
+  full Source File path on every row repeats them and buries the useful part. Keep a source
+  column only when nothing else on the row tells the stores apart, and then keep the part of
+  the path that does (the user or profile folder, for example). Passing
+  `check_source_file_column.py` does not mean the column is needed.
 - **Never write to evidence.** Use `open_sqlite_db_readonly()`, and
   `attach_sqlite_db_readonly()` if you attach. See the `leapp-evidence-readonly` rule.
 - **Use the helpers that already exist.** `admin/docs/generated/helper_functions_index.md`
@@ -112,6 +150,9 @@ Get these right, because they are the ones most often wrong:
   exists, and then from the format's published source. ALEAPP #1758 read a WebView Local
   Storage value with a regex over the `.log` bytes while `scripts/ccl/ccl_leveldb.py` sat
   vendored in the same repo.
+- **Match the house style and keep it small.** Copy the shape of a recent merged module in the
+  same core rather than inventing one. Every column, artifact, helper and guard has to answer to
+  an examiner's question or to input a real device writes. Step 2's review list is the same test.
 
 If the app has attachments, surface the media itself rather than its filename. See the
 `lava-media` rule. Link media by something the extraction **records** — a content hash, a

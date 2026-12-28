@@ -6,10 +6,36 @@ __artifacts_v2__ = {
                        "stored",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-05-03",
-        "last_update_date": "2023-05-03",
+        "last_update_date": "2026-12-16",
         "requirements": "Python 3.7 or higher",
         "category": "Dating",
         "notes": "",
+        "sample_data": {
+            "anne_a15": "Android 15 | com.badoo.mobile not in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | com.badoo.mobile not in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.badoo.mobile not in the file listing, 0 rows",
+            "emu_a15_oss2_v3": "Android 15 | com.badoo.mobile not in the file listing, 0 rows",
+            "emu_a15_oss_v17": "Android 15 | com.badoo.mobile not in the file listing, 0 rows",
+            "emu_a15_oss_v6": "Android 15 | com.badoo.mobile not in the file listing, 0 rows",
+            "emu_a15_oss_v9": "Android 15 | com.badoo.mobile not in the file listing, 0 rows",
+            "galaxys10_a10": "Android 10 | com.badoo.mobile not in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.badoo.mobile not in the file listing, 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.badoo.mobile not in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | com.badoo.mobile not in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.badoo.mobile not in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | com.badoo.mobile not in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | com.badoo.mobile not in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | com.badoo.mobile not in the file listing, 0 rows",
+            "russell_a14": "Android 14 | com.badoo.mobile not in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | com.badoo.mobile not in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | com.badoo.mobile not in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.badoo.mobile not in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | com.badoo.mobile not in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | com.badoo.mobile not in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | com.badoo.mobile not in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | com.badoo.mobile not in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | com.badoo.mobile not in the file listing, 0 rows",
+        },
         "paths": ('*com.badoo.mobile/databases/CombinedConnectionsDatabase*',),
         "output_types": "standard",
         "artifact_icon": "users",
@@ -47,7 +73,7 @@ def get_badoo_conn(context):
         # fetch it and disclose the examination to the service. Report the URL as
         # escaped text instead; the evidence is preserved, nothing is fetched.
         avatar_url = esc(row[5]) if row[5] else ''
-        data_list.append((row[0], row[1], row[2], row[3], sort_timestamp, avatar_url, row[6]))
+        data_list.append((sort_timestamp, row[0], row[1], row[2], row[3], avatar_url, row[6]))
 
-    data_headers = ('ID', 'Name', 'Gender', 'Origin', ('Sort Timestamp', 'datetime'), 'Avatar URL', 'Display Message')
+    data_headers = (('Sort Timestamp', 'datetime'), 'ID', 'Name', 'Gender', 'Origin', 'Avatar URL', 'Display Message')
     return data_headers, data_list, source_path

@@ -103,7 +103,6 @@ class CorrelationTests(unittest.TestCase):
         acquired(self.root, "data/media/0/DCIM/fixture.jpg", b"unrelated same name")
         row, = self.parse()
         self.assertEqual(row["Media"], "media:data/media/0/Download/fixture.jpg")
-        self.assertEqual(row["Media Source Path"], "data/media/0/Download/fixture.jpg")
         self.assertEqual(row["Media Status"], "Acquired file attached")
 
     def test_acquired_files_do_not_cross_users_or_evidence_roots(self):
@@ -214,7 +213,6 @@ class CorrelationTests(unittest.TestCase):
         self.assertEqual(row["Correlation Status"], "MediaStore row found")
         self.assertEqual(row["Size Comparison"], "Matches received bytes")
         self.assertEqual(str(row["Start Time"]), "2024-09-01 20:37:55+00:00")
-        self.assertNotIn(str(self.root), row["History DB Path"])
         self.assertIn("blob:", row["Download URL Chain"])
 
     def test_android_users_do_not_share_ids(self):

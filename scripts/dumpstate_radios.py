@@ -74,7 +74,6 @@ NfcState = collections.namedtuple('NfcState', 'group item value line')
 NfcService = collections.namedtuple('NfcService', 'service_list component package description uid host aid_group category aid '
                                                   'settings_activity requires_unlock requires_screen_on line')
 NfcEvent = collections.namedtuple('NfcEvent', 'time_text event detail line')
-NfcDriverLine = collections.namedtuple('NfcDriverLine', 'kernel_time wall_text message line')
 UsbState = collections.namedtuple('UsbState', 'path value time_text line')
 UsbLogLine = collections.namedtuple('UsbLogLine', 'block kernel_time wall_text event vendor_id product_id message line')
 TelState = collections.namedtuple('TelState', 'service phone item value line')
@@ -453,26 +452,6 @@ class NfcReader(RadioReader):
 
     def finish(self):
         self._flush_service()
-
-
-_NFC_DRIVER = re.compile(r'^\[\s*([^\]]*?)\s*\]\s*(?:\[(\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?)\]\s*)?(.*)$')
-
-
-class NfcDriverLogReader(RadioReader):
-    """The NFC SYSTEM LOG command section (the NFC kernel driver log some builds print)."""
-    kind = 'command'
-    name = 'NFC SYSTEM LOG'
-    tables = ('nfc_driver_log',)
-
-    def feed(self, line_no, text):
-        if not text.strip():
-            return
-        found = _NFC_DRIVER.match(text)
-        if found:
-            self.add('nfc_driver_log', NfcDriverLine(tidy(found.group(1)), tidy(found.group(2) or ''),
-                                                     self.clean(found.group(3).strip(), MAX_VALUE), line_no))
-        else:
-            self.add('nfc_driver_log', NfcDriverLine('', '', self.clean(text.strip(), MAX_VALUE), line_no))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -918,21 +897,20 @@ class RadioLogReader(RadioReader):
         counts[1] += self.kept
 
 
-READERS = [BluetoothReader, NfcReader, NfcDriverLogReader, UsbStateReader, UsbLogReader, TelephonyRegistryReader,
+READERS = [BluetoothReader, NfcReader, UsbStateReader, UsbLogReader, TelephonyRegistryReader,
            PhoneReader, SubscriptionReader, SmsServiceReader, CarrierConfigReader, TelecomReader, RadioLogReader]
 # Which artifacts present each section, for the section index.
 READ_BY = {
     ('service', 'bluetooth_manager'): 'Bluetooth Adapter Status; Bluetooth Devices; Bluetooth Events; '
                                       'Bluetooth Link Key Types',
     ('service', 'nfc'): 'NFC State; NFC Card Emulation Services; NFC Events',
-    ('command', 'NFC SYSTEM LOG'): 'NFC Driver Log',
     ('service', 'usb'): 'USB Manager State',
     ('command', 'USB LOG'): 'USB Log',
     ('service', 'telephony.registry'): 'Telephony State; Telephony Service Logs',
     ('service', 'phone'): 'Telephony State; Telephony Service Logs',
     ('service', 'isub'): 'SIM Subscriptions; Telephony State; Telephony Service Logs',
     ('service', 'isms'): 'Telephony State Machine Records; Telephony Service Logs',
-    ('service', 'carrier_config'): 'Carrier Config Values; Telephony State; Telephony Service Logs',
+    ('service', 'carrier_config'): 'Telephony State; Telephony Service Logs',
     ('service', 'telecom'): 'Telecom Phone Accounts; Telephony Service Logs',
     ('command', 'RADIO LOG'): 'Radio Log State Lines',
 }

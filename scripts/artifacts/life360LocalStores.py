@@ -99,7 +99,7 @@ __artifacts_v2__ = {
                  "to is reported by the Life360 Places artifact from L360LocalStoreRoomDatabase; this table lists "
                  "the fences the app held.",
         "paths": ('*/com.life360.android.safetymapd/databases/L360LocationLocalStoreRoomDatabase*',),
-        "output_types": "all",
+        "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
         "sample_data": {
             "hc_pixel8pro_a16": "Android 16 | 4 rows",

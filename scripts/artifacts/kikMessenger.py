@@ -3,9 +3,9 @@ __artifacts_v2__ = {
         "name": "Kik Messages",
         "description": "Messages from the Kik messagesTable, with the conversation partner, the "
                        "body, and the attachment metadata held against the message content id",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "The code reads a database file whose name ends in kikDatabase.db, so a name "
@@ -47,7 +47,7 @@ __artifacts_v2__ = {
                        "with their display name, user name and roster flags",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": "A column the store version does not have is reported empty.",
@@ -57,15 +57,16 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 5 rows",
             "hc_pixel8pro_a17": "Android 17 | kik.android | 0 rows",
+            "pixel3_a12": "Android 12 | kik.android | 67 rows",
         },
     },
     "kik_attachments": {
         "name": "Kik Attachments",
         "description": "Attachment properties from the Kik content table, pivoted so each content "
                        "id gives one row with its file name, size, source app and URLs",
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-08-06",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-13",
         "requirements": "none",
         "category": "Messaging",
         "notes": "KIKContentTable stores one row per property, keyed by content id; this artifact "
@@ -81,7 +82,7 @@ __artifacts_v2__ = {
                   '*/kik.android/*/cache/chatPics*/*',
                   '*/[Dd][Cc][Ii][Mm]/Kik/*',
                   '*/Android/data/kik.android/cache/temp/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "paperclip",
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 3 rows",
@@ -104,7 +105,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 1 row",
             "hc_pixel8pro_a17": "Android 17 | kik.android | 0 rows",
-            "pixel3_a12": "Android 12 | kik.android | 67 rows",
+            "pixel3_a12": "Android 12 | kik.android | 3 rows",
         },
     },
     "kik_local_account": {
@@ -118,7 +119,7 @@ __artifacts_v2__ = {
         "category": "Messaging",
         "notes": "",
         "paths": ('*/kik.android/databases/kikCoreDatabase.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel7a_a14": "Android 14 | kik.android | 1 row",
@@ -232,7 +233,8 @@ def _media_index(files_found):
             continue
         if not os.path.isfile(file_found):
             continue
-        lowered = file_found.lower()
+        # A Windows seeker stages backslash paths; the folders below are written with slashes
+        lowered = file_found.replace('\\', '/').lower()
         if not ('/dcim/kik/' in lowered or '/cache/chatpics' in lowered
                 or '/kik.android/cache/temp/' in lowered):
             continue
@@ -357,15 +359,17 @@ def kik_users(context):
         query = null_absent_columns(source_path, query)
     for record in _query(source_path, 'KIKcontactsTable', query):
         data_list.append((
+            _ms(record[18]),
             record[0], record[1], record[2], record[3], 'Yes' if record[4] else 'No', record[5],
             record[6], 'Yes' if record[7] else 'No', 'Yes' if record[8] else 'No',
             'Yes' if record[9] else 'No', 'Yes' if record[10] else 'No',
             'Yes' if record[11] else 'No', record[12], record[13],
             'Yes' if record[14] else 'No', 'Yes' if record[15] else 'No', record[16],
-            record[17], _ms(record[18]),
+            record[17],
         ))
 
     data_headers = (
+        ('Photo Timestamp', 'datetime'),
         'JID',
         'Display Name',
         'User Name',
@@ -384,7 +388,6 @@ def kik_users(context):
         'Removed',
         'Description',
         'Photo URL',
-        ('Photo Timestamp', 'datetime'),
     )
     return data_headers, data_list, source_path
 

@@ -26,6 +26,9 @@ whl_files/zstd-1.5.7.2-cp315-cp315-win_arm64.whl; python_version == "3.15" and p
 bcrypt==5.0.0
 beautifulsoup4==4.8.2
 bencoding
+# The zip seeker reads Deflate64 members (KAPE triage zips) with it. PyPI has no
+# 3.15 wheel yet; without it those members are skipped and logged.
+inflate64>=1.0.4; python_version < "3.15"
 fitdecode==0.10.0
 # dulwich reads the git repositories Jami keeps for each conversation (jami.py).
 dulwich==1.2.21
@@ -49,7 +52,7 @@ protobuf==5.29.6
 sqlcipher3==0.6.2
 PyCryptodome>=3.23.0  # AES.MODE_KW (RFC 3394 key unwrap), for encrypted iTunes backups, came in 3.23.0
 pytz
-mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@v0.0.18
+mister_skinnylegs @ git+https://github.com/cclgroupltd/mister-skinnylegs.git@482e7b37c6f8ac4fcf44e4046d00c9e4571f304f
 simplekml
 wheel
 xlsxwriter==3.1.1

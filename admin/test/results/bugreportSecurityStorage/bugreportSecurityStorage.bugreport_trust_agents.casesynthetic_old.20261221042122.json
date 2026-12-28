@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Trust Agents",
+    "function_name": "bugreport_trust_agents",
+    "case_number": "casesynthetic_old",
+    "number_of_columns": 17,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 76,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_trust_agents.casesynthetic_old.zip",
+    "start_time": "2026-12-21T04:21:22.466655+00:00",
+    "end_time": "2026-12-21T04:21:22.505441+00:00",
+    "run_time_seconds": 0.004633665084838867,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "User ID",
+    "User Name",
+    "Flags (as stored)",
+    "Qualifiers",
+    "Trust State",
+    "Trusted",
+    "Trust Managed",
+    "Device Locked",
+    "Active Unlock Running",
+    "Strong Auth Required",
+    "Note",
+    "Agent",
+    "Bound",
+    "Connected",
+    "Managing Trust",
+    "Agent Trusted",
+    "Source Line"
+  ],
+  "data": [
+    [
+      0,
+      "Example \u200fOwner",
+      "0x15",
+      "current",
+      "",
+      "0",
+      "0",
+      "0",
+      "",
+      "0x0",
+      "",
+      "com.example.gms/.ExampleTrustAgent",
+      "1",
+      "1",
+      "0",
+      "0",
+      1150
+    ]
+  ]
+}

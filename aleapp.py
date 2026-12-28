@@ -14,6 +14,7 @@ import scripts.plugin_loader as plugin_loader
 import leapp_functions.app.history as history
 
 from scripts.search_files import *  # pylint: disable=wildcard-import,unused-wildcard-import
+from scripts.ram_dump_input import FileSeekerRamDump
 from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_among, logical_refusal
 from scripts.ilapfuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.html_safe import esc
@@ -67,6 +68,9 @@ def validate_args(args):
     if not output_folder_valid:
         raise argparse.ArgumentError(None, output_folder_error)
 
+    if args.t in ('file', 'ram') and not os.path.isfile(os.path.abspath(args.input_path)):
+        raise argparse.ArgumentError(None, f'INPUT path \'{args.input_path}\' is not a file. Type "{args.t}" requires a '
+                                           f'single file input. Run the program again.')
 
     if args.load_case_data and not os.path.exists(args.load_case_data):
         raise argparse.ArgumentError(None, 'LEAPP Case Data file not found! Run the program again.')
@@ -181,7 +185,7 @@ def main():
     check_runtime_dependencies()
     parser = argparse.ArgumentParser(
         description=f'{leapp.name} v{leapp.version}: {leapp.description}.')
-    parser.add_argument('-t', choices=['fs', 'tar', 'zip', 'gz', 'raw'], required=False, action="store",
+    parser.add_argument('-t', choices=['fs', 'tar', 'zip', 'gz', 'file', 'raw', 'ram'], required=False, action="store",
                         help=("Specify the input type. "
                               "'fs' for a folder containing extracted files with normal paths and names, "
                               "'tar', 'zip', or 'gz' for compressed packages containing files with normal names, "
@@ -194,7 +198,10 @@ def main():
                               ".ad1, is read as the files it holds): its "
                               "NTFS, FAT32, FAT16, FAT12, exFAT, ext2/3/4, F2FS, HFS+, APFS, QNX6, QNX4, "
                               "ETFS, EFS, SquashFS, JFFS2, UBI/UBIFS, YAFFS and QNX IFS volumes "
-                              "are searched directly."
+                              "are searched directly, "
+                              "'file' for a single file input, "
+                              "'ram' for a RAM dump of a phone, one file of 512 MiB or more, read in place "
+                              "by the artifacts made for RAM dumps only."
                               ))
     parser.add_argument('-o', '--output_path', required=False, action="store",
                         help='Path to base output folder (this must exist)')
@@ -518,6 +525,12 @@ def crunch_artifacts(
         if extracttype == 'fs':
             seeker = FileSeekerDir(input_path, out_params.data_folder)
 
+        elif extracttype == 'file':
+            seeker = FileSeekerFile(input_path, out_params.data_folder)
+
+        elif extracttype == 'ram':
+            seeker = FileSeekerRamDump(input_path, out_params.data_folder)
+
         elif extracttype in ('tar', 'gz'):
             seeker = FileSeekerTar(input_path, out_params.data_folder)
 
@@ -707,10 +720,10 @@ def crunch_artifacts(
 
         logfunc('')
         logfunc('Report generation started.')
-        # remove the \\?\ prefix we added to input and output paths, so it does not reflect in report
-        if is_platform_windows(): 
-            if out_params.output_folder_base.startswith('\\\\?\\'):
-                out_params.output_folder_base = out_params.output_folder_base[4:]
+        # What is shown goes without the \\?\ prefix added to the input and output paths. The
+        # output folder itself keeps it to the end of the run: on Windows its files can pass
+        # 260 characters, which only the prefix opens.
+        if is_platform_windows():
             if input_path.startswith('\\\\?\\'):
                 input_path = input_path[4:]
         
@@ -720,7 +733,8 @@ def crunch_artifacts(
         logfunc('Report generation Completed.')
 
         logfunc('')
-        logfunc(f'Report location: {out_params.output_folder_base}')
+        report_location = out_params.output_folder_base.removeprefix('\\\\?\\')
+        logfunc(f'Report location: {report_location}')
 
         return True
     finally:

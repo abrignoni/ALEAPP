@@ -147,7 +147,8 @@ class TestFieldPresence(unittest.TestCase):
         headers, rows, source = artifact.bitwarden_vault_items.__wrapped__(Context(root, [path]))
         records = direct_rows(path)
         self.assertEqual(len(rows), len(records))
-        self.assertEqual(len(headers), 9)
+        self.assertEqual(len(headers), 8)  # one store: no Source File column
+        self.assertNotIn('Source File', headers)
         self.assertEqual(source, str(path))
         for row, record in zip(rows, records):
             for index, field in [(4, 'favorite'), (5, 'reprompt')]:

@@ -7,7 +7,7 @@ __artifacts_v2__ = {
                        "Deleted and Dirty are shown as YES or NO.",
         "author": "@AlexisBrignoni",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "Dorai, Hutchinson, Rodriguez and Karabiyik describe the accounts table "
@@ -26,7 +26,7 @@ __artifacts_v2__ = {
                  "Karabiyik, 'Mobile Commerce - Analysis and Investigation of the Online "
                  "Safety, Privacy, and Data Forensics of Amazon and Etsy Apps', HICSS 2023, "
                  "https://aisel.aisnet.org/hicss-56/in/social_shopping/3/"
-                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns other than Source File. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. Android User is the Android user number taken from the path of the file a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.amazon.mShop.android.shopping/databases/map_data_storage.db*',),
         "output_types": "standard",
         "artifact_icon": "user",
@@ -74,7 +74,7 @@ __artifacts_v2__ = {
                        "timestamps read as Unix milliseconds (unit assumed).",
         "author": "@AlexisBrignoni",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "Reads the FileCacheRegistry table as stored. No tested image carried "
@@ -88,6 +88,8 @@ __artifacts_v2__ = {
         "sample_data": {
             "anne_a15": "Android 15 | no ssnapImageCacheRegistry.db found",
             "samsungs20_a13": "Android 13 | no ssnapImageCacheRegistry.db found",
+            "kevin_pocox7_a15": "Android 15 | preload folder and package cache entry only, no app data folder, no ssnapImageCacheRegistry.db found",
+            "samsunga53_a14": "Android 14 | app installed, data folder empty, no ssnapImageCacheRegistry.db found",
         },
     },
     "get_amazon_webview_state": {
@@ -97,7 +99,7 @@ __artifacts_v2__ = {
                        "the file's own name.",
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "Each file in app_mashWebViewState is named <unix ms>MASHWebFragment<n> "
@@ -110,7 +112,7 @@ __artifacts_v2__ = {
                  "Display URL is derived by removing trailing double quotes; the raw Matched "
                  "Text retains them. On anne_a15 and samsungs20_a13 the matches were storefront URL-looking "
                  "text only."
-                 " When the extraction holds one of these files under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes, every differing copy is read. Rows are compared on the reported columns other than Source File. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
+                 " When the extraction holds one of these files under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes, every differing copy is read. Rows are compared on the reported columns. Android User is the Android user number taken from the path of the file a row came from. data/data is read as user 0. It is blank when the path is not under an app data folder, as for a rollback snapshot. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.amazon.mShop.android.shopping/app_mashWebViewState/*',),
         "output_types": "standard",
         "artifact_icon": "globe",
@@ -132,7 +134,7 @@ import xml.etree.ElementTree as ET
 
 from os.path import isfile
 
-from scripts.artifacts.storagePathViews import union_view_rows, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 _MS_KEY_RE = re.compile(r'(TIME_IN_MS|Timestamp)$', re.IGNORECASE)
@@ -174,7 +176,7 @@ def get_amazon_account_store(context):
     for file_found in [f for f in unique_files(context, keep_differing_views=True)
                        if f.endswith('map_data_storage.db')]:
         copy_rows = []
-        source_file = context.get_relative_path(file_found)
+        source_file = android_user(context.get_relative_path(file_found))
         display_names = {row[0]: row[1] or '' for row in _rows(
             file_found, 'SELECT directed_id, display_name FROM accounts')}
 
@@ -204,7 +206,7 @@ def get_amazon_account_store(context):
         file_rows.append((file_found, copy_rows))
 
     data_headers = (('Timestamp', 'datetime'), 'Table', 'Account', 'Account ID / Namespace',
-                    'Key', 'Value (as stored)', 'Deleted', 'Dirty', 'Source File')
+                    'Key', 'Value (as stored)', 'Deleted', 'Dirty', 'Android User')
     data_list = union_view_rows(context, file_rows, ignore=(len(data_headers) - 1,))
     return data_headers, data_list, '\n'.join(sources)
 
@@ -295,11 +297,11 @@ def get_amazon_webview_state(context):
             display_url = matched_text.rstrip('"')
             copy_rows.append((
                 _ms_to_utc(match.group(1)), name, position, found.start(),
-                matched_text, display_url, source_file))
+                matched_text, display_url, android_user(source_file)))
         file_rows.append((file_found, copy_rows))
 
     data_headers = (('State Timestamp', 'datetime'), 'State File', 'Match Occurrence',
                     'Decompressed Byte Offset', 'Matched Text (as stored)',
-                    'Display URL (derived)', 'Source File')
+                    'Display URL (derived)', 'Android User')
     data_list = union_view_rows(context, file_rows, ignore=(len(data_headers) - 1,))
     return data_headers, data_list, '\n'.join(sources)

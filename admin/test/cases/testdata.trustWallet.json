@@ -1,0 +1,30 @@
+{
+  "case1": {
+    "description": "Synthetic TrustSDK.db written by admin/test/scripts/trust_wallet_fixture.py; every value is invented.",
+    "maker": "@prcharan592",
+    "make_data": {
+      "input_data_path": "trustwallet_test_input.zip",
+      "os": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-16T15:38:49.012458",
+      "last_commit": {
+        "hash": "7e7a6dccf45440861589032dc566534b30f5a441",
+        "author_name": "Charan P R",
+        "author_email": "charan.pr@dsci.in",
+        "date": "2026-12-16T14:51:29+00:00",
+        "message": "Trust Wallet: owner review and the review of e579fca (WIP)"
+      }
+    },
+    "artifacts": {
+      "trust_wallet_accounts": {
+        "search_patterns": [
+          "*/com.wallet.crypto.trustapp/databases/TrustSDK.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

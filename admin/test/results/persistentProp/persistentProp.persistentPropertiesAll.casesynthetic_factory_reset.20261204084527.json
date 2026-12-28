@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "module_name": "persistentProp",
+    "artifact_name": "Persistent Properties - Store Records",
+    "function_name": "persistentPropertiesAll",
+    "case_number": "casesynthetic_factory_reset",
+    "number_of_columns": 3,
+    "number_of_rows": 7,
+    "total_data_size_bytes": 369,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/persistentProp/testdata.persistentProp.persistentPropertiesAll.casesynthetic_factory_reset.zip",
+    "start_time": "2026-12-04T08:45:27.993976+00:00",
+    "end_time": "2026-12-04T08:45:28.026673+00:00",
+    "run_time_seconds": 0.003835916519165039,
+    "last_commit": null
+  },
+  "headers": [
+    "Property",
+    "Value",
+    "Record Order"
+  ],
+  "data": [
+    [
+      "persist.sys.timezone",
+      "Europe/Paris",
+      1
+    ],
+    [
+      "persist.sys.boot.reason.history",
+      "reboot,userrequested,1779271200\nreboot,factory_reset,1778398215\nshutdown,lpm,1777672800\ncold,powerkey,1776661200",
+      2
+    ],
+    [
+      "persist.sys.boot.reason",
+      "reboot,factory_reset",
+      3
+    ],
+    [
+      "persist.sys.setupwizard",
+      "FINISH",
+      4
+    ],
+    [
+      "persist.sys.setupwizard.user_setup_complete",
+      "true",
+      5
+    ],
+    [
+      "persist.sys.device_provisioned",
+      "1",
+      6
+    ],
+    [
+      "persist.sys.setupwizard.sep_ver",
+      "170500",
+      7
+    ]
+  ]
+}

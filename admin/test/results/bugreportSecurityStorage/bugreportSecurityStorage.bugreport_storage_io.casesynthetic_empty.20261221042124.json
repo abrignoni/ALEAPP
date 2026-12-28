@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Storage IO Counters",
+    "function_name": "bugreport_storage_io",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 12,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_storage_io.casesynthetic_empty.zip",
+    "start_time": "2026-12-21T04:21:24.751979+00:00",
+    "end_time": "2026-12-21T04:21:24.785229+00:00",
+    "run_time_seconds": 0.00032782554626464844,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Name/UID",
+    "fg_rchar",
+    "fg_wchar",
+    "fg_rbytes",
+    "fg_wbytes",
+    "bg_rchar",
+    "bg_wchar",
+    "bg_rbytes",
+    "bg_wbytes",
+    "fg_fsync",
+    "bg_fsync",
+    "Source Line"
+  ],
+  "data": []
+}

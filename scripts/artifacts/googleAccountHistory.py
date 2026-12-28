@@ -14,7 +14,7 @@ __artifacts_v2__ = {
                  "https://blog.digital-forensics.it/2024/01/a-first-look-at-android-14-forensics.html"
                  " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
         "paths": ('*/com.google.android.gms/databases/google_account_history.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.gms | 1 row",

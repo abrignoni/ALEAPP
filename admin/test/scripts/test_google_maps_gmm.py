@@ -104,14 +104,14 @@ class GoogleMapsGmmTests(unittest.TestCase):
         (headers, rows, source), log = self._run([database, self._database('data/user/0')])
 
         self.assertEqual(headers, ('Directions URL', 'Latitude', 'Longitude', 'To Latitude', 'To Longitude',
-                                   'Row ID', 'Type'))
+                                   'Row ID', 'Type', 'Android User'))
         self.assertEqual(rows, [
-            ('https://google.com/maps' + FIRST, '40.1', '-73.2', '41.5', '-74.0', 1, 'bundled'),
-            ('https://google.com/maps' + SECOND, '', '', '42.0', '-75.0', 2, 'uri'),
-            ('https://google.com/maps' + LONG, '1.0', '2.0', '3.5', '4.5', 3, 'bundled'),
+            ('https://google.com/maps' + FIRST, '40.1', '-73.2', '41.5', '-74.0', 1, 'bundled', '0'),
+            ('https://google.com/maps' + SECOND, '', '', '42.0', '-75.0', 2, 'uri', '0'),
+            ('https://google.com/maps' + LONG, '1.0', '2.0', '3.5', '4.5', 3, 'bundled', '0'),
             # a /dir/ inside a longer URL is not a field of its own: read from /dir/ to the first control byte
-            ('https://google.com/maps/dir/1,2/3,4', '1', '2', '3', '4', 4, 'bundled'),
-            ('https://google.com/maps' + SPLIT, '44.1234567', '-77.1234567', '45.7654321', '-78.7654321', 6, 'uri'),
+            ('https://google.com/maps/dir/1,2/3,4', '1', '2', '3', '4', 4, 'bundled', '0'),
+            ('https://google.com/maps' + SPLIT, '44.1234567', '-77.1234567', '45.7654321', '-78.7654321', 6, 'uri', '0'),
         ])
         self.assertEqual(source, str(database))
         self.assertTrue(any('1 /dir/ string(s)' in str(call) for call in log.call_args_list))

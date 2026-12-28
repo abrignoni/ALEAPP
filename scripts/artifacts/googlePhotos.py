@@ -55,12 +55,20 @@ __artifacts_v2__ = {
         "description": "Local media indexed by Google Photos (gphotos*.db local_media)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
                  "by 3,600,000, that is read as milliseconds and reported in whole hours with the "
-                 "remainder truncated. A +5:30 offset therefore renders as 5.",
+                 "remainder truncated. A +5:30 offset therefore renders as 5."
+                 " Timestamp, Trashed Timestamp and Purge Timestamp are the utc_timestamp, trash_timestamp "
+                 "and purge_timestamp values read as Unix milliseconds, cut to whole seconds and written "
+                 "as UTC; LAVA shows them in the time zone set in LAVA. Captured Timestamp is the capture_timestamp value read the same way and shown "
+                 "as text with no time zone: it is not converted to UTC or to the time zone set in LAVA. On "
+                 "all 2,053 rows of the 9 tested images that held any, it equals utc_timestamp plus the stored "
+                 "timezone_offset, so it reads as the capture time at the stored offset. Whether a stored "
+                 "offset of 0 is a real offset or means none was recorded is not established. No "
+                 "source for the unit is recorded here.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
         "output_types": "all",
         "artifact_icon": "photo",
@@ -79,19 +87,26 @@ __artifacts_v2__ = {
     },
     "get_googlePhotos_remote": {
         "name": "Google Photos - Remote Media",
-        "description": "Remote (cloud) media indexed by Google Photos (gphotos*.db remote_media)",
+        "description": "Media records in the Google Photos remote_media table (gphotos*.db)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
                  "by 3,600,000, that is read as milliseconds and reported in whole hours with the "
                  "remainder truncated. A +5:30 offset therefore renders as 5.\n"
-                 "Upload Status is the remote_media.upload_status value as stored; it is not a "
-                 "percentage.\n"
+                 "Upload Status is the remote_media.upload_status value as stored. Its meaning is not "
+                 "established. It held one value on every row of the tested images.\n"
                  "Remote URL is the remote_media.remote_url value with the text '=s0-d' removed "
-                 "where it occurs, so it is not shown exactly as stored.",
+                 "where it occurs, so it is not shown exactly as stored."
+                 " Timestamp is the utc_timestamp value read as Unix milliseconds, cut to whole seconds "
+                 "and written as UTC; LAVA shows it in the time zone set in LAVA. Captured Timestamp is the capture_timestamp value read the same way "
+                 "and shown as text with no time zone: it is not converted to UTC or to the time "
+                 "zone set in LAVA. On all 2,134 rows of the 8 tested images that held any, it equals utc_timestamp plus the stored "
+                 "timezone_offset, so it reads as the capture time at the stored offset. Whether a stored "
+                 "offset of 0 is a real offset or means none was recorded is not established. No "
+                 "source for the unit is recorded here.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
         "output_types": "all",
         "artifact_icon": "photo",
@@ -113,16 +128,22 @@ __artifacts_v2__ = {
         "description": "Shared media indexed by Google Photos (gphotos*.db shared_media)",
         "author": "Kevin Pagano (@stark4n6)",
         "creation_date": "2021-04-14",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Photos & Media",
         "notes": "Timezone Offset (hours, truncated) is the stored timezone_offset value divided "
                  "by 3,600,000, that is read as milliseconds and reported in whole hours with the "
                  "remainder truncated. A +5:30 offset therefore renders as 5.\n"
-                 "Upload Status is the shared_media.upload_status value as stored; it is not a "
-                 "percentage.\n"
+                 "Upload Status is the shared_media.upload_status value as stored. Its meaning is not "
+                 "established.\n"
                  "Remote URL is the shared_media.remote_url value with the text '=s0-d' removed "
-                 "where it occurs, so it is not shown exactly as stored.",
+                 "where it occurs, so it is not shown exactly as stored."
+                 " Timestamp is the utc_timestamp value read as Unix milliseconds, cut to whole seconds "
+                 "and written as UTC; LAVA shows it in the time zone set in LAVA. Captured Timestamp is the capture_timestamp value read the same way "
+                 "and shown as text with no time zone: it is not converted to UTC or to the time "
+                 "zone set in LAVA. On the 6 rows of the one tested image that held any it equals utc_timestamp plus the stored "
+                 "timezone_offset, so it reads as the capture time at the stored offset. No "
+                 "source for the unit is recorded here.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
         "output_types": "standard",
         "artifact_icon": "photo",
@@ -154,7 +175,7 @@ __artifacts_v2__ = {
                  "not "
                  "establish that any file in the folder was uploaded.",
         "paths": ('*/com.google.android.apps.photos/databases/gphotos*.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "folder",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.apps.photos vc 50280016 | 0 rows",
@@ -441,12 +462,12 @@ def get_googlePhotos(context):
         db.close()
         for r in rows:
             source_paths.append(db_path)
-            data_list.append((source, _str_to_utc(r[0]), r[1], r[2], _str_to_utc(r[3]), r[4], r[5], r[6],
-                              r[7], r[8], r[9], r[10], r[11], r[12], _str_to_utc(r[13]), _str_to_utc(r[14])))
+            data_list.append((_str_to_utc(r[0]), r[3] or '', _str_to_utc(r[13]), _str_to_utc(r[14]), source, r[1], r[2], r[4],
+                              r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12]))
 
-    data_headers = ('Source', ('Timestamp', 'datetime'), 'File Name', 'File Path', ('Captured Timestamp', 'datetime'),
-                    'Timezone Offset (hours, truncated)', 'Width', 'Height', 'Size', 'Duration', 'Latitude', 'Longitude',
-                    'Folder Name', 'Media Store ID', ('Trashed Timestamp', 'datetime'), ('Purge Timestamp', 'datetime'))
+    data_headers = (('Timestamp', 'datetime'), 'Captured Timestamp', ('Trashed Timestamp', 'datetime'), ('Purge Timestamp', 'datetime'), 'Source',
+                    'File Name', 'File Path', 'Timezone Offset (hours, truncated)', 'Width', 'Height', 'Size', 'Duration',
+                    'Latitude', 'Longitude', 'Folder Name', 'Media Store ID')
     return data_headers, data_list, '\n'.join(source_paths)
 
 
@@ -477,10 +498,10 @@ def get_googlePhotos_remote(context):
         db.close()
         for r in rows:
             source_paths.append(db_path)
-            data_list.append((source, _str_to_utc(r[0]), r[1], r[2], _str_to_utc(r[3]), r[4], r[5], r[6],
+            data_list.append((_str_to_utc(r[0]), r[3] or '', source, r[1], r[2], r[4], r[5], r[6],
                               r[7], r[8], r[9], r[10]))
 
-    data_headers = ('Source', ('Timestamp', 'datetime'), 'File Name', 'Remote URL', ('Captured Timestamp', 'datetime'),
+    data_headers = (('Timestamp', 'datetime'), 'Captured Timestamp', 'Source', 'File Name', 'Remote URL',
                     'Timezone Offset (hours, truncated)', 'Duration', 'Latitude', 'Longitude',
                     'Inferred Latitude', 'Inferred Longitude', 'Upload Status')
     return data_headers, data_list, '\n'.join(source_paths)
@@ -509,10 +530,10 @@ def get_googlePhotos_shared(context):
         db.close()
         for r in rows:
             source_paths.append(db_path)
-            data_list.append((source, _str_to_utc(r[0]), r[1], r[2], r[3], _str_to_utc(r[4]), r[5], r[6]))
+            data_list.append((_str_to_utc(r[0]), r[4] or '', source, r[1], r[2], r[3], r[5], r[6]))
 
-    data_headers = ('Source', ('Timestamp', 'datetime'), 'File Name', 'Remote URL', 'Size',
-                    ('Captured Timestamp', 'datetime'), 'Timezone Offset (hours, truncated)', 'Upload Status')
+    data_headers = (('Timestamp', 'datetime'), 'Captured Timestamp', 'Source', 'File Name', 'Remote URL',
+                    'Size', 'Timezone Offset (hours, truncated)', 'Upload Status')
     return data_headers, data_list, '\n'.join(source_paths)
 
 

@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Disk Statistics",
+    "function_name": "bugreport_disk_statistics",
+    "case_number": "casesynthetic_old",
+    "number_of_columns": 4,
+    "number_of_rows": 9,
+    "total_data_size_bytes": 493,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_disk_statistics.casesynthetic_old.zip",
+    "start_time": "2026-12-21T04:21:22.742810+00:00",
+    "end_time": "2026-12-21T04:21:22.780113+00:00",
+    "run_time_seconds": 0.004337310791015625,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Source Section",
+    "Item",
+    "Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "storaged -u -p",
+      "I/O perf history (KB/s, most recent first): last 24 hours",
+      "4410 9120 12050",
+      1195
+    ],
+    [
+      "storaged -u -p",
+      "I/O perf history (KB/s, most recent first): last 7 days",
+      "8800 9100 9350",
+      1196
+    ],
+    [
+      "mount",
+      "Primary storage UUID",
+      "null",
+      1210
+    ],
+    [
+      "mount",
+      "Internal storage (null) total size",
+      "16000000000 (15258 MiB)",
+      1212
+    ],
+    [
+      "diskstats",
+      "Latency",
+      "1ms [512B Data Write]",
+      1218
+    ],
+    [
+      "diskstats",
+      "Recent Disk Write Speed (kB/s)",
+      "30110",
+      1219
+    ],
+    [
+      "diskstats",
+      "Data-Free",
+      "9100200K / 24000100K total = 37% free",
+      1220
+    ],
+    [
+      "diskstats",
+      "File-based Encryption",
+      "true",
+      1221
+    ],
+    [
+      "diskstats",
+      "App Size",
+      "4100200000",
+      1222
+    ]
+  ]
+}

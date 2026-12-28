@@ -88,6 +88,10 @@ def _file(*commands, version=3, magic=b'SNSS'):
 
 class SNSSParserTest(unittest.TestCase):
 
+    def test_page_state_length_is_the_stored_byte_length(self):
+        entry = decode_navigation_entry(_navigation(page_state=b'\xc3\xa9\xff'))
+        self.assertEqual((entry['page_state_length'], entry['transition_type']), (3, 8))
+
     def _write(self, payload):
         handle = tempfile.NamedTemporaryFile(suffix='.snss', delete=False)
         handle.write(payload)

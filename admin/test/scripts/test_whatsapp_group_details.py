@@ -118,8 +118,8 @@ class WhatsAppGroupDetailsTest(unittest.TestCase):
         self.assertEqual([h[0] if isinstance(h, tuple) else h for h in headers], [
             'Chat Created Timestamp', 'Group Name', 'Group Picture', 'Creator JID',
             'Creator JID (via jid_map)', 'Creator WA User Name', 'Creator WA Number',
-            'Creator WA Profile Picture'])
-        return [(r[0].strftime('%Y-%m-%d %H:%M:%S'),) + tuple(r[1:]) for r in rows]
+            'Creator WA Profile Picture', 'Android User'])
+        return [(r[0].strftime('%Y-%m-%d %H:%M:%S'),) + tuple(r[1:-1]) for r in rows]
 
     def test_older_chat_view_without_jid_row_id(self):
         self._build(OLD_VIEW)

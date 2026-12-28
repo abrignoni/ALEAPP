@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Wi-Fi Service Log",
+    "function_name": "bugreport_wifi_service_log",
+    "case_number": "casesynthetic_not_a_report",
+    "number_of_columns": 6,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_wifi_service_log.casesynthetic_not_a_report.zip",
+    "start_time": "2026-12-18T20:52:53.727927+00:00",
+    "end_time": "2026-12-18T20:52:53.747115+00:00",
+    "run_time_seconds": 0.00018095970153808594,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "Service",
+    "Log",
+    "Message",
+    "Source Line"
+  ],
+  "data": []
+}

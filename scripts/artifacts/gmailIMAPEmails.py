@@ -59,7 +59,7 @@ __artifacts_v2__ = {
                  "accounts, so row-producing behavior is verified against constructed known data, "
                  "not a real image.",
         "paths": ('*/com.google.android.gm/databases/EmailProvider.*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.gm vc 65346694 | 0 rows",

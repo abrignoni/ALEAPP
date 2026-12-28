@@ -518,7 +518,8 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(facts['Report time (UTC)'][1], '2026-11-02 09:15:30')
         self.assertEqual(facts['Time zone used for UTC values'][1], 'Europe/Paris')
         self.assertEqual(facts['persist.sys.timezone'][2], 'getprop')
-        self.assertEqual(facts['Kernel'][4], 'Dump/dumpstate.txt')
+        self.assertNotIn('Source File', _headers)          # one report: the source path names it
+        self.assertEqual(_source, str(path))
 
     def test_identifiers_are_rows_of_device_identifiers_only(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16'))
@@ -528,7 +529,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(by_name[('ro.serialno', 'getprop')][1], 'SYNTH0000EXAMPLE')
         self.assertIn(('Command line', 'header'), by_name)
         self.assertEqual(by_name[('androidboot.serialno', 'bootconfig')][1], '"SYNTH0000EXAMPLE"')
-        self.assertEqual(by_name[('ro.serialno', 'getprop')][4], 'Dump/dumpstate.txt')
+        self.assertEqual(_source, str(path))
         fact_keys = {(row[0], row[2]) for row in facts}
         self.assertFalse(fact_keys & set(by_name))
         self.assertFalse([row for row in facts if row[2] == 'bootconfig' or row[0] in reader.IDENTIFIER_PROPERTIES
@@ -553,7 +554,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(by_name['package'][1], 'dumpsys service')
         self.assertEqual(by_name['package'][5], 0.321)
         self.assertEqual(by_name['package'][6], None)
-        self.assertEqual(by_name['package'][7], 'Installed Packages; Package Times; Package Permissions; Permission Definitions')
+        self.assertEqual(by_name['package'][7], 'Installed Packages; Package Times; Package Permissions')
         self.assertEqual(by_name['DUMPSYS CRITICAL'][1], 'dumpsys group')
         self.assertEqual(by_name['DUMPSYS'][7], 'not read')
         self.assertTrue(all(row[3] >= row[2] for row in rows))
@@ -597,7 +598,45 @@ class ArtifactTests(unittest.TestCase):
                           fixture.bug_report_zip('a16'))
         _headers, rows, _source = self.run_artifact(device.bugreport_packages, path)
         self.assertEqual(len(rows), 52)
+        self.assertEqual(_headers[-1], 'Source File')          # a text inside a zip: the column names the member
         self.assertTrue(rows[0][-1].endswith('bugreport-example.zip!/bugreport-example-EXAMPLE-2026-11-02-10-15-30.txt'))
+        self.assertEqual(_source, str(path))
+
+
+
+class NameReportsTests(unittest.TestCase):
+    """dumpstate_reader.name_reports: when Source File is kept and what the source path names."""
+
+    @staticmethod
+    def _report(path):
+        return mock.Mock(source=mock.Mock(path=path))
+
+    def setUp(self):
+        self.text = ('Dump/a/dumpstate.txt', self._report('/staged/Dump/a/dumpstate.txt'))
+        self.zipped = ('Dump/b/report.zip!/main.txt', self._report('/staged/Dump/b/report.zip'))
+        self.headers = ('Name', 'Source Line', 'Source File')
+
+    def test_one_plain_text_drops_the_column(self):
+        headers, rows, source = reader.name_reports(self.headers, [('x', 1, self.text[0])], [self.text, self.zipped], [])
+        self.assertEqual((headers, rows, source), (('Name', 'Source Line'), [('x', 1)], '/staged/Dump/a/dumpstate.txt'))
+
+    def test_a_text_inside_a_zip_keeps_the_member(self):
+        headers, rows, source = reader.name_reports(self.headers, [('x', 1, self.zipped[0])], [self.text, self.zipped], [])
+        self.assertEqual((headers, rows[0][-1], source), (self.headers, 'Dump/b/report.zip!/main.txt', '/staged/Dump/b/report.zip'))
+
+    def test_rows_from_two_reports_keep_the_column_and_both_paths(self):
+        rows = [('x', 1, self.text[0]), ('y', 2, self.zipped[0])]
+        headers, out, source = reader.name_reports(self.headers, rows, [self.text, self.zipped], [])
+        self.assertEqual((headers, out), (self.headers, rows))
+        self.assertEqual(source.split('\n'), ['/staged/Dump/a/dumpstate.txt', '/staged/Dump/b/report.zip'])
+
+    def test_a_zip_label_matches_the_text_inside_it(self):
+        headers, _rows, source = reader.name_reports(self.headers, [('x', 1, 'Dump/b/report.zip')], [self.text, self.zipped], [])
+        self.assertEqual((headers[-1], source), ('Source Line', '/staged/Dump/b/report.zip'))
+
+    def test_no_rows_name_every_report_read_or_the_matched_files(self):
+        self.assertEqual(reader.name_reports(self.headers, [], [self.text], [])[2], '/staged/Dump/a/dumpstate.txt')
+        self.assertEqual(reader.name_reports(self.headers, [], [], ['/m/b', '/m/a'])[2], '/m/a\n/m/b')
 
 
 if __name__ == '__main__':

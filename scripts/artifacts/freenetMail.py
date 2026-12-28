@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Mails held in emaildb.db by the freenet Mail app, with their folder and account.",
         "author": "@AlexisBrignoni, @BrunoFischerGermany, Claude",
         "creation_date": "2026-11-28",
-        "last_update_date": "2026-11-28",
+        "last_update_date": "2026-12-09",
         "requirements": "none",
         "category": "Email",
         "notes": (
@@ -48,7 +48,30 @@ __artifacts_v2__ = {
             "are then joined: a copy under another storage spelling is read when it differs, and a row "
             "both hold appears once. A rollback snapshot that differs from the live copy is read "
             "separately, so a row both hold appears twice. Neither case was present in the test data. "
-            "Android User is read from the database's path; a path that names no user shows 0."),
+            "Android User is read from the database's path; a path that names no user shows 0. "
+            "An older app build wrote a different layout to emaildb.db: version 4.1.2 (version code "
+            "2025004517, from its APK in the extraction) creates a table named messages instead of "
+            "message (p298y2/D.java:172, jadx output paths). A store in that layout is read from the "
+            "messages table. Date is the date column, Unix milliseconds (G2/b.java:570-576 binds it "
+            "from O5/c.java:30, toEpochMilli). To, Cc and Bcc are JSON lists of recipients with "
+            "email, name and imageUrl (p045d6/a.java:70-74, RecipientEntity.java:56-60), shown as "
+            "above. Folder is the folder_name the row holds, or the display_name of the folders row "
+            "whose account_email and id are the message's account_email and folder_id when there is "
+            "one, and Folder Type is that folders row's "
+            "meta_type. The folders lookup did not run on the test captures, because the folders "
+            "table had no rows. Account Email is the row's account_email. Seen, Answered and "
+            "Forwarded are flag_seen, flag_answered and flag_forwarded. Status (as stored) is "
+            "status, and Message Type (as stored) is type_id; what writes them in that build was not "
+            "traced. Version 5.3 (version code 2025006233) creates and reads the message table "
+            "(xy2.java:214). On one test capture the extraction held the 5.3 APK and emaildb.db was "
+            "still in the older layout, with no rows in its messages table, so a device can hold "
+            "this layout under a newer app. Rows in this layout under 5.3 were not seen in the test "
+            "data. The older store that held rows was the same file on nine test captures, one of "
+            "which held the 4.1.2 APK. Its folders and accounts tables had no rows, so Folder Type "
+            "was empty on every row. Folder, Folder ID, Account Email and To each held one value on "
+            "every row, Cc and Bcc were empty, Body Format was HTML on every row, Seen, Has "
+            "Attachments, Answered and Forwarded held No on every row, and Status (as stored) and "
+            "Message Type (as stored) each held one value on every row."),
         "paths": ('*/de.freenet.mail/databases/emaildb.db*',),
         "output_types": "standard",
         "multiline_columns": ["To", "Cc", "Bcc", "Body Text"],
@@ -340,6 +363,13 @@ def freenet_mail_messages(context):
         for path in paths:
             rows = []
             one_copy = [path]
+            tables = {name for (name,) in _rows(
+                path, "SELECT name FROM sqlite_master WHERE type='table'")}
+            if 'message' not in tables:
+                if 'messages' in tables:
+                    rows = _legacy_messages(context, one_copy, user)
+                per_copy.append((path, rows))
+                continue
             folders = {fid: (name, ftype) for fid, name, ftype in _union(
                 context, one_copy, 'SELECT folder_id, display_name, type FROM folders')}
             accounts = {aid: email for aid, email in _union(
@@ -370,6 +400,31 @@ def freenet_mail_messages(context):
         'Message Type (as stored)', 'Android User',
         'Message UID', 'Folder ID')
     return data_headers, data_list, '\n'.join(sources)
+
+
+def _legacy_messages(context, paths, user):
+    """Rows of the messages table that app 4.1.2 wrote to emaildb.db (Room schema version 7)."""
+    folders = {(fac, fid): (name, ftype) for fac, fid, name, ftype in _union(
+        context, paths, 'SELECT account_email, id, display_name, meta_type FROM folders')}
+    rows = []
+    for row in _union(context, paths, '''
+            SELECT date, folder_id, folder_name, account_email, from_name, from_email, "to", cc,
+                   bcc, subject, preview, body, is_html, flag_seen, has_attachments,
+                   flag_answered, flag_forwarded, status, type_id, uid
+            FROM messages ORDER BY date'''):
+        (date, folder_id, folder_name, account, from_name, from_email, to, cc, bcc, subject,
+         preview, body, is_html, seen, has_att, answered, forwarded, status, type_id, uid) = row
+        folder, ftype = folders.get((account, folder_id), (folder_name, ''))
+        text = _html_text(body) if is_html else _blank(body)
+        rows.append((
+            _to_utc(date, True), _blank(folder), _blank(ftype), _blank(account),
+            _blank(from_name), _blank(from_email), _addresses(to), _addresses(cc),
+            _addresses(bcc), _blank(subject), _blank(preview), text,
+            'HTML' if is_html else 'Plain' if is_html is not None else '',
+            _yes_no(seen), _yes_no(has_att), _yes_no(answered), _yes_no(forwarded),
+            _blank(status), _blank(type_id), user,
+            _blank(uid), _blank(folder_id)))
+    return rows
 
 
 def _legacy_attachments(context, paths):

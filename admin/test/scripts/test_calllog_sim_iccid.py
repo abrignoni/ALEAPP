@@ -68,10 +68,16 @@ def make_telephony(path, siminfo):
     con.close()
 
 
-def run(root, paths, artifact=get_calllog):
+def run(root, paths, artifact=get_calllog, users=None):
+    """The artifact's result with its Android User column taken out; the users go into users."""
     context = SimpleNamespace(get_files_found=lambda: list(map(str, paths)),
                               get_relative_path=lambda p: str(pathlib.Path(p).relative_to(root)))
-    return artifact.__wrapped__(context)
+    headers, rows, source = artifact.__wrapped__(context)
+    index = headers.index('Android User')
+    if users is not None:
+        users.extend(row[index] for row in rows)
+    drop = lambda seq: tuple(seq[:index]) + tuple(seq[index + 1:])
+    return drop(headers), [drop(row) for row in rows], source
 
 
 class CalllogSimIccidTest(unittest.TestCase):
@@ -140,15 +146,22 @@ class CalllogSimIccidTest(unittest.TestCase):
             make_calllog(calllog_db, dates=dates)
             make_calllog(second_user, dates=[1600000000000] * len(CALLS))
             make_telephony(telephony, [(1, ICC_A), (2, ICC_B)])
-            _, accounts, _ = run(root, [calllog_db, second_user, telephony], get_calllog_phone_accounts)
+            users = []
+            _, accounts, _ = run(root, [calllog_db, second_user, telephony], get_calllog_phone_accounts, users)
             self.assertEqual(sum(row[6] for row in accounts), 2 * len(CALLS))
+            self.assertEqual(set(users), {'0', '10'})
             firsts = [row[0] for row in accounts]
-            self.assertEqual(firsts, sorted(firsts))
-            subscription_one = next(row for row in accounts if (row[4], row[5]) == ('1', TELEPHONY_COMPONENT))
+            # Rows are ordered by First Call, an account with no dated call last.
+            self.assertEqual(firsts, sorted(firsts, key=lambda first: (first == '', str(first))))
+            # Each user's calls on one account are a row of their own.
+            subscription_one = [(user, row) for user, row in zip(users, accounts)
+                                if (row[4], row[5]) == ('1', TELEPHONY_COMPONENT)]
+            self.assertEqual(sorted(user for user, _ in subscription_one), ['0', '10'])
+            second = next(row for user, row in subscription_one if user == '10')
             utc = datetime.timezone.utc
-            self.assertEqual(subscription_one[0], datetime.datetime.fromtimestamp(1600000000, utc))
-            self.assertEqual(subscription_one[1], datetime.datetime.fromtimestamp(1600000000, utc))
-            self.assertEqual(subscription_one[6], 2)
+            self.assertEqual(second[0], datetime.datetime.fromtimestamp(1600000000, utc))
+            self.assertEqual(second[1], datetime.datetime.fromtimestamp(1600000000, utc))
+            self.assertEqual(second[6], 1)
 
     def test_telephony_db_alone_returns_nothing(self):
         with tempfile.TemporaryDirectory() as root:

@@ -90,6 +90,7 @@ left as they are.
 """
 
 import filecmp
+import glob
 import os
 import re
 from collections import Counter
@@ -329,6 +330,40 @@ def android_user(relative_path):
         if match:
             return match.group(2) if match.lastindex and match.lastindex >= 2 else '0'
     return ''
+
+
+_RECORDED_SHARED = re.compile(r'^(?:file://)?/(?:storage/emulated|data/media)/(\d+)/(.+)$')
+
+
+def shared_storage_files(context, recorded):
+    """The staged copies of a shared-storage file an app recorded by its on-device path.
+
+    Takes /storage/emulated/<n>/..., /data/media/<n>/... or a file:// URI of either, already
+    percent-decoded. The seeker is asked for that one file, so an artifact does not have to
+    collect the whole Download or Pictures folder. Any other path gives [].
+    """
+    match = _RECORDED_SHARED.match(str(recorded or ''))
+    if not match:
+        return []
+    user, below = match.groups()
+    ends = (f'/media/{user}/{below}', f'/emulated/{user}/{below}')
+    seeker = context.get_seeker()
+    found = seeker.search(f'*/{user}/{glob.escape(below)}') or []
+    # The staged name can differ from the evidence name, so the seeker's own record comes first.
+    infos = getattr(seeker, 'file_infos', None) or {}
+
+    def evidence_path(path):
+        recorded_path = getattr(infos.get(path), 'source_path', None) or context.get_relative_path(path)
+        return '/' + str(recorded_path).replace('\\', '/')
+
+    return sorted({str(path) for path in found if os.path.isfile(str(path)) and evidence_path(path).endswith(ends)})
+
+
+def app_folders(relative_path, package):
+    """Where to look for an app's other files, given one of them: its own data folder, the same for
+    every storage view, then the live folder when the file is in a rollback snapshot."""
+    keys = (canonical_path(relative_path)[0], snapshot_key(relative_path))
+    return tuple(key.split(f'/{package}/')[0] for key in keys if key)
 
 
 def user_files(context, name, files=None, keep_differing_views=False):

@@ -1,0 +1,66 @@
+{
+  "metadata": {
+    "module_name": "bugreportSensorsMedia",
+    "artifact_name": "Bug Report - Sensor Events",
+    "function_name": "bugreport_sensor_events",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 8,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 299,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSensorsMedia/testdata.bugreportSensorsMedia.bugreport_sensor_events.casesynthetic_a10.zip",
+    "start_time": "2026-12-21T04:21:22.099247+00:00",
+    "end_time": "2026-12-21T04:21:22.139602+00:00",
+    "run_time_seconds": 0.002237081527709961,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Wall Clock (as printed)",
+    "Time Note",
+    "Sensor",
+    "Event Number",
+    "Timestamp (as printed)",
+    "Values (as printed)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      null,
+      "08:00:00.100",
+      "clock time without a date: no UTC value",
+      "example_light",
+      1,
+      "100.500000000",
+      "12.00, 0.00, 0.00",
+      452
+    ],
+    [
+      null,
+      "08:01:00.200",
+      "clock time without a date: no UTC value",
+      "example_light",
+      2,
+      "160.250000000",
+      "40.00, 0.00, 0.00",
+      453
+    ],
+    [
+      null,
+      "08:02:00.300",
+      "clock time without a date: no UTC value",
+      "example_steps",
+      1,
+      "170.000000000",
+      "1.00, 0.00",
+      455
+    ]
+  ]
+}

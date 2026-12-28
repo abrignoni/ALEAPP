@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "module_name": "persistentProp",
+    "artifact_name": "Persistent Properties - Store Records",
+    "function_name": "persistentPropertiesAll",
+    "case_number": "casesynthetic_no_factory_reset",
+    "number_of_columns": 3,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 137,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/persistentProp/testdata.persistentProp.persistentPropertiesAll.casesynthetic_no_factory_reset.zip",
+    "start_time": "2026-12-04T08:45:28.027418+00:00",
+    "end_time": "2026-12-04T08:45:28.054938+00:00",
+    "run_time_seconds": 0.0036287307739257812,
+    "last_commit": null
+  },
+  "headers": [
+    "Property",
+    "Value",
+    "Record Order"
+  ],
+  "data": [
+    [
+      "persist.sys.boot.reason.history",
+      "reboot,1787824800\nreboot,userrequested,1787682600",
+      1
+    ],
+    [
+      "persist.sys.boot.reason",
+      "",
+      2
+    ],
+    [
+      "persist.sys.device_provisioned",
+      "1",
+      3
+    ]
+  ]
+}

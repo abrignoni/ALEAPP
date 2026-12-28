@@ -1,0 +1,92 @@
+{
+  "metadata": {
+    "module_name": "bugreportAccountsPower",
+    "artifact_name": "Bug Report - Power Manager State",
+    "function_name": "bugreport_power_state",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 4,
+    "number_of_rows": 10,
+    "total_data_size_bytes": 455,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportAccountsPower/testdata.bugreportAccountsPower.bugreport_power_state.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:52:48.034855+00:00",
+    "end_time": "2026-12-18T20:52:48.055748+00:00",
+    "run_time_seconds": 0.0017728805541992188,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Block",
+    "Name",
+    "Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Power Manager State",
+      "Settings power_manager_constants.no_cached_wake_locks",
+      "true",
+      63
+    ],
+    [
+      "Power Manager State",
+      "mDirty",
+      "0x0",
+      64
+    ],
+    [
+      "Power Manager State",
+      "mWakefulness",
+      "Awake",
+      65
+    ],
+    [
+      "Power Manager State",
+      "mIsPowered",
+      "false",
+      66
+    ],
+    [
+      "Power Manager State",
+      "mBatteryLevel",
+      "15",
+      67
+    ],
+    [
+      "Power Manager State",
+      "mLastWakeTime",
+      "85435552 (315377 ms ago)",
+      68
+    ],
+    [
+      "Settings and Configuration",
+      "mDreamsSupportedConfig",
+      "true",
+      71
+    ],
+    [
+      "Settings and Configuration",
+      "mScreenOffTimeoutSetting",
+      "60000",
+      72
+    ],
+    [
+      "Timeouts",
+      "Attentive timeout",
+      "-1 ms",
+      74
+    ],
+    [
+      "Timeouts",
+      "Screen off timeout",
+      "60000 ms",
+      75
+    ]
+  ]
+}

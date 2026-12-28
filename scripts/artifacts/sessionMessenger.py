@@ -6,17 +6,19 @@ __artifacts_v2__ = {
             "network.loki.messenger_preferences.xml, including pref_local_number (the Session "
             "Account ID), pref_profile_name, the profile avatar keys and the profile timestamps."
         ),
-        "author": "@AlexisBrignoni, Claude",
+        "author": "@AlexisBrignoni, Claude, @G33KF",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-08-07",
+        "last_update_date": "2026-12-07",
         "requirements": "none",
         "category": "Messaging",
         "notes": (
             "Session (network.loki.messenger) is derived from Signal for Android. This artifact reports "
             "plaintext values from the app's shared preferences file only. "
-            "SCOPE BOUNDARY: message content is not parsed. The message store databases/signal_v4.db and "
-            "the config store databases/session.db are SQLCipher-encrypted; neither carried a SQLite file "
-            "header in the tested images. Their passphrase is held in pref_database_encrypted_secret as an "
+            "SCOPE BOUNDARY: message content is not parsed here; Session - Messages reads it when "
+            "Secrets/secrets.json holds the database key. The message store, databases/session.db in current "
+            "app versions and signal_v4.db or signal.db in older ones (sources in Session - Messages), is "
+            "SQLCipher-encrypted; it carried no SQLite file header in the tested images. Its passphrase is "
+            "held in pref_database_encrypted_secret as an "
             "AES-GCM wrapped blob whose unwrapping key is the Android Keystore alias SignalSecret. On the "
             "hardware-backed keystores in these images that key is not exportable, so decryption was "
             "attempted and did not succeed. A published method that recovers the key from 16 bytes at "

@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "module_name": "vivoFileManagerRecycleBin",
+    "artifact_name": "vivo File Manager - Recycle Bin",
+    "function_name": "vivo_file_manager_recycle_bin",
+    "case_number": "case1",
+    "number_of_columns": 10,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 590,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/vivoFileManagerRecycleBin/testdata.vivoFileManagerRecycleBin.vivo_file_manager_recycle_bin.case1.zip",
+    "start_time": "2026-12-17T09:47:52.245855+00:00",
+    "end_time": "2026-12-17T09:47:52.255396+00:00",
+    "run_time_seconds": 0.0008032321929931641,
+    "last_commit": {
+      "hash": "cc09ac8f3a887981ddffd452393df28082ed7169",
+      "author_name": "Charan P R",
+      "author_email": "charan.pr@dsci.in",
+      "date": "2026-12-17T04:28:27+00:00",
+      "message": "vivo recycle bin: owner's review (match under the database folder's user)"
+    }
+  },
+  "headers": [
+    "Date Added",
+    "Android User",
+    "Original Path",
+    "Name",
+    "Size",
+    "Is Directory (as stored)",
+    "Type (as stored)",
+    "Recycle Path",
+    "Date Added (as stored)",
+    "Row ID"
+  ],
+  "data": [
+    [
+      1767225600,
+      "0",
+      "/storage/emulated/0/DCIM/Example/example_photo.jpg",
+      "example_photo.jpg",
+      69,
+      0,
+      1,
+      "/storage/emulated/0/.vivoFileRecycleBin/example_photo.jpg",
+      1767225600000,
+      1
+    ],
+    [
+      1767225601,
+      "0",
+      "/storage/emulated/0/Documents/example_folder",
+      "example_folder",
+      4096,
+      1,
+      0,
+      "/storage/emulated/0/.vivoFileRecycleBin/example_folder",
+      1767225601500,
+      2
+    ],
+    [
+      1767225603,
+      "0",
+      "/storage/emulated/0/Download/missing_note.txt",
+      "missing_note.txt",
+      12,
+      0,
+      3,
+      "/storage/emulated/0/.vivoFileRecycleBin/missing_note.txt",
+      1767225603000,
+      3
+    ],
+    [
+      1767225660,
+      "10",
+      "/storage/emulated/10/Download/second_user.pdf",
+      "second_user.pdf",
+      2048,
+      0,
+      2,
+      "/storage/emulated/10/.vivoFileRecycleBin/second_user.pdf",
+      1767225660000,
+      7
+    ]
+  ]
+}

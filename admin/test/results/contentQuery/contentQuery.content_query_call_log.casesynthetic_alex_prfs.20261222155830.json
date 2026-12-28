@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "module_name": "contentQuery",
+    "artifact_name": "Call Log (content query)",
+    "function_name": "content_query_call_log",
+    "case_number": "casesynthetic_alex_prfs",
+    "number_of_columns": 12,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/contentQuery/testdata.contentQuery.content_query_call_log.casesynthetic_alex_prfs.zip",
+    "start_time": "2026-12-22T15:58:30.633678+00:00",
+    "end_time": "2026-12-22T15:58:30.659129+00:00",
+    "run_time_seconds": 0.0002570152282714844,
+    "last_commit": {
+      "hash": "020491d89d66c82a305e13ce973f2b4bf508b82f",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-22T10:50:18-05:00",
+      "message": "DeepSeek, DHL and content query: name the Android user and tie messages to their chat"
+    }
+  },
+  "headers": [
+    "Date (UTC)",
+    "Type",
+    "Number",
+    "Name",
+    "Duration (s)",
+    "Presentation",
+    "Phone Account ID",
+    "Geocoded Location",
+    "Country ISO",
+    "Call ID",
+    "Parse Note",
+    "Source Line"
+  ],
+  "data": []
+}

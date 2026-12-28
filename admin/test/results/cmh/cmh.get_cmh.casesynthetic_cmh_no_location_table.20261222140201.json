@@ -1,0 +1,82 @@
+{
+  "metadata": {
+    "module_name": "cmh",
+    "artifact_name": "Samsung CMH - Photos and Videos",
+    "function_name": "get_cmh",
+    "case_number": "casesynthetic_cmh_no_location_table",
+    "number_of_columns": 12,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 453,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/cmh/testdata.cmh.get_cmh.casesynthetic_cmh_no_location_table.zip",
+    "start_time": "2026-12-22T14:02:01.153134+00:00",
+    "end_time": "2026-12-22T14:02:01.178351+00:00",
+    "run_time_seconds": 0.0008530616760253906,
+    "last_commit": {
+      "hash": "0a40bc706b29f2e8ed53dab7a13e2096782bbaec",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-22T08:54:11-05:00",
+      "message": "Samsung CMH: report videos and the Android user"
+    }
+  },
+  "headers": [
+    "Date Taken",
+    "Date Added",
+    "Date Modified",
+    "Media Type",
+    "Title",
+    "Bucket Name",
+    "Latitude",
+    "Longitude",
+    "Address",
+    "URI",
+    "Data Location",
+    "Android User"
+  ],
+  "data": [
+    [
+      1760000000,
+      1760000000,
+      1760000000,
+      "Image",
+      "synthetic_1",
+      "Camera",
+      51.5,
+      -0.12,
+      null,
+      "content://media/external/images/media/1",
+      "/storage/emulated/0/DCIM/Camera/synthetic_1.jpg",
+      "0"
+    ],
+    [
+      1760000060,
+      1760000060,
+      1760000060,
+      "Image",
+      "synthetic_2",
+      "Camera",
+      null,
+      null,
+      null,
+      "content://media/external/images/media/2",
+      "/storage/emulated/0/DCIM/Camera/synthetic_2.jpg",
+      "0"
+    ],
+    [
+      1760000120,
+      1760000120,
+      1760000120,
+      "Video",
+      "synthetic_3",
+      "Camera",
+      null,
+      null,
+      null,
+      "content://media/external/video/media/3",
+      "/storage/emulated/0/DCIM/Camera/synthetic_3.mp4",
+      "0"
+    ]
+  ]
+}
