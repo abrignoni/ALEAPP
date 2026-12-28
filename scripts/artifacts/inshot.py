@@ -25,8 +25,8 @@ __artifacts_v2__ = {
                  "mapped by loading a clip of known length: a 30 second clip gave 30000000. "
                  "Clips is how many entries its ConfigJson holds. Cover is the file under "
                  ".ProfileCover that the project's Cover field names, matched by file name within "
-                 "the same Android user; it is surfaced as an image, so the project can be "
-                 "recognised without opening anything. Label is "
+                 "the project's own store (its Android user or rollback snapshot); it is surfaced as "
+                 "an image, so the project can be recognised without opening anything. Label is "
                  "the project's name field and was empty on the tested device. "
                  "Watermark is the hasWatermark flag as stored. "
                  "A row is evidence the app saved a project, not that anything was exported. The "
@@ -83,10 +83,11 @@ import os
 import re
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, logfunc
-from scripts.artifacts.storagePathViews import android_user, store_user, unique_files
+from scripts.artifacts.storagePathViews import store_user, unique_files
 
 PROFILE_DIR = 'files/inshot/.VideoProfile/'
 COVER_DIR = 'files/inshot/.ProfileCover/'
+INSHOT_PKG = 'com.camerasideas.instashot'
 # Mapped from media of known path and length, not from published source.
 CLIP_FILE_INFO, CLIP_PATH, CLIP_DURATION, CLIP_ID = 'MCI_1', 'VFI_1', 'MCI_3', 'fileMd5'
 NAME_TIME = re.compile(r'_(\d{8})_(\d{6})(\d{3})?\.profile$')
@@ -95,6 +96,17 @@ NAME_TIME = re.compile(r'_(\d{8})_(\d{6})(\d{3})?\.profile$')
 def _files(context, test):
     return [str(f).replace('\\', '/') for f in unique_files(context)
             if test(str(f).replace('\\', '/'))]
+
+
+def _store(rel):
+    """The store a path belongs to: its Android user, or its rollback snapshot, or when
+    neither resolves the folder above the InShot package, so two unresolved stores never merge."""
+    owner = store_user(rel)
+    if owner:
+        return owner
+    text = str(rel).replace('\\', '/').lstrip('/')
+    cut = text.find(INSHOT_PKG)
+    return text[:cut].rstrip('/') if cut != -1 else text
 
 
 def _profiles(context):
@@ -150,10 +162,15 @@ def _name_time(path):
 
 @artifact_processor
 def inshot_projects(context):
-    # Key covers by (Android user, file name): two users' .ProfileCover folders can hold a
-    # cover of the same name, so a bare-name index would show one user's cover for another's.
-    covers = {(android_user(context.get_relative_path(p)), os.path.basename(p)): p
-              for p in _files(context, lambda p: COVER_DIR in p)}
+    # Key covers by (store, file name): two users' or snapshots' .ProfileCover folders can hold a
+    # cover of the same name, so a bare-name index would show one store's cover for another's. The
+    # index is built from every staged copy, not the deduplicated set, so a snapshot that kept its
+    # own project also keeps its own cover.
+    covers = {}
+    for found in context.get_files_found():
+        rel = context.get_relative_path(str(found))
+        if COVER_DIR in rel:
+            covers.setdefault((_store(rel), os.path.basename(rel)), str(found))
     data_list = []
     sources = []
     for path in _profiles(context):
@@ -161,7 +178,7 @@ def inshot_projects(context):
         if not isinstance(document, dict):
             continue
         cover_name = os.path.basename(str(document.get('Cover') or ''))
-        cover_path = covers.get((android_user(context.get_relative_path(path)), cover_name))
+        cover_path = covers.get((_store(context.get_relative_path(path)), cover_name))
         media = check_in_media(cover_path, cover_name) if cover_path else None
         data_list.append((
             _ms(document.get('CreateTime')),

@@ -68,6 +68,19 @@ class InshotTests(unittest.TestCase):
         rows = {r['Android User']: r['Cover'] for r in _projects(self.root)}
         self.assertEqual(rows, {'0': 'COV0', '10': 'COV10'})
 
+    def test_snapshot_project_keeps_its_own_cover(self):
+        # A rollback snapshot whose project differs from the live one, but whose cover is
+        # byte-identical. The dedup drops the identical cover copy, so the index must be built
+        # from every staged copy or the snapshot project's Cover goes blank.
+        pkg = 'com.camerasideas.instashot'
+        for store_dir, created in (('data/data', 1788709364000), ('data/misc_ce/0/rollback/1', 1788700000000)):
+            _profile(self.root / f'{store_dir}/{pkg}/{VP}/Video_A.profile', {'CreateTime': created, 'Cover': 'c.jpg'})
+            (self.root / f'{store_dir}/{pkg}/{PC}').mkdir(parents=True, exist_ok=True)
+            (self.root / f'{store_dir}/{pkg}/{PC}/c.jpg').write_bytes(b'SAMECOVER')
+        covers = [r['Cover'] for r in _projects(self.root)]
+        self.assertEqual(len(covers), 2)
+        self.assertTrue(all(c == 'SAMECOVER' for c in covers), covers)
+
 
 if __name__ == '__main__':
     unittest.main()

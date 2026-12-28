@@ -125,10 +125,12 @@ __artifacts_v2__ = {
                   "tested images it was a .webp where original_path named a .jpeg or .png, so it is not "
                   "a byte copy of the original. Attachment Media shows the local_path file when the "
                   "extraction holds it under the package's cache folder as a .webp, .jpg, .jpeg, .png, "
-                  ".mp4 or .gif file, matched to the message by the Android user, the package and the "
-                  "path below the package, so a file under one user's app data folder is not shown for "
-                  "a message of another user; a second Android user was not present on the tested "
-                  "images, and a path outside an app data folder carries no user in the key. On "
+                  ".mp4 or .gif file, matched within the database's own store (its Android user, or its "
+                  "rollback snapshot) by the package and the path below it, so a file from one store is "
+                  "not shown for a message of another and a snapshot message is not served the live "
+                  "file; when that store does not hold the file, Attachment Media is blank and no copy "
+                  "from another store is substituted. A second Android user and a rollback snapshot "
+                  "were not present on the tested images. On "
                   "pixel7a_a14, pixel3_a11, pixel3_a12 and hickman_a13 one row each had a cached .webp "
                   "on an Outgoing row, and no Incoming row carried a local_path. The file original_path "
                   "names is reported as a path only; the extraction is not searched for it. The cached "
@@ -204,7 +206,7 @@ import re
 import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import android_user, unique_files
+from scripts.artifacts.storagePathViews import store_user, unique_files
 
 # imofriends.db (seen under com.imo.android.imous) or imofriends_<number>.db (seen under
 # com.imo.android.imoim).
@@ -214,11 +216,8 @@ _IMOFRIENDS = re.compile(r'imofriends(?:_\d+)?\.db')
 _IMO_PACKAGE = re.compile(r'(com\.imo\.android\.imo\w+)')
 
 
-def _imo_cache_key(path):
-    """A key matching a message's imdata local_path to its staged cached copy: the Android
-    user, the IMO package, and the path below the package. Keeping the user and the full
-    sub-path apart stops a file of one user, or one cache subfolder, standing in for another.
-    Returns None for a path with no IMO package segment."""
+def _imo_split(path):
+    """(IMO package, path below the package) for a path that sits under one, else None."""
     rel = str(path).replace('\\', '/').lstrip('/')
     match = _IMO_PACKAGE.search(rel)
     if not match:
@@ -226,7 +225,18 @@ def _imo_cache_key(path):
     below = rel[match.end():].lstrip('/')
     if not below:
         return None
-    return (android_user(rel), match.group(1), below)
+    return match.group(1), below
+
+
+def _imo_owner(rel):
+    """The store a path belongs to: its Android user, or its rollback snapshot, or when
+    neither resolves the folder above the IMO package, so two unresolved stores never merge."""
+    owner = store_user(rel)
+    if owner:
+        return owner
+    text = str(rel).replace('\\', '/').lstrip('/')
+    match = _IMO_PACKAGE.search(text)
+    return text[:match.start()].rstrip('/') if match else text
 
 
 # message_delete_record.delete_type, decoded as the app encodes it (gpx.g() in the decompiled
@@ -319,17 +329,22 @@ def get_imo_messages(context):
     files_found = unique_files(context)
     data_list = []
     sources = []
-    # The app keeps its own copy of a sent or received attachment under its cache folder, named
-    # by imdata.local_path. Index those files by (Android user, package, path below the package)
-    # so a file is matched only to a message of the same user and the same package.
+    # The app keeps its own copy of a sent attachment under its cache folder, named by
+    # imdata.local_path. Index those files by (store, package, path below the package), the store
+    # being the Android user or rollback snapshot the file sits in, so a file is matched only to a
+    # message of the same store and package. The index is built from every staged copy, not the
+    # deduplicated set, so a snapshot's own copy is kept and a snapshot message is not served the
+    # live file.
     media_index = {}
-    for file_found in files_found:
+    for file_found in context.get_files_found():
         file_name = str(file_found)
         if _IMOFRIENDS.fullmatch(os.path.basename(file_name)):
             continue
-        key = _imo_cache_key(context.get_relative_path(file_name))
-        if key:
-            media_index.setdefault(key, file_name)
+        rel = context.get_relative_path(file_name)
+        split = _imo_split(rel)
+        if split:
+            package, below = split
+            media_index.setdefault((_imo_owner(rel), package, below), file_name)
     for file_found in files_found:
         file_name = str(file_found)
         if _IMOFRIENDS.fullmatch(os.path.basename(file_name)):
@@ -357,6 +372,9 @@ def get_imo_messages(context):
                 all_rows = []
             deletes, edits = _records(cursor, context, file_name)
             matched_deletes, matched_edits = set(), set()
+            # The attachment is resolved within the database's own store, so a snapshot message
+            # takes the snapshot's cache and never the live file.
+            db_owner = _imo_owner(context.get_relative_path(file_name))
 
             for row in all_rows:
                 from_id = ''
@@ -376,13 +394,13 @@ def get_imo_messages(context):
                         logfunc(f'IMO - Messages: could not read imdata JSON in '
                                 f'{context.get_relative_path(file_name)}')
                     if isinstance(imdata_dict, dict):
-                        # original_path is where the attachment sat in shared storage, often gone;
+                        # original_path is the path the attachment was read from, often gone;
                         # local_path is the app's own cached copy, which is reported as media.
                         attachmentOriginalPath = imdata_dict.get('original_path')
                         attachmentLocalPath = imdata_dict.get('local_path')
                         attachmentPath = attachmentOriginalPath or attachmentLocalPath or ''
-                        key = _imo_cache_key(attachmentLocalPath) if attachmentLocalPath else None
-                        staged = media_index.get(key) if key else None
+                        split = _imo_split(attachmentLocalPath) if attachmentLocalPath else None
+                        staged = media_index.get((db_owner,) + split) if split else None
                         if staged:
                             attachment_media = check_in_media(
                                 staged, os.path.basename(attachmentLocalPath)) or ''

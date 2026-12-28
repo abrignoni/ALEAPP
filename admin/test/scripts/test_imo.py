@@ -231,12 +231,12 @@ class ImoRecordAndCallTests(unittest.TestCase):
         self.assertTrue(source.endswith('imofriends_9.db'))
 
 
-def _msg_db(path, imdata):
+def _msg_db(path, imdata, buid='peer'):
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path)
     db.execute('CREATE TABLE messages (buid TEXT, imdata TEXT, last_message TEXT, timestamp INTEGER, '
                'message_type INTEGER, message_read INTEGER)')
-    db.execute('INSERT INTO messages VALUES (?, ?, ?, 1767225600000000000, 1, 1)', ('peer', imdata, 'hi'))
+    db.execute('INSERT INTO messages VALUES (?, ?, ?, 1767225600000000000, 1, 1)', (buid, imdata, 'hi'))
     db.commit()
     db.close()
 
@@ -288,6 +288,44 @@ class ImoMediaTests(unittest.TestCase):
             rows = [r for r in _rows(self.root) if r['Row Source'] == 'messages']
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]['Attachment Media'], 'MEDIA')
+
+    def _snapshot_pair(self, live_bytes, snap_bytes):
+        """A live store and a differing rollback snapshot of it, both naming the same cached
+        file. Writes the snapshot cache only when snap_bytes is not None. Returns the package."""
+        pkg = 'com.imo.android.imous'
+        local = '/data/user/0/%s/cache/IMG.webp' % pkg
+        _msg_db(self.root / f'data/data/{pkg}/databases/imofriends.db',
+                '{"local_path": "%s"}' % local, buid='live')
+        _msg_db(self.root / f'data/misc_ce/0/rollback/1/{pkg}/databases/imofriends.db',
+                '{"local_path": "%s"}' % local, buid='snap')
+        _cache_file(self.root / f'data/data/{pkg}/cache/IMG.webp', live_bytes)
+        if snap_bytes is not None:
+            _cache_file(self.root / f'data/misc_ce/0/rollback/1/{pkg}/cache/IMG.webp', snap_bytes)
+        return pkg
+
+    def _by_store(self, rows):
+        return {('snapshot' if 'rollback' in r['Database'] else 'live'): r['Attachment Media']
+                for r in rows if r['Row Source'] == 'messages'}
+
+    def test_snapshot_message_takes_its_own_file_not_the_live_one(self):
+        # A rollback snapshot whose cached file differs from the live copy must show its own.
+        self._snapshot_pair(b'LIVE', b'SNAP')
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            got = self._by_store(_rows(self.root))
+        self.assertEqual(got, {'live': 'LIVE', 'snapshot': 'SNAP'})
+
+    def test_snapshot_and_live_sharing_identical_bytes_each_show_the_file(self):
+        self._snapshot_pair(b'SAME', b'SAME')
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            got = self._by_store(_rows(self.root))
+        self.assertEqual(got, {'live': 'SAME', 'snapshot': 'SAME'})
+
+    def test_snapshot_without_its_cache_file_is_blank_not_the_live_file(self):
+        # No snapshot cache present: the snapshot message is blank, never served the live file.
+        self._snapshot_pair(b'LIVE', None)
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            got = self._by_store(_rows(self.root))
+        self.assertEqual(got, {'live': 'LIVE', 'snapshot': ''})
 
     def test_malformed_imdata_keeps_its_row(self):
         pkg = 'com.imo.android.imous'
