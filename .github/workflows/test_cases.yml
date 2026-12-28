@@ -59,6 +59,9 @@ jobs:
             requirements.txt
             requirements-msl-lock.txt
 
+      - name: Restore the heicreader wheel
+        uses: ./.github/actions/heicreader-wheel
+
       - name: Install runtime dependencies
         run: python admin/scripts/install_requirements.py
 

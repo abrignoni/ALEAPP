@@ -54,15 +54,15 @@ class InstallRequirementsTests(unittest.TestCase):
 
     def test_main_reinstalls_only_the_git_lines(self):
         calls = []
-        real_run, real_download, real_version = install.subprocess.run, install.download_checked, \
+        real_run, real_download, real_version = install.subprocess.run, install.checked_wheel, \
             install.importlib.metadata.version
         install.subprocess.run = lambda command, **kwargs: calls.append(command)
-        install.download_checked = lambda *args, **kwargs: None
+        install.checked_wheel = lambda *args, **kwargs: None
         install.importlib.metadata.version = lambda name: '1.2.1'
         try:
             install.main([])
         finally:
-            install.subprocess.run, install.download_checked = real_run, real_download
+            install.subprocess.run, install.checked_wheel = real_run, real_download
             install.importlib.metadata.version = real_version
         forced = [command for command in calls if '--force-reinstall' in command]
         self.assertEqual(len(forced), 1)

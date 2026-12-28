@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/python_runtime_contract.yml'
+      - '.github/actions/heicreader-wheel/action.yml'
       - 'README.md'
       - 'requirements.txt'
       # The job runs the whole admin/test/scripts suite, so trigger on all of it
@@ -35,6 +36,7 @@ on:
       - main
     paths:
       - '.github/workflows/python_runtime_contract.yml'
+      - '.github/actions/heicreader-wheel/action.yml'
       - 'requirements.txt'
       - 'requirements-msl-lock.txt'
       - 'admin/scripts/install_requirements.py'
@@ -69,6 +71,9 @@ jobs:
             requirements.txt
             requirements-msl-lock.txt
 
+      - name: Restore the heicreader wheel
+        uses: ./.github/actions/heicreader-wheel
+
       - name: Install runtime dependencies
         run: python admin/scripts/install_requirements.py
 
@@ -97,6 +102,9 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             requirements-msl-lock.txt
+
+      - name: Restore the heicreader wheel
+        uses: ./.github/actions/heicreader-wheel
 
       - name: Install runtime dependencies with the lock
         run: python admin/scripts/install_requirements.py
@@ -140,6 +148,9 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             requirements-msl-lock.txt
+
+      - name: Restore the heicreader wheel
+        uses: ./.github/actions/heicreader-wheel
 
       - name: Install runtime dependencies from wheels with the lock (Windows)
         if: runner.os == 'Windows' && github.event_name != 'schedule'
