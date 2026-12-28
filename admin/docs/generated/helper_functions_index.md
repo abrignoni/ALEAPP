@@ -35,7 +35,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 25 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
 | 22 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
 | 18 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
-| 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
+| 17 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
 | 8 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
 | 7 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
 | 6 | `logdevinfo` | `logdevinfo(message='')` | (no docstring) |
