@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "key in the extraction's Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -63,7 +63,7 @@ __artifacts_v2__ = {
                        "extraction's Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -111,7 +111,7 @@ __artifacts_v2__ = {
                        "extraction's Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -158,7 +158,7 @@ __artifacts_v2__ = {
                        "extraction's Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -209,7 +209,7 @@ __artifacts_v2__ = {
                        "decrypted with the key in the extraction's Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Information",
         "notes": (
@@ -265,7 +265,7 @@ __artifacts_v2__ = {
                        "decrypted with the key in the extraction's Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Information",
         "notes": (
@@ -323,7 +323,7 @@ __artifacts_v2__ = {
                        "state entry with its screen_state, user_present and use_keyguard values.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-17",
-        "last_update_date": "2026-11-17",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Information",
         "notes": (
@@ -388,7 +388,7 @@ __artifacts_v2__ = {
                        "decrypted with the key in the extraction's Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Information",
         "notes": (
@@ -448,7 +448,7 @@ __artifacts_v2__ = {
                        "decrypted with the key in the extraction's Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Information",
         "notes": (
@@ -504,7 +504,7 @@ __artifacts_v2__ = {
                        "Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Information",
         "notes": (
@@ -560,7 +560,7 @@ __artifacts_v2__ = {
                        "Secrets/secrets.json.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Information",
         "notes": (
@@ -617,10 +617,9 @@ import datetime
 import hashlib
 import json
 import os
-import pathlib
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, logfunc
+from scripts.ilapfuncs import artifact_processor, get_sqlite_db_path, logfunc
 from scripts.sqlcipher_decrypt import decrypt_sqlcipher_db
 from scripts.artifacts.storagePathViews import android_user, unique_files
 
@@ -759,7 +758,7 @@ def _databases(context, package, file_name):
 
 def _rows(decrypted, table, columns, order):
     """Rows as dicts with every wanted column, None where this schema lacks one."""
-    db = sqlite3.connect(pathlib.Path(decrypted).absolute().as_uri() + '?mode=ro', uri=True)
+    db = sqlite3.connect(f'file:{get_sqlite_db_path(os.path.abspath(decrypted))}?mode=ro', uri=True)
     try:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
             return []

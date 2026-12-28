@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Rendering the platform recorded for an app on one day, with the window it covers and the app version",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-12-24",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Installed Apps",
         "sample_data": {
@@ -192,7 +192,7 @@ def graphics_stats(context):
             continue
         if os.path.basename(file_found) != 'total':
             continue
-        parts = file_found.replace('\\\\', '/').split('/')
+        parts = file_found.replace('\\', '/').split('/')
         bucket = parts[-4] if len(parts) >= 4 else ''
         try:
             with open(file_found, 'rb') as handle:
