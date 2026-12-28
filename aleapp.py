@@ -19,7 +19,7 @@ from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_
 from scripts.ilapfuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.html_safe import esc
 from leapp_functions.app.output import validate_output_folder_available
-from leapp_functions.app.platform import long_path, short_path
+from leapp_functions.app.platform import full_path, long_path, short_path
 from leapp_functions import leapp
 from leapp_functions.app import heic_check
 from scripts.version_info import check_runtime_dependencies
@@ -281,7 +281,7 @@ def main():
 
     args = parser.parse_args()
     # -i takes one path, or with -t raw the several images of a RAID set
-    args.input_paths = [os.path.abspath(path) if path else path for path in args.input_path or []]
+    args.input_paths = [full_path(path) for path in args.input_path or []]
     args.input_path = args.input_paths[0] if args.input_paths else None
     if args.html_row_limit < 0:
         parser.error('--html_row_limit must be 0 or a positive number of rows')
