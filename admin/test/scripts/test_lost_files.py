@@ -24,6 +24,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from leapp_functions import leapp  # pylint: disable=wrong-import-position
 from leapp_functions.app.gui.results import notices  # pylint: disable=wrong-import-position
+from leapp_functions.app.platform import full_path  # pylint: disable=wrong-import-position
 from scripts import raw_image, search_files  # pylint: disable=wrong-import-position
 
 FOLDER = 'Evidence folders that could not be listed: 1.'
@@ -74,7 +75,7 @@ class LostFilesTest(unittest.TestCase):
         return path
 
     def check(self, seeker, writer):
-        """One file cannot be written: it counts once for two patterns, and not once it was written."""
+        """One file cannot be written: it counts once for two patterns, and still when it was written later."""
         self.addCleanup(seeker.cleanup)
         with mock.patch.object(search_files, writer, side_effect=FULL):
             self.quiet(seeker.search, '*/one.txt')
@@ -82,7 +83,7 @@ class LostFilesTest(unittest.TestCase):
         self.assertIn('No space left on device', log)
         self.assertEqual(seeker.lost_files, 1)
         self.quiet(seeker.search, '*/notes/*')
-        self.assertEqual(seeker.lost_files, 0)
+        self.assertEqual(seeker.lost_files, 1)
 
     def test_a_folder(self):
         self.check(self.quiet(search_files.FileSeekerDir, self.input, self.data)[0], 'copy2')
@@ -93,7 +94,7 @@ class LostFilesTest(unittest.TestCase):
             self.quiet(seeker.search, '*/one.txt')
         self.assertEqual(seeker.lost_files, 1)
         self.quiet(seeker.search, '*/notes/*')
-        self.assertEqual(seeker.lost_files, 0)
+        self.assertEqual(seeker.lost_files, 1)
         seeker.cleanup()
 
     def test_a_tar(self):
@@ -116,13 +117,13 @@ class LostFilesTest(unittest.TestCase):
             shutil.copyfileobj(source, out)
         seeker = self.quiet(raw_image.FileSeekerRaw, image, self.data)[0]
         self.addCleanup(seeker.cleanup)
+        self.quiet(seeker.search, '*')
+        self.assertEqual(seeker.lost_files, 0)
         for result in ({'side_effect': FULL}, {'return_value': None}):
             with mock.patch.object(seeker, '_stage', **result):
                 self.quiet(seeker.search, '*', force=True)
             files = [name for name in seeker.name_list if not name.endswith('/')]
             self.assertGreaterEqual(seeker.lost_files, len(files))
-        self.quiet(seeker.search, '*', force=True)
-        self.assertEqual(seeker.lost_files, 0)
 
     def test_a_damaged_member_of_a_zip(self):
         seeker = self.quiet(search_files.FileSeekerZip, self.make_zip(damage=True), self.data)[0]
@@ -167,6 +168,24 @@ class LostFilesTest(unittest.TestCase):
         self.assertGreater(folders, 0)
         self.assertEqual(seeker.losses, [f'Evidence folders that could not be listed: {folders:,}.'])
 
+    def test_a_folder_that_is_gone_is_not_a_lost_file(self):
+        seeker = self.quiet(search_files.FileSeekerDir, self.input, self.data)[0]
+        shutil.rmtree(os.path.join(self.input, 'notes'))
+        self.quiet(seeker.search, '*/notes*')
+        self.assertEqual(seeker.lost_files, 2)
+
+    @unittest.skipIf(sys.platform == 'win32', 'Windows takes a .. out before it follows a link')
+    def test_a_full_path_names_the_same_file(self):
+        os.makedirs(os.path.join(self.root, 'elsewhere', 'folder'))
+        os.symlink(os.path.join(self.root, 'elsewhere', 'folder'), os.path.join(self.root, 'link'))
+        pathlib.Path(self.root, 'elsewhere', 'here').touch()
+        typed = os.path.join(self.root, 'link', '..', 'here')
+        self.assertTrue(os.path.samefile(full_path(typed), typed))
+        seeker = self.quiet(search_files.FileSeekerFile, typed, self.data)[0]
+        self.assertTrue(os.path.samefile(seeker.single_file_abs_path, typed))
+        self.assertEqual(full_path('./in/'), os.path.join(os.getcwd(), 'in'))
+        self.assertEqual(full_path(''), '')
+
     @unittest.skipIf(sys.platform == 'win32', 'a link needs a right that a Windows user may not have')
     def test_a_link_that_leads_nowhere_is_not_a_lost_file(self):
         os.symlink('nowhere', os.path.join(self.input, 'notes', 'link.txt'))
@@ -176,11 +195,13 @@ class LostFilesTest(unittest.TestCase):
 
     @mock.patch('leapp_functions.app.gui.results.lava_only_count', return_value=0)
     def test_the_results_screen(self, _count):
-        summary = SimpleNamespace(errors=[], losses=[FOLDER, LINE])
+        summary = SimpleNamespace(errors=[], losses=[FOLDER, LINE], heic_not_converted=2)
         worker = SimpleNamespace(shown=SimpleNamespace(outcome='done', summary=summary))
         self.assertEqual(notices(worker), [('attention', f'{loss} The log on the Run screen names them.')
-                                           for loss in (FOLDER, LINE)])
-        summary.losses = ()
+                                           for loss in (FOLDER, LINE)]
+                         + [('attention', 'HEIC photos that could not be converted: 2. '
+                             'The report links the originals.')])
+        summary.losses, summary.heic_not_converted = (), 0
         self.assertEqual(notices(worker), [('ok', 'Nothing needs your attention.')])
 
     def run_leapp(self, name, *source):
