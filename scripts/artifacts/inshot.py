@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "open count",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
@@ -24,12 +24,17 @@ __artifacts_v2__ = {
                  "file's openCount. Timeline Duration is MediaClipConfig.MCC_2 in microseconds, "
                  "mapped by loading a clip of known length: a 30 second clip gave 30000000. "
                  "Clips is how many entries its ConfigJson holds. Cover is the file under "
-                 ".ProfileCover that the project's Cover field names; it is surfaced as "
-                 "an image, so the project can be recognised without opening anything. Label is "
+                 ".ProfileCover that the project's Cover field names, matched by file name within "
+                 "the same Android user; it is surfaced as an image, so the project can be "
+                 "recognised without opening anything. Label is "
                  "the project's name field and was empty on the tested device. "
                  "Watermark is the hasWatermark flag as stored. "
                  "A row is evidence the app saved a project, not that anything was exported. The "
-                 "media the project refers to is reported by the Project Clips artifact.",
+                 "media the project refers to is reported by the Project Clips artifact. "
+                 "Android User is the Android user whose app data folder the .profile file was read "
+                 "from, taken from its path; a file in a rollback snapshot reads as the user followed "
+                 "by the snapshot id. On the tested extraction it was user 0; a second user and a "
+                 "snapshot were not exercised.",
         "paths": ('*/com.camerasideas.instashot/files/inshot/.VideoProfile/*.profile',
                   '*/com.camerasideas.instashot/files/inshot/.ProfileCover/*'),
         "output_types": "standard",
@@ -40,7 +45,7 @@ __artifacts_v2__ = {
         "description": "Media files referenced by InShot projects, with the fileMd5 value stored for each",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-09-06",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Photos & Media",
         "sample_data": {
@@ -63,7 +68,10 @@ __artifacts_v2__ = {
                  "of those reproduced none of it, so what the value covers was not established "
                  "and it is reported as stored. Do not try to match it against a file hash. "
                  "A row records what the project referred to, not that the media was exported or "
-                 "shared.",
+                 "shared. Android User is the Android user whose app data folder the .profile file "
+                 "was read from, taken from its path; a file in a rollback snapshot reads as the user "
+                 "followed by the snapshot id. On the tested extraction it was user 0; a second user "
+                 "and a snapshot were not exercised.",
         "paths": ('*/com.camerasideas.instashot/files/inshot/.VideoProfile/*.profile',),
         "output_types": "standard",
         "artifact_icon": "video",
@@ -75,7 +83,7 @@ import os
 import re
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, store_user, unique_files
 
 PROFILE_DIR = 'files/inshot/.VideoProfile/'
 COVER_DIR = 'files/inshot/.ProfileCover/'
@@ -142,7 +150,10 @@ def _name_time(path):
 
 @artifact_processor
 def inshot_projects(context):
-    covers = {os.path.basename(p): p for p in _files(context, lambda p: COVER_DIR in p)}
+    # Key covers by (Android user, file name): two users' .ProfileCover folders can hold a
+    # cover of the same name, so a bare-name index would show one user's cover for another's.
+    covers = {(android_user(context.get_relative_path(p)), os.path.basename(p)): p
+              for p in _files(context, lambda p: COVER_DIR in p)}
     data_list = []
     sources = []
     for path in _profiles(context):
@@ -150,7 +161,7 @@ def inshot_projects(context):
         if not isinstance(document, dict):
             continue
         cover_name = os.path.basename(str(document.get('Cover') or ''))
-        cover_path = covers.get(cover_name)
+        cover_path = covers.get((android_user(context.get_relative_path(path)), cover_name))
         media = check_in_media(cover_path, cover_name) if cover_path else None
         data_list.append((
             _ms(document.get('CreateTime')),
@@ -162,15 +173,17 @@ def inshot_projects(context):
             len(_clips(document)),
             str(document.get('hasWatermark')),
             media or '',
-            context.get_relative_path(path)))
+            store_user(context.get_relative_path(path))))
         if path not in sources:
             sources.append(path)
 
-    data_list.sort(key=lambda row: row[0], reverse=True)
+    # Created is a datetime or '' (no CreateTime); the bool keeps the two apart so a mixed
+    # sort does not raise and projects with no time sort last.
+    data_list.sort(key=lambda row: (row[0] != '', row[0]), reverse=True)
     data_headers = (
         ('Created', 'datetime'), 'File Name Time (as stored)', 'Project File',
         'Label', 'Open Count', 'Timeline Duration (microseconds)', 'Clips',
-        'Watermark (as stored)', ('Cover', 'media'), 'Source File')
+        'Watermark (as stored)', ('Cover', 'media'), 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -197,12 +210,12 @@ def inshot_project_clips(context):
                 info.get(CLIP_PATH) or '',
                 clip.get(CLIP_DURATION),
                 info.get(CLIP_ID) or '',
-                context.get_relative_path(path)))
+                store_user(context.get_relative_path(path))))
         if seen and path not in sources:
             sources.append(path)
 
-    data_list.sort(key=lambda row: (row[0], row[2]), reverse=True)
+    data_list.sort(key=lambda row: (row[0] != '', row[0], row[2]), reverse=True)
     data_headers = (
         ('Project Created', 'datetime'), 'Project File', 'Position', 'Media Path',
-        'Clip Duration (microseconds)', 'File Id (as stored, not a file hash)', 'Source File')
+        'Clip Duration (microseconds)', 'File Id (as stored, not a file hash)', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
