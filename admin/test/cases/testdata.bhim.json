@@ -1,0 +1,86 @@
+{
+  "case1": {
+    "description": "Synthetic fixture built by admin/test/scripts/bhim_stores_fixture.py: an encrypted Realm written by Realm's own JavaScript SDK with the app's class and property names, a preferences file holding its key, and a MoEngage database, for two Android users with different keys. Every account, person, id, amount and time is invented. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "synthetic (built by bhim_stores_fixture.py, no extraction)",
+      "os": "Windows-11",
+      "timestamp": "2026-12-23T00:00:00",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-23T00:00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_bhim_transactions": {
+        "search_patterns": [
+          "*/in.org.npci.upiapp/files/default.realm",
+          "*/in.org.npci.upiapp/shared_prefs/BHIMPreferences.xml"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_bhim_circle_transactions": {
+        "search_patterns": [
+          "*/in.org.npci.upiapp/files/default.realm",
+          "*/in.org.npci.upiapp/shared_prefs/BHIMPreferences.xml"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_bhim_chat_transactions": {
+        "search_patterns": [
+          "*/in.org.npci.upiapp/files/default.realm",
+          "*/in.org.npci.upiapp/shared_prefs/BHIMPreferences.xml"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_bhim_people": {
+        "search_patterns": [
+          "*/in.org.npci.upiapp/files/default.realm",
+          "*/in.org.npci.upiapp/shared_prefs/BHIMPreferences.xml"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_bhim_account": {
+        "search_patterns": [
+          "*/in.org.npci.upiapp/shared_prefs/BHIMPreferences.xml"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_bhim_app_events": {
+        "search_patterns": [
+          "*/in.org.npci.upiapp/databases/MOEInteractions*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

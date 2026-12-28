@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "module_name": "bhim",
+    "artifact_name": "BHIM People",
+    "function_name": "get_bhim_people",
+    "case_number": "case1",
+    "number_of_columns": 10,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 214,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bhim/testdata.bhim.get_bhim_people.case1.zip",
+    "start_time": "2026-12-23T03:05:44.196925+00:00",
+    "end_time": "2026-12-23T03:05:44.279467+00:00",
+    "run_time_seconds": 0.008918046951293945,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-23T08:35:44.256295",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Registered Name",
+    "UPI ID",
+    "Number",
+    "Type (as stored)",
+    "Favourite (as stored)",
+    "Recent (as stored)",
+    "New UPI ID (as stored)",
+    "ID",
+    "Copy",
+    "Android User"
+  ],
+  "data": [
+    [
+      "RAVI SYNTHETIC",
+      "ravi.synth@upi",
+      "910000000002",
+      "VPA",
+      "True",
+      "True",
+      "False",
+      "SYNTHPPL0001",
+      "Current",
+      "0"
+    ],
+    [
+      "MEENA SYNTHETIC",
+      "meena.synth@upi",
+      "",
+      "VPA",
+      "False",
+      "True",
+      "",
+      "SYNTHPPL0002",
+      "Current",
+      "0"
+    ],
+    [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "SYNTHPPL0003",
+      "Current",
+      "0"
+    ],
+    [
+      "ASHA SYNTHETIC",
+      "asha.synth@upi",
+      "",
+      "VPA",
+      "True",
+      "",
+      "",
+      "SYNTHPPL0101",
+      "Current",
+      "10"
+    ]
+  ]
+}
