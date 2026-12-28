@@ -917,6 +917,8 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | class `FileSeekerBase` | `FileSeekerBase()` | Abstract base class for file seeking operations. |
 | | `FileSeekerBase.search` | `search(self, filepattern, return_on_first_hit=False)` | Returns a list of paths for files/folders that matched |
 | | `FileSeekerBase.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | A PeekedFile for each file filepattern matches, holding its first size bytes, |
+| | `FileSeekerBase.lost_files` | property | How many files of the evidence could not be read or written. A file is counted once, |
+| | `FileSeekerBase.losses` | property | A sentence for each kind of loss: folders of the evidence that could not be listed, and |
 | | `FileSeekerBase.cleanup` | `cleanup(self)` | close any open handles |
 | 0 | class `FileSeekerTar` | `FileSeekerTar(tar_file_path, data_folder)` | This is a class that extends FileSeekerBase to facilitate searching and extracting files |
 | | `FileSeekerTar.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | Each file member filepattern matches, as search() matches it, read only as far |
