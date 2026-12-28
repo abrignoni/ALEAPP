@@ -70,7 +70,7 @@ def validate_args(args):
     if not output_folder_valid:
         raise argparse.ArgumentError(None, output_folder_error)
 
-    if args.t in ('file', 'ram') and not os.path.isfile(os.path.abspath(args.input_path)):
+    if args.t in ('file', 'ram') and not os.path.isfile(args.input_path):
         raise argparse.ArgumentError(None, f'INPUT path \'{args.input_path}\' is not a file. Type "{args.t}" requires a '
                                            f'single file input. Run the program again.')
 
