@@ -70,8 +70,6 @@ def _sec_to_utc(value):
 def _iter_trip_files(context):
     for file_found in context.get_files_found():
         file_found = str(file_found)
-        if file_found.startswith('\\\\?\\'):
-            file_found = file_found[4:]
         relative_path = context.get_relative_path(file_found).replace('\\', '/')
         if _TRIP_PATH_RE.search(relative_path):
             try:
