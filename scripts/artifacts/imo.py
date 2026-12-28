@@ -399,8 +399,9 @@ def get_imo_messages(context):
                 if edit is not None:
                     matched_edits.add(key)
                 edit_time, edit_status = edit if edit is not None else ('', '')
-                data_list.append((timestamp, edit_time, row[4], from_id, row[0], row[2], to_id, row[5],
-                                  attachmentPath, attachment_media, f'{database}/{row[0]}', database,
+                data_list.append((timestamp, edit_time, row[4], from_id, row[0], row[2],
+                                  attachment_media, to_id, row[5], attachmentPath,
+                                  f'{database}/{row[0]}', database,
                                   deletion, edit_status, 'messages'))
             database = context.get_relative_path(file_name)
             # A record whose message row is gone is still reported, on a row of its own.
@@ -421,10 +422,10 @@ def get_imo_messages(context):
         'From ID',
         'Chat Partner',
         'Last Message',
+        ('Attachment Media', 'media'),
         'To ID',
         'Message Read',
         'Attachment',
-        ('Attachment Media', 'media'),
         'Conversation Key',
         'Database',
         'Deletion Type',
