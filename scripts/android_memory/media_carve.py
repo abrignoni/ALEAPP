@@ -296,8 +296,6 @@ def carve(m, outdir, hits, progress=print):
     """Return one row per distinct carved file (by SHA-256); files are written to outdir.
     hits: one of the lists of candidates()."""
     outdir = str(outdir)
-    if outdir.startswith('\\\\?\\'):                # ALEAPP passes extended-length paths
-        outdir = outdir[4:]
     os.makedirs(outdir, exist_ok=True)
     found = {}
     for o, stop, ext, status, info, h in hits:
