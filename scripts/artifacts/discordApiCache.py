@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "where the cache holds one. One row per distinct message id.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-10-23",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from cache/http-cache, an OkHttp DiskLruCache: <hash>.0 holds the URL, status line and "
@@ -15,37 +15,35 @@ __artifacts_v2__ = {
                  "a JSON list of message objects in the shape the Discord developer documentation describes "
                  "(https://discord.com/developers/docs/resources/message); the same message id appears in up to 5 "
                  "cached pages on the tested images and is reported once with the number of pages holding it. "
-                 "Direction is Outgoing when the author id equals an account id taken from the "
-                 "kv-storage/@account.<id> folder names in the same app container, Incoming for any other author, "
-                 "and blank when no account folder was found (every message on the tested images had one). "
+                 "Direction is Outgoing when the author id equals an account id of the same app container, "
+                 "Incoming for any other author, and blank when none was found (not seen on the tested images). The account ids come from the "
+                 "kv-storage/@account.<id> folder names and from the settings files (user_id_cache and "
+                 "MultiAccountStore in CacheStore.xml, CACHE_KEY_CURRENT_USER_ID in DiscordNotificationClient.xml). "
                  "Attachment renders the first attachment whose URL path (scheme, host and path, ignoring the "
                  "signature and size parameters) equals the URL of a cached image entry, taking the largest cached "
-                 "copy; Attachment Filenames and Attachment URLs list every attachment as stored. Of the 21 "
-                 "attachments on the tested images 13 rendered, 7 had no cached copy and 1 was cached as a short "
-                 "text/plain response. Message Type is the type value as stored (0 DEFAULT, 3 CALL, 7 USER_JOIN, "
-                 "19 REPLY per the same documentation; 152, 8, 2 and 7 messages on the tested images). Call Ended "
-                 "and Call Participants come from the call object of the 8 call messages. Also In kv-storage is "
+                 "copy; Attachment Filenames and Attachment URLs list every attachment as stored. "
+                 "On the tested images some attachments had no cached copy. Message Type is the type value as stored (0 DEFAULT, 3 CALL, 7 USER_JOIN, "
+                 "19 REPLY per the same documentation). Call Ended "
+                 "and Call Participants come from the call object of a call message. Also In kv-storage is "
                  "Yes when the same message id is in the messages0 table of the container's kv-storage database, "
-                 "which the Discord Chats artifact reads: 169 cached messages on 5 of 31 tested images (92, 38, "
-                 "25, 7 and 7), of which 111 were also in kv-storage and 58 only in the cache; 2 kv-storage "
-                 "messages on one image were not in any cached page. Edited Timestamp and Pinned were blank on "
-                 "every cached message of the tested images (no edited or pinned message was cached), Mentions was "
-                 "filled only on one image and Reply To Message ID on two, and every image's messages came from "
-                 "one account (the value in Account IDs), on four of the five images in one Channel ID. "
-                 "Conversation, Server Name, Server ID, Channel Name and DM Recipients come from the channel and server records the app caches in the kv_cache0 table of the kv-storage databases in the same app container, matched on Channel ID. For a server channel, Conversation is the server name (or the server id when no server record is cached) and #channel name; for a channel with no guild_id it is the channel name, or 'DM:' and the recipients from the record's rawRecipients (username and user id). When rawRecipients is absent the ids in recipients are used. The DM label is given to any cached channel with no guild_id and no name; the channel type is not checked. In tested samples every such channel had type 1, which the Discord Developer Documentation lists as a direct message between users (https://docs.discord.com/developers/resources/channel). When the channel is not cached those columns are blank and Conversation shows the Channel ID (not exercised on the tested images; every channel was cached). In tested samples every row resolved: 70 of 92 "
-                 "on pixel7a_a14 in a server channel and 22 in a channel with no guild_id, and all rows on "
-                 "falken_a326u_a13 (25), userb2_a13 (38) and hc_pixel8pro_a16 (7) in a channel with no "
-                 "guild_id. Channel Name was blank on every row in a channel with no guild_id.",
+                 "which the Discord Chats artifact reads; on the tested images many cached messages were not there. Edited Timestamp and Pinned were blank on "
+                 "every cached message of the tested images. "
+                 "Conversation, Server Name, Server ID, Channel Name and DM Recipients come from the channel and server records the app caches in the kv_cache0 table of the kv-storage databases in the same app container, matched on Channel ID. For a server channel, Conversation is the server name (or the server id when no server record is cached) and #channel name; for a channel with no guild_id it is the channel name, or 'DM:' and the recipients from the record's rawRecipients (username and user id). When rawRecipients is absent the ids in recipients are used. The DM label is given to any cached channel with no guild_id and no name; the channel type is not checked. In tested samples every such channel had type 1, which the Discord Developer Documentation lists as a direct message between users (https://docs.discord.com/developers/resources/channel). When the channel is not cached those columns are blank and Conversation shows the Channel ID, as on every row of hickman_a13, which has no kv-storage folder. Channel Name was blank on every row in a channel with no guild_id.",
         "paths": ('*/com.discord/cache/http-cache/journal',
                   '*/com.discord/cache/http-cache/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].[01]',
-                  '*/com.discord/files/kv-storage/@account.*/a*'),
+                  '*/com.discord/files/kv-storage/@account.*/a*',
+                  '*/com.discord/shared_prefs/CacheStore.xml',
+                  '*/com.discord/shared_prefs/DiscordNotificationClient.xml'),
         "output_types": "standard",
         "artifact_icon": "message-square",
         "sample_data": {
             "falken_a326u_a13": "Android 13 | com.discord | 25 rows",
             "hc_pixel8pro_a16": "Android 16 | com.discord vc 333012 | 7 rows",
             "hc_pixel8pro_a17": "Android 17 | com.discord | 7 rows",
+            "hickman_a13": "Android 13 | com.discord | 67 rows",
             "pixel7a_a14": "Android 14 | com.discord vc 239015 | 92 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.discord | 128 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.discord | 128 rows",
             "samsungs20_a13": "Android 13 | com.discord vc 310011 | 0 rows",
             "userb2_a13": "Android 13 | com.discord vc 255014 | 38 rows",
         },
@@ -69,7 +67,7 @@ __artifacts_v2__ = {
                        "stored. One row per distinct user id.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from the same cache as the Cached Messages artifact. The cache holds the "
@@ -77,9 +75,8 @@ __artifacts_v2__ = {
                  "at the Cached time, not who the account holder is or why it was fetched. "
                  "Values are reported as stored; Connected "
                  "Accounts joins each account's type and name. A user fetched more than once is reported once, "
-                 "from the earliest cached response, with the number of cached copies. On the 9 profiles of the 5 "
-                 "tested images that held one, Bio, Pronouns, Connected Accounts and Premium Since were blank, and "
-                 "Mutual Server IDs and Legacy Username were each filled on 1.",
+                 "from the earliest cached response, with the number of cached copies. On the "
+                 "tested images Pronouns, Connected Accounts and Premium Since were blank on every profile.",
         "paths": ('*/com.discord/cache/http-cache/journal',
                   '*/com.discord/cache/http-cache/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].[01]'),
         "output_types": "standard",
@@ -88,7 +85,10 @@ __artifacts_v2__ = {
             "falken_a326u_a13": "Android 13 | com.discord | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.discord vc 333012 | 2 rows",
             "hc_pixel8pro_a17": "Android 17 | com.discord | 2 rows",
+            "hickman_a13": "Android 13 | com.discord | 1 row",
             "pixel7a_a14": "Android 14 | com.discord vc 239015 | 2 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.discord | 2 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.discord | 2 rows",
             "samsungs20_a13": "Android 13 | com.discord vc 310011 | 2 rows",
             "userb2_a13": "Android 13 | com.discord vc 255014 | 1 row",
         },
@@ -100,25 +100,22 @@ __artifacts_v2__ = {
                        "image where the body is one.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-05",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
         "notes": "One row per <hash>.0 metadata file in cache/http-cache whose first line is a URL. Sent and "
                  "Received are the OkHttp-Sent-Millis and OkHttp-Received-Millis headers OkHttp writes into the "
-                 "entry (Unix milliseconds; present on all 317 entries of the tested images). "
+                 "entry (Unix milliseconds). "
                  "OkHttp at release parent-5.5.0 caches GET responses only (Cache.kt put, "
                  "https://github.com/square/okhttp/blob/parent-5.5.0/okhttp/src/commonJvmAndroid/kotlin/okhttp3/Cache.kt#L231); "
                  "the OkHttp version bundled in the tested Discord builds was not established. No "
                  "method column is reported. Media renders the body when its bytes are a JPEG, "
                  "PNG, GIF or WebP image and the response is not compressed: the attachment "
-                 "images, avatars, server icons and stickers the app fetched (55 of the 317 "
-                 "entries on the tested images; 255 bodies are JSON). Journal State "
+                 "images, avatars, server icons and stickers the app fetched. Journal State "
                  "is the last CLEAN, DIRTY or REMOVE line for the entry's key in the cache's journal, blank when "
-                 "the key is not in the journal; it was CLEAN on every entry of the tested images. 6 of the 31 "
-                 "tested images held the cache (86, 57, 53, 46, 46 and 29 entries). This is the Android "
-                 "counterpart of the iOS Discord Cache artifact. Status Line was HTTP/1.1 200 or HTTP/1.1 404 on "
-                 "every entry (200 only on one image), three images held JSON bodies only (Content Type "
-                 "application/json), and on one image every body was gzip-encoded (Content Encoding gzip).",
+                 "the key is not in the journal; it was CLEAN on every entry of the tested images. "
+                 "This is the Android "
+                 "counterpart of the iOS Discord Cache artifact.",
         "paths": ('*/com.discord/cache/http-cache/journal',
                   '*/com.discord/cache/http-cache/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].[01]'),
         "output_types": "standard",
@@ -127,7 +124,10 @@ __artifacts_v2__ = {
             "falken_a326u_a13": "Android 13 | com.discord | 29 rows",
             "hc_pixel8pro_a16": "Android 16 | com.discord vc 333012 | 46 rows",
             "hc_pixel8pro_a17": "Android 17 | com.discord | 46 rows",
+            "hickman_a13": "Android 13 | com.discord | 31 rows",
             "pixel7a_a14": "Android 14 | com.discord vc 239015 | 86 rows",
+            "samsung_a166u_a16_known_20261116": "Android 16 | com.discord | 49 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.discord | 49 rows",
             "samsungs20_a13": "Android 13 | com.discord vc 310011 | 53 rows",
             "userb2_a13": "Android 13 | com.discord vc 255014 | 57 rows",
         },
@@ -143,10 +143,10 @@ import sys
 from datetime import datetime, timezone
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.discordAccounts import account_ids, folder_key
+from scripts.artifacts.storagePathViews import android_user, unique_files
 from scripts.artifacts.discordServers import discord_channel_context, discord_kv_lookup
 
-_PACKAGE = 'com.discord'
 _ENTRY = re.compile(r'^([0-9a-f]{32})\.([01])$')
 _MESSAGES = re.compile(r'/api/v\d+/channels/(\d+)/messages(?:\?|$)')
 _PROFILE = re.compile(r'/api/v\d+/users/(\d+)/profile(?:\?|$)')
@@ -233,24 +233,18 @@ def _read_journal(path):
     return states
 
 
-def _container_key(context, file_found):
-    """A key shared by every file of one app container, across its storage-view spellings."""
-    parts = context.get_relative_path(file_found).replace('\\', '/').split('/')
-    if _PACKAGE in parts:
-        parts = parts[:parts.index(_PACKAGE) + 1]
-    return canonical_path('/'.join(parts))[0]
-
-
 def _containers(context):
-    """{container key: {'journal': path, 'entries': {key: {'0': path, '1': path}}, 'kv': [a files]}}."""
+    """{container key: {'journal': path, 'entries': {key: {'0': path, '1': path}}, 'kv': [a files],
+    'user': Android user}}."""
     containers = {}
     for file_found in unique_files(context):
         file_found = str(file_found)
         if os.path.isdir(file_found):
             continue
         base = os.path.basename(file_found)
-        container = containers.setdefault(_container_key(context, file_found),
-                                          {'journal': None, 'entries': {}, 'kv': []})
+        container = containers.setdefault(folder_key(context, file_found),
+                                          {'journal': None, 'entries': {}, 'kv': [],
+                                           'user': android_user(context.get_relative_path(file_found))})
         match = _ENTRY.match(base)
         if '/kv-storage/' in file_found.replace('\\', '/'):
             if base == 'a':
@@ -415,16 +409,17 @@ def discordCacheMessages(context):
         'Also In kv-storage',
         'Account IDs',
         'Cached Pages',
-        'Source File',
+        'Android User',
     )
     data_list = []
     sources = []
     total_skipped = 0
-    for _key, container in sorted(_containers(context).items()):
+    recorded_accounts = account_ids(context)
+    for key, container in sorted(_containers(context).items()):
         exchanges, skipped = _exchanges(container)
         total_skipped += skipped
         images = _image_bodies(exchanges)
-        accounts = _account_ids(container['kv'])
+        accounts = _account_ids(container['kv']) | recorded_accounts.get(key, set())
         kv_ids = _kv_message_ids(container['kv'])
         lookup = discord_kv_lookup(container['kv'])
         messages = {}
@@ -440,7 +435,7 @@ def discordCacheMessages(context):
                     continue
                 record = messages.get(str(message['id']))
                 if record is None:
-                    messages[str(message['id'])] = {'message': message, 'pages': 1, 'source': exchange['files']['0']}
+                    messages[str(message['id'])] = {'message': message, 'pages': 1}
                 else:
                     record['pages'] += 1
         for message_id, record in sorted(messages.items(), key=lambda item: _text(item[1]['message'].get('timestamp'))):
@@ -492,7 +487,7 @@ def discordCacheMessages(context):
                 'Yes' if message_id in kv_ids else '',
                 ', '.join(sorted(accounts)),
                 record['pages'],
-                context.get_relative_path(record['source']),
+                container['user'],
             ))
     if total_skipped:
         logfunc(f'Discord API cache: {total_skipped} .0 files did not start with a URL and were skipped')
@@ -513,7 +508,7 @@ def discordCacheProfiles(context):
         'Mutual Server IDs',
         ('Premium Since', 'datetime'),
         'Cached Copies',
-        'Source File',
+        'Android User',
     )
     data_list = []
     sources = []
@@ -531,12 +526,11 @@ def discordCacheProfiles(context):
             record = profiles.get(match.group(1))
             received = exchange['received_raw']
             if record is None:
-                profiles[match.group(1)] = {'payload': payload, 'copies': 1, 'received': received,
-                                            'source': exchange['files']['0']}
+                profiles[match.group(1)] = {'payload': payload, 'copies': 1, 'received': received}
             else:
                 record['copies'] += 1
                 if received and (not record['received'] or int(received) < int(record['received'])):
-                    record.update(payload=payload, received=received, source=exchange['files']['0'])
+                    record.update(payload=payload, received=received)
         for user_id, record in sorted(profiles.items()):
             payload = record['payload']
             user = payload.get('user') or {}
@@ -554,7 +548,7 @@ def discordCacheProfiles(context):
                 '; '.join(_text(g.get('id')) for g in payload.get('mutual_guilds') or [] if isinstance(g, dict)),
                 _iso(payload.get('premium_since')),
                 record['copies'],
-                context.get_relative_path(record['source']),
+                container['user'],
             ))
     return data_headers, data_list, '\n'.join(context.get_relative_path(p) for p in sources)
 
@@ -572,7 +566,7 @@ def discordCacheEntries(context):
         ('Media', 'media'),
         'Journal State (as stored)',
         'Entry Key',
-        'Source File',
+        'Android User',
     )
     data_list = []
     sources = []
@@ -610,6 +604,6 @@ def discordCacheEntries(context):
                 media,
                 exchange['state'],
                 exchange['key'],
-                context.get_relative_path(exchange['files']['0']),
+                container['user'],
             ))
     return data_headers, data_list, '\n'.join(context.get_relative_path(p) for p in sources)

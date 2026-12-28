@@ -5,18 +5,21 @@ __artifacts_v2__ = {
                        "with event type, package, class and the remaining key=value pairs as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per event line of the Last 24 hour events list of each Android user, in the usagestats service dump (DUMP OF SERVICE usagestats) and in the CHECKIN USAGESTATS command section. Source Section says which one printed the row. Event Type, Package and Class are as printed, Flags (as stored) is the flags= text, not decoded (printed as a hexadecimal number in the tested reports) and Extras holds the other key=value pairs of the line in the order printed (for example the instance and task of an activity, a standby bucket and its reason, a notification channel id, a shortcut id); a key repeated on one line keeps its first value, and the text is cut at 400 characters. Extras carries app-defined text such as channel and shortcut ids exactly as the platform printed it. Time As Printed is the text of time=. The Android 16 reports tested print epoch milliseconds, which are read as UTC; the Android 10 reports and the Motorola Android 15 report print device wall-clock text without a zone, which is converted with the zone shown in Bug Report - Device Facts, and a number outside 2009 to 2100 or a wall-clock text before 2009 (the Android 10 reports tested print 1973-08-29 05:00:27 on some lines and the Motorola report's pending events start at 1970-01-01; what those values stand for is not established here) gets no UTC value and keeps its printed text.\nThe list is what the device kept: it is headed Last 24 hour events and spanned 17 to 24 hours in the five tested reports, so an event that is not listed says nothing about earlier use. An event row records that the usage statistics service noted that event type for that package at that time; it does not say what caused the event or whether a person did. The Huawei, Transsion-brand and Motorola reports print the list in both sections: 3,075 and 3,079 rows (Huawei), 4,920 and 4,921 (Transsion-brand) and 7,073 and 7,074 (Motorola), so an event printed in both appears twice here; Source Section tells the copies apart. The two Samsung reports (Android 16) have no usagestats service section and print only the CHECKIN USAGESTATS list (15,043 and 4,114 rows). A list headed Pending events (74 lines on the Motorola report, printed with times that start at 1970-01-01), the interval statistics (daily, weekly, monthly, yearly) and the app standby states that the same dump holds are not read.\nEvidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 15,043, 4,114, 6,154, 9,841 and 14,147 rows, each equal to a count made from the raw text and to an independent parser, field by field and in UTC. All five reports record a UTC+0 time zone without daylight saving, so the conversion of wall-clock text to UTC was the identity on every row of these five; daylight saving was tested on constructed text only, and an offset on constructed text and on the emulator known data below (UTC-5, where each converted service dump row equals the epoch time of its CHECKIN copy to the second). Only user 0 had events in the tested reports, so User held one value, 0, on all rows of every tested report; a second user's list was built on constructed text. Source Section held one value, CHECKIN USAGESTATS, on all rows of the two Samsung reports, and Flags held one value, 0x0, on all rows of the Huawei and Transsion-brand reports. Also run on the corpus Samsung Android 13 report of s20fe_a13: 1,008 rows, equal to the event lines counted in its raw text; it prints the list in both sections, as wall-clock text in the service dump (510 rows) and as epoch milliseconds in the CHECKIN section (498 rows), the events span about eight minutes and end within a minute after the printed report time, and its zone is UTC+0. User held one value, 0, and Flags one value, 0x0, on all its rows. On the known data emu_a15_bugreport_known_20261116 (Android 15 emulator, America/New_York) the mint record gives the host time of each step. The Settings launch it lists at 02:10:38 UTC shows as ACTIVITY_RESUMED in the same second, and the reboot it lists through the framework (svc power reboot) at 02:12:04 UTC shows as DEVICE_SHUTDOWN in the same second. The other five DEVICE_SHUTDOWN events of that report sit within a second of a DEVICE_STARTUP event of an earlier start, and one of them is absent from the report made five minutes earlier, so the time on a DEVICE_SHUTDOWN row is not always the time of a shutdown. emu_a15_bugreport_adbreboot_known_20261116 was made with the same steps but rebooted with adb reboot, per the mint record. It lists no event between the earlier start (02:05:40 UTC) and that reboot (02:07:28 UTC host time), so the Settings launch command the mint record lists at 02:06:02 UTC has no row. The report holds nothing else from that interval, so that the launch took effect rests on the mint record. On that emulator, an interval without events before an adb reboot says nothing about use in that interval. One emulator, one run of each.",
+        "notes": "One row per event line of the Last 24 hour events list of each Android user, in the usagestats service dump (DUMP OF SERVICE usagestats) and in the CHECKIN USAGESTATS command section. Source Section says which one printed the row. Event Type, Package and Class are as printed, Flags (as stored) is the flags= text, not decoded (printed as a hexadecimal number in the tested reports) and Extras holds the other key=value pairs of the line in the order printed (for example the instance and task of an activity, a standby bucket and its reason, a notification channel id, a shortcut id); a key repeated on one line keeps its first value, and the text is cut at 400 characters. Extras carries app-defined text such as channel and shortcut ids exactly as the platform printed it. Time As Printed is the text of time=. The Android 16 reports tested print epoch milliseconds, which are read as UTC; the Android 10 reports and the Motorola Android 15 report print device wall-clock text without a zone, which is converted with the zone shown in Bug Report - Device Facts, and a number outside 2009 to 2100 or a wall-clock text before 2009 (the Android 10 reports tested print 1973-08-29 05:00:27 on some lines and the Motorola report's pending events start at 1970-01-01; what those values stand for is not established here) gets no UTC value and keeps its printed text.\nThe list is what the device kept: it is headed Last 24 hour events and spanned 17 to 24 hours in the five tested reports, so an event that is not listed says nothing about earlier use. An event row records that the usage statistics service noted that event type for that package at that time; it does not say what caused the event or whether a person did. The Huawei, Transsion-brand and Motorola reports print the list in both sections: 3,075 and 3,079 rows (Huawei), 4,920 and 4,921 (Transsion-brand) and 7,073 and 7,074 (Motorola), so an event printed in both appears twice here; Source Section tells the copies apart. The two Samsung reports (Android 16) have no usagestats service section and print only the CHECKIN USAGESTATS list (15,043 and 4,114 rows). A list headed Pending events (74 lines on the Motorola report, printed with times that start at 1970-01-01), the interval statistics (daily, weekly, monthly, yearly) and the app standby states that the same dump holds are not read.\nEvidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 15,043, 4,114, 6,154, 9,841 and 14,147 rows, each equal to a count made from the raw text and to an independent parser, field by field and in UTC. All five reports record a UTC+0 time zone without daylight saving, so the conversion of wall-clock text to UTC was the identity on every row of these five; daylight saving was tested on constructed text only, and an offset on constructed text and on the emulator known data below (UTC-5, where each converted service dump row equals the epoch time of its CHECKIN copy to the second). Only user 0 had events in the tested reports, so User held one value, 0, on all rows of every tested report; a second user's list was built on constructed text. Source Section held one value, CHECKIN USAGESTATS, on all rows of the two Samsung reports, and Flags held one value, 0x0, on all rows of the Huawei and Transsion-brand reports. Also run on the corpus Samsung Android 13 report of s20fe_a13: 1,008 rows, equal to the event lines counted in its raw text; it prints the list in both sections, as wall-clock text in the service dump (510 rows) and as epoch milliseconds in the CHECKIN section (498 rows), the events span about eight minutes and end within a minute after the printed report time, and its zone is UTC+0. User held one value, 0, and Flags one value, 0x0, on all its rows. On the known data emu_a15_bugreport_known_20261116 (Android 15 emulator, America/New_York) the mint record gives the host time of each step. The Settings launch it lists at 02:10:38 UTC shows as ACTIVITY_RESUMED in the same second, and the reboot it lists through the framework (svc power reboot) at 02:12:04 UTC shows as DEVICE_SHUTDOWN in the same second. The other five DEVICE_SHUTDOWN events of that report sit within a second of a DEVICE_STARTUP event of an earlier start, and one of them is absent from the report made five minutes earlier, so the time on a DEVICE_SHUTDOWN row is not always the time of a shutdown. emu_a15_bugreport_adbreboot_known_20261116 was made with the same steps but rebooted with adb reboot, per the mint record. It lists no event between the earlier start (02:05:40 UTC) and that reboot (02:07:28 UTC host time), so the Settings launch command the mint record lists at 02:06:02 UTC has no row. The report holds nothing else from that interval, so that the launch took effect rests on the mint record. On that emulator, an interval without events before an adb reboot says nothing about use in that interval. One emulator, one run of each.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "activity",
         "sample_data": {
-            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1,008 rows",
             "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 2,912 rows",
             "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 1,922 rows",
+            "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 1,008 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
         }
     },
     "bugreport_process_exits": {
@@ -25,7 +28,7 @@ __artifacts_v2__ = {
                        "time, process, uid, reason, sub-reason, status and importance as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per ApplicationExitInfo entry in the ACTIVITY MANAGER PROCESS EXIT INFO part of the activity service "
@@ -50,13 +53,18 @@ __artifacts_v2__ = {
                  "S-series phone (7,170 rows) on Android 16 and a Motorola phone (6,187 rows) on Android 15, each equal to a "
                  "count of ApplicationExitInfo lines in the raw text and to an independent parser, field by field and in UTC; "
                  "none on the two Android 10 reports, which print none. As the tested reports are in a UTC+0 zone, "
-                 "the conversion to UTC was checked on constructed text for other zones. Also run on the corpus Samsung Android 13 report of s20fe_a13 (UTC+0 zone): 215 rows, equal to the ApplicationExitInfo lines in its raw text, all on the day of the report, User 0 on all rows. Not examined: Android 11 and 12 and other vendors.",
+                 "the conversion to UTC was checked on constructed text for other zones. Also run on the corpus Samsung Android 13 report of s20fe_a13 (UTC+0 zone): 215 rows, equal to the ApplicationExitInfo lines in its raw text, all on the day of the report, User 0 on all rows. Not examined: Android 11 and 12 and other vendors.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "power",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 1 row",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 1 row",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 215 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
         }
     },
     "bugreport_settings": {
@@ -65,7 +73,7 @@ __artifacts_v2__ = {
                        "bug report text, with the value, the default and the package that wrote the entry as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per _id: entry of the GLOBAL SETTINGS, SECURE SETTINGS and SYSTEM SETTINGS tables of each Android user "
@@ -84,13 +92,18 @@ __artifacts_v2__ = {
                  "to a count of _id: lines outside the CONFIG table in the raw text and to an independent parser, field by "
                  "field except the 3 multi-line values, which are read differently on purpose. The Motorola report lists two "
                  "Android users (0 with 501 rows and 11 with 146); User held one value, 0, on all rows of the other four reports. Also run on the corpus Samsung Android 13 report of s20fe_a13: 660 rows, equal to the _id: lines outside the CONFIG table in its raw text, User 0 on all rows. Not examined: Android 11 and 12, other vendors, and a value "
-                 "that itself contains the words default: or defaultSystemSet: on a single line, which would be cut there.",
+                 "that itself contains the words default: or defaultSystemSet: on a single line, which would be cut there.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "settings",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 364 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 364 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 660 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
         }
     },
     "bugreport_settings_changes": {
@@ -99,7 +112,7 @@ __artifacts_v2__ = {
                        "text, with the change time, mode, old and new value and the package as printed.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
         "notes": "One row per time: entry under a History (name) line of the global, secure and system tables in the settings "
@@ -118,13 +131,18 @@ __artifacts_v2__ = {
                  "Evidence tiers. Data-proven on two real Android 16 bug reports (Samsung A-series and S-series): 1,807 and "
                  "1,109 rows, equal to a count of time: lines outside the CONFIG table in the raw text and to an independent "
                  "parser, field by field and in UTC. As both are in a UTC+0 zone the conversion to UTC was "
-                 "checked on constructed text for other zones. Also run on the corpus Samsung Android 13 report of s20fe_a13 (UTC+0 zone): 23 rows, equal to the time: lines outside the CONFIG table in its raw text, all update rows within minutes of the report time, so the year rule was not exercised across a year boundary. Not examined: Android 11, 12 and 14 and other vendors.",
+                 "checked on constructed text for other zones. Also run on the corpus Samsung Android 13 report of s20fe_a13 (UTC+0 zone): 23 rows, equal to the time: lines outside the CONFIG table in its raw text, all update rows within minutes of the report time, so the year rule was not exercised across a year boundary. Not examined: Android 11, 12 and 14 and other vendors.\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "history",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 0 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 0 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 23 rows",
+            "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 0 rows",
+            "sharon_a14": "Android 14 | Samsung error dumpstate zip | 0 rows",
+            "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
         }
     },
     "bugreport_boot_reasons": {
@@ -132,21 +150,21 @@ __artifacts_v2__ = {
         "description": "The entries of persist.sys.boot.reason.history in the system properties of an Android bug report text, with the time each entry carries.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-26",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Android Bug Report",
-        "notes": "One row per line of the persist.sys.boot.reason.history property in the SYSTEM PROPERTIES (getprop) section, in the order printed with Position 0 for the first one printed. Entry is the line, Reason the text before the first comma, Sub-reason the text between the first comma and the last number, and the last number is read as seconds since the Unix epoch (this tool's reading, which gives dates near the report on every tested text), shown as Time As Printed and, when it falls between 2009 and 2100, as Time (UTC). An entry whose last item is not a number has no time. The reason words are the platform's own and are not decoded or explained here, and an entry says that the platform recorded a start with that reason, not why it happened. The tested reports printed 2 to 4 entries and the corpus Samsung texts 2 or 3. Reason held one value, shutdown, on all rows of the Huawei report, and Sub-reason held one value, lpm, on all rows of the Samsung S-series report. A report without the property has no rows, which says nothing about the device. The properties sys.boot.reason, sys.boot.reason.last, ro.boot.bootreason, persist.sys.boot.reason and sys.reset_reason, which the report prints when it has them, are rows of Bug Report - Device Facts. The kernel command line is not read.\nEvidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 4, 4, 3, 2 and 4 rows, equal to the history lines in the raw text and to an independent parser, field by field and in UTC. Also run on three corpus extractions (Samsung, Android 13 and 14): 8 rows over the three texts of s20fe_a13, 3 on samsungs20_a13 and 2 on sharon_a14, equal to the history lines of each text; entries there can hold square brackets inside the sub-reason. Not examined: Android 11 and 12, other vendors, and a history longer than the 4 entries seen (at most 500 are read).",
+        "notes": "One row per line of the persist.sys.boot.reason.history property in the SYSTEM PROPERTIES (getprop) section, in the order printed with Position 0 for the first one printed. Entry is the line, Reason the text before the first comma, Sub-reason the text between the first comma and the last number, and the last number is read as seconds since the Unix epoch (this tool's reading, which gives dates near the report on every tested text), shown as Time As Printed and, when it falls between 2009 and 2100, as Time (UTC). An entry whose last item is not a number has no time. The reason words are the platform's own and are not decoded or explained here, and an entry says that the platform recorded a start with that reason, not why it happened. The tested reports printed 2 to 4 entries and the corpus Samsung texts 2 or 3. Reason held one value, shutdown, on all rows of the Huawei report, and Sub-reason held one value, lpm, on all rows of the Samsung S-series report. A report without the property has no rows, which says nothing about the device. The properties sys.boot.reason, sys.boot.reason.last, ro.boot.bootreason, persist.sys.boot.reason and sys.reset_reason, which the report prints when it has them, are rows of Bug Report - Device Facts. The kernel command line is not read.\nEvidence tiers. Data-proven on five real bug reports (Samsung A-series and S-series on Android 16, Huawei and a Transsion-brand phone on Android 10, Motorola on Android 15): 4, 4, 3, 2 and 4 rows, equal to the history lines in the raw text and to an independent parser, field by field and in UTC. Also run on three corpus extractions (Samsung, Android 13 and 14): 8 rows over the three texts of s20fe_a13, 3 on samsungs20_a13 and 2 on sharon_a14, equal to the history lines of each text; entries there can hold square brackets inside the sub-reason. Not examined: Android 11 and 12, other vendors, and a history longer than the 4 entries seen (at most 500 are read).\nSource File is shown when the rows come from more than one bug report, or from a text inside a zip (it then names the zip member); with one plain text, that text is the source file of the artifact.",
         "paths": ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip', '*/bugreports/bugreport-*.tmp',
                   '*/log/*dumpState*.zip', '*/log/dumpstate_*.zip'),
         "output_types": "standard",
         "artifact_icon": "power",
         "sample_data": {
+            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 4 rows",
+            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 4 rows",
             "s20fe_a13": "Android 13 | Samsung dumpState zip and two automatically generated dumpstate zips | 8 rows",
             "samsungs20_a13": "Android 13 | Samsung error dumpstate zip | 3 rows",
             "sharon_a14": "Android 14 | Samsung error dumpstate zip | 2 rows",
             "userb2_a13": "Android 13 | two partial Shell bug report texts (.tmp) | 0 rows",
-            "emu_a15_bugreport_known_20261116": "Android 15 | emulator adb bugreport zip (known data) | 4 rows",
-            "emu_a15_bugreport_adbreboot_known_20261116": "Android 15 | emulator adb bugreport zip (known data), rebooted with adb reboot | 4 rows",
         }
     },
 }
@@ -158,12 +176,6 @@ from scripts.ilapfuncs import artifact_processor, logfunc
 def _reports(context):
     """The bug report texts among the staged files, as (Source File label, Report) pairs."""
     return dumpstate_reader.load_reports(context.get_files_found(), context.get_relative_path, logfunc)
-
-
-def _source_path(context, reports):
-    """The staged files that were read; the matched files when none was a bug report."""
-    paths = [report.source.path for _label, report in reports] or sorted(str(path) for path in context.get_files_found())
-    return '\n'.join(dict.fromkeys(str(path) for path in paths))
 
 
 def _log_cuts(label, report, service, lines):
@@ -187,7 +199,7 @@ def bugreport_usage_events(context):
         for event in report.usage_events:
             rows.append((report.usage_time(event.time_text), event.time_text, event.user, event.event_type,
                          event.package, event.class_name, event.flags, event.extras, event.section, event.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -202,7 +214,7 @@ def bugreport_process_exits(context):
             rows.append((report.exit_time(item.stamp), item.stamp, item.package, item.process, item.pid, item.real_uid,
                          item.package_uid, item.user, item.reason, item.sub_reason, item.status, item.importance,
                          item.description, item.entry, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -219,7 +231,7 @@ def bugreport_settings(context):
         for item in report.settings:
             rows.append((item.user, item.namespace, item.name, item.value, item.value_length, item.writer, item.default,
                          item.default_system_set, item.preserved, item.setting_id, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -234,7 +246,7 @@ def bugreport_settings_changes(context):
             _full, moment = report.setting_change_time(item.time_text)
             rows.append((moment, item.time_text, item.user, item.namespace, item.name, item.mode, item.old_value,
                          item.new_value, item.package, item.caller, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())
 
 
 @artifact_processor
@@ -249,4 +261,4 @@ def bugreport_boot_reasons(context):
             if dumpstate_reader.is_digits(item.epoch_text) and dumpstate_reader.plausible_epoch_ms(int(item.epoch_text) * 1000):
                 moment = dumpstate_reader.epoch_s_to_utc(int(item.epoch_text))
             rows.append((moment, item.epoch_text, item.entry, item.reason, item.sub_reason, item.position, item.line, label))
-    return headers, rows, _source_path(context, reports)
+    return dumpstate_reader.name_reports(headers, rows, reports, context.get_files_found())

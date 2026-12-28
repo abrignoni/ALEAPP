@@ -1,0 +1,32 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Private DNS Log",
+    "function_name": "bugreport_private_dns_log",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 5,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_private_dns_log.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:52:51.797602+00:00",
+    "end_time": "2026-12-18T20:52:51.816640+00:00",
+    "run_time_seconds": 0.0012230873107910156,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Time Of Day As Printed",
+    "Net ID",
+    "Server",
+    "State",
+    "Source Line"
+  ],
+  "data": []
+}

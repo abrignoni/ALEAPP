@@ -5,31 +5,77 @@ __artifacts_v2__ = {
         "description": "Bluesky direct messages",
         "author": "Alexis Brignoni",
         "creation_date": "2024-11-19",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
-        "notes": "",
+        "notes": "Times are the record's ISO 8601 text converted to UTC; a value with no Z or offset, or one that does not parse, is blank. None of the 21 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/xyz.blueskyweb.app/databases/RKStorage*',
                   '*/xyz.blueskyweb.app/cache/http-cache/*.*'),
         "output_types": "standard",
         "artifact_icon": "message",
+        "sample_data": {
+            "anne_a15": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "emu_a15_oss_v7": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "galaxys10_a10": "Android 10 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+        },
     },
     "get_blueskymessages_actors": {
         "name": "Bluesky - Actors",
         "description": "Bluesky actors (accounts) seen in the http-cache, plus each account object in the RKStorage session accounts list",
         "author": "Alexis Brignoni",
         "creation_date": "2024-11-19",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-17",
         "requirements": "none",
         "category": "Social Media",
-        "notes": "RKStorage rows carry the did, handle and email members of each object in "
+        "notes": "Times are the record's ISO 8601 text converted to UTC; a value with no Z or offset, or one that does not parse, is blank. RKStorage rows carry the did, handle and email members of each object in "
                  "session.accounts of the BSKY_STORAGE value, as stored, with the other columns "
                  "blank. Identical rows are reported once. Reading more than one account from "
-                 "that list was not exercised on a tested image.",
+                 "that list was not exercised on a tested image. None of the 21 images in sample_data holds this app's package; they are checked absences.",
         "paths": ('*/xyz.blueskyweb.app/databases/RKStorage*',
                   '*/xyz.blueskyweb.app/cache/http-cache/*.*'),
         "output_types": "standard",
         "artifact_icon": "users",
+        "sample_data": {
+            "anne_a15": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "cookbook_a11": "Android 11 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "emu_a15_oss_v7": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "galaxys10_a10": "Android 10 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "hickman_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "kevin_pocox7_a15": "Android 15 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel3_a11": "Android 11 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel3_a12": "Android 12 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "pixel7a_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "russell_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "russell_pixel6a_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "s20fe_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsunga53_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "samsungs20_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "sharon_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "sharon_a14": "Android 14 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+            "userb2_a13": "Android 13 | no xyz.blueskyweb.app package in the file listing, 0 rows",
+        },
     }
 }
 
@@ -43,13 +89,16 @@ _ACTORS_CACHE = {}
 
 
 def _iso_to_utc(value):
+    """Aware UTC datetime for an ISO text with a Z or an offset; None otherwise."""
     if not value:
-        return ''
+        return None
     try:
-        return datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00')).astimezone(
-            datetime.timezone.utc)
+        parsed = datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
     except (ValueError, TypeError):
-        return ''
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(datetime.timezone.utc)
 
 
 def _s(value):
@@ -108,7 +157,7 @@ def _build_actors(files_found):
                 for account in accounts:
                     if not isinstance(account, dict):
                         continue
-                    add(('', account.get('did'), account.get('handle'), '', '', '', '', '',
+                    add((None, account.get('did'), account.get('handle'), '', '', '', '', '',
                          account.get('email')))
             continue
 
@@ -133,7 +182,7 @@ def get_blueskymessages_actors(context):
     files_found = context.get_files_found()
     actors = _build_actors(files_found)
     source_path = next((str(f) for f in files_found if not str(f).endswith('RKStorage')), '')
-    data_headers = ('Created At', 'DID', 'Handle', 'Display Name', 'Avatar', 'Viewer', 'Labels',
+    data_headers = (('Created At', 'datetime'), 'DID', 'Handle', 'Display Name', 'Avatar', 'Viewer', 'Labels',
                     'Description', 'Email')
     return data_headers, actors, source_path
 

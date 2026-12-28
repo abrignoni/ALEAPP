@@ -8,7 +8,7 @@ __artifacts_v2__ = {
         ),
         "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
         "creation_date": "2020-02-25",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Device Activity",
         "notes": (
@@ -17,9 +17,11 @@ __artifacts_v2__ = {
             "'event-log' rows are individually recorded events. Interval is set to daily, "
             "weekly, monthly or yearly when exactly one directory component beneath the "
             "selected store folder has that exact name. No match or multiple matching "
-            "components leave Interval empty; host folders and file names are excluded. In the tested "
-            "images the same record appears in more than one interval folder, so rows "
-            "repeated across intervals are not necessarily separate occurrences. Event Type "
+            "components leave Interval empty; host folders and file names are excluded. On "
+            "emu_a15_usagestats_known_20261207 every packages and configurations record appears "
+            "once in each of the four interval folders and event-log rows are in the daily "
+            "folder only, so rows repeated across intervals are not separate occurrences there. "
+            "Event Type "
             "shows the name of the UsageEvents.Event constant whose value matches the "
             "stored numeric 'type' field; a value with no matching constant is shown as "
             "stored. The names for values the public reference does not list are the hidden "
@@ -31,9 +33,36 @@ __artifacts_v2__ = {
             "to the foreground, and SCREEN_INTERACTIVE records the screen entering an "
             "interactive state, which is a separate constant from KEYGUARD_SHOWN and "
             "KEYGUARD_HIDDEN and therefore does not record keyguard (lock) state. "
-            "Timestamps are rendered in UTC. Each stored time is added to the interval "
-            "file's numeric name, except that a negative stored value is used as its own "
-            "magnitude; all four timestamp columns are converted the same way. The "
+            "Timestamps are rendered in UTC. Each stored time is an offset from the interval "
+            "file's numeric name (its begin time) and is added to it with its sign, as the "
+            "platform's readers do (frameworks/base services/usage at android-15.0.0_r1, "
+            "https://android.googlesource.com/platform/frameworks/base/+/"
+            "4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/services/usage/java/com/android/server/"
+            "usage/: UsageStatsXmlV1.java lines 93, 97, 104, 191 and 214; UsageStatsProto.java "
+            "lines 107, 134, 143, 151 and 277; UsageStatsProtoV2.java lines 63, 84, 92, 100, "
+            "215 and 251); "
+            "all four timestamp columns are converted the same way. A result at or before the "
+            "epoch (0 ms) is left empty; a result after it is shown as computed, so a 1970 date "
+            "is possible, though none occurs on the 12 images in sample_data. Android 10's "
+            "writer stores a time it never set (0) as minus the begin time "
+            "(UsageStatsProto.java at android-10.0.0_r1, lines 332 to "
+            "346, https://android.googlesource.com/platform/frameworks/base/+/"
+            "57bb140be9e48cf08acba131f7463e461777bb8e/services/usage/java/com/android/server/"
+            "usage/UsageStatsProto.java); the android-15.0.0_r1 writer leaves such a time out of "
+            "the file (UsageStatsProtoV2.java, lines 305 to 314). On galaxys10_a10, 1,629 daily "
+            "package records give a last-active result at or before the epoch: 425 exactly at "
+            "it and 1,204 between 3,796 and 12,420 ms before it; why those 1,204 differ from "
+            "minus the file name is not established. For a result of exactly 0, Android 10's "
+            "own reader substitutes the begin time as a default (UsageStatsProto.java at "
+            "android-10.0.0_r1, lines 148 to 151 for packages and 284 to 287 for "
+            "configurations), so another tool may show the begin time there; it is not a "
+            "recorded use. None of those 1,629 packages has an "
+            "ACTIVITY_RESUMED event in the same daily file, and all 112 daily package records "
+            "with a shown time do. Small negative offsets resolve to times shortly before the "
+            "interval began; on userb2_a13 the lowest is -44,735 ms, and the android-15.0.0_r1 "
+            "writer stores times up to one hour before the begin time (UsageStatsProtoV2.java, "
+            "lines 305 to 314). Time Active (sec) is Time Active (ms) "
+            "divided by 1000 and cut to whole seconds. The "
             "millisecond units in the column names come from the protobuf field names "
             "(last_time_active_ms, total_time_visible_ms and siblings); the matching XML "
             "attributes carry no unit in their names. "
@@ -54,10 +83,11 @@ __artifacts_v2__ = {
             "landscape) are named from the constants of android.content.res.Configuration "
             "(https://developer.android.com/reference/android/content/res/Configuration); other "
             "values and the rest of ui_mode are shown as stored numbers. For XML stores it is a "
-            "JSON object of the record's XML attributes, with no values named; the XML and "
-            "version 1 protobuf paths were not run for this change. On "
-            "samsung_a166u_a16_known_20261117 most CONFIGURATION_CHANGE events listed a subset "
-            "of the named fields (19 listed ui_mode alone) and 2 listed a full set. Per the "
+            "JSON object of the record's XML attributes, with no values named; none of the 12 "
+            "images in sample_data holds XML usagestats files, so that path was not run. On "
+            "samsung_a166u_a16_known_20261117, of 147 CONFIGURATION_CHANGE events, 83 listed one "
+            "to four named fields (19 listed ui_mode alone), 62 listed no named field and 2 "
+            "listed 16 named fields. Per the "
             "session record, light mode was selected at 06:40:04 UTC on 2026-11-17 and dark "
             "mode at 06:40:32. Events at 06:39:58 and 06:40:26 held ui_mode 0x10 (night no) and "
             "0x20 (night yes), each 6 seconds earlier than the logged action; the two clocks "
@@ -83,6 +113,7 @@ __artifacts_v2__ = {
             "sharon_a14": "Android 14 | 13398 rows",
             "russell_pixel6a_a13": "Android 13 | 23654 rows",
             "userb2_a13": "Android 13 | 3115 rows",
+            "emu_a15_usagestats_known_20261207": "Android 15 | 1827 rows",
         },
     }
 }
@@ -249,16 +280,17 @@ def _event_flags_value(value):
 
 
 def _interval_time(value, interval_begin):
-    """Return epoch milliseconds for a stored time.
+    """Return epoch milliseconds for a stored time, or '' when there is none.
 
-    A non-negative value is added to interval_begin, the interval file's numeric name. A
-    negative value is used as its own magnitude, which in the observed files is already an
-    absolute epoch-millisecond time.
+    The platform stores each time as an offset from the interval's begin time (the file's
+    numeric name) and reads it back as begin + offset, sign included (UsageStatsXmlV1.java,
+    UsageStatsProto.java and UsageStatsProtoV2.java). Android 10's writer stores a time it
+    never set (0) as minus the begin time, so a result at or before the epoch is left empty.
     """
     if value in (None, ''):
         return ''
-    numeric = int(value)
-    return abs(numeric) if numeric < 0 else interval_begin + numeric
+    absolute = interval_begin + int(value)
+    return absolute if absolute > 0 else ''
 
 
 def _duration(value):
@@ -350,11 +382,7 @@ def AddV2EntriesToDb(sourced, file_name_int, stats_ob, db, packages):
         usagetype = 'configurations'
         finalt = ''
         if conf.HasField('last_time_active_ms'):
-            finalt = conf.last_time_active_ms
-            if finalt < 0:
-                finalt = abs(finalt)
-            else:
-                finalt += file_name_int
+            finalt = _interval_time(conf.last_time_active_ms, file_name_int)
         tac = ''
         if conf.HasField('total_time_active_ms'):
             tac = abs(conf.total_time_active_ms)
@@ -370,11 +398,7 @@ def AddV2EntriesToDb(sourced, file_name_int, stats_ob, db, packages):
         tipes = ''
         finalt = ''
         if event.HasField('time_ms'):
-            finalt = event.time_ms
-            if finalt < 0:
-                finalt = abs(finalt)
-            else:
-                finalt += file_name_int
+            finalt = _interval_time(event.time_ms, file_name_int)
         if event.HasField('package_token'):
             pkg = get_string_by_token(packages, event.package_token)
         if event.HasField('class_token'):
@@ -458,11 +482,7 @@ def AddEntriesToDb(sourced, file_name_int, stats, db):
         usagetype = 'configurations'
         finalt = ''
         if conf.HasField('last_time_active_ms'):
-            finalt = conf.last_time_active_ms
-            if finalt < 0:
-                finalt = abs(finalt)
-            else:
-                finalt += file_name_int
+            finalt = _interval_time(conf.last_time_active_ms, file_name_int)
         tac = ''
         if conf.HasField('total_time_active_ms'):
             tac = abs(conf.total_time_active_ms)
@@ -478,11 +498,7 @@ def AddEntriesToDb(sourced, file_name_int, stats, db):
         tipes = ''
         finalt = ''
         if event.HasField('time_ms'):
-            finalt = event.time_ms
-            if finalt < 0:
-                finalt = abs(finalt)
-            else:
-                finalt += file_name_int
+            finalt = _interval_time(event.time_ms, file_name_int)
         if event.HasField('package_index'):
             pkg = _pool_string(stats.stringpool.strings, event.package_index)
         elif event.HasField('package'):
@@ -599,11 +615,10 @@ def get_usagestats(context):
                 data_list.extend(process_usagestats(file_found, uid, 2))
 
     data_headers = (
-        'User (UID)', ('Timestamp / Last Time Active', 'datetime'), 'Usage Type',
-        'Time Active (ms)', 'Time Active (sec)',
-        ('Last Time Service Used', 'datetime'), 'Total Time Service Used (ms)',
-        ('Last Time Visible', 'datetime'), 'Total Time Visible (ms)',
-        ('Last Time Component Used', 'datetime'), 'App Launch Count', 'Package',
+        ('Timestamp / Last Time Active', 'datetime'), ('Last Time Service Used', 'datetime'),
+        ('Last Time Visible', 'datetime'), ('Last Time Component Used', 'datetime'),
+        'User (UID)', 'Usage Type', 'Time Active (ms)', 'Time Active (sec)',
+        'Total Time Service Used (ms)', 'Total Time Visible (ms)', 'App Launch Count', 'Package',
         'Event Type', 'Class', 'Event Flags (as stored)', 'Shortcut ID',
         'Standby Bucket (high 16 bits)', 'Standby Reason (low 16 bits)',
         'Notification Channel', 'Instance ID', 'Task Root Package',
@@ -685,12 +700,7 @@ def add_xml_or_v1_usagestats_to_db(folder, db):
                         if usagetype == 'packages':
                             for subelem in elem:
                                 fullatti_str = json.dumps(subelem.attrib)
-                                time1 = subelem.attrib['lastTimeActive']
-                                time1 = int(time1)
-                                if time1 < 0:
-                                    finalt = abs(time1)
-                                else:
-                                    finalt = file_name_int + time1
+                                finalt = _interval_time(subelem.attrib['lastTimeActive'], file_name_int)
                                 pkg = (subelem.attrib['package'])
                                 tac = subelem.attrib['timeActive']
                                 cursor = db.cursor()
@@ -719,12 +729,7 @@ def add_xml_or_v1_usagestats_to_db(folder, db):
                         elif usagetype == 'configurations':
                             for subelem in elem:
                                 fullatti_str = json.dumps(subelem.attrib)
-                                time1 = subelem.attrib['lastTimeActive']
-                                time1 = int(time1)
-                                if time1 < 0:
-                                    finalt = abs(time1)
-                                else:
-                                    finalt = file_name_int + time1
+                                finalt = _interval_time(subelem.attrib['lastTimeActive'], file_name_int)
                                 tac = (subelem.attrib['timeActive'])
                                 #insert in database
                                 cursor = db.cursor()
@@ -734,12 +739,7 @@ def add_xml_or_v1_usagestats_to_db(folder, db):
 
                         elif usagetype == 'event-log':
                             for subelem in elem:
-                                time1 = subelem.attrib['time']
-                                time1 = int(time1)
-                                if time1 < 0:
-                                    finalt = abs(time1)
-                                else:
-                                    finalt = file_name_int + time1
+                                finalt = _interval_time(subelem.attrib['time'], file_name_int)
                                 pkg = (subelem.attrib['package'])
                                 tipes = _event_type_name(subelem.attrib['type'])
                                 fullatti_str = json.dumps(subelem.attrib)
@@ -884,8 +884,8 @@ def process_usagestats(folder, uid, version):
     data_list = []
     for row in all_rows:
         data_list.append((
-            uid, _str_to_utc(row[0]), row[1], row[2], row[3], _str_to_utc(row[4]),
-            row[5], _str_to_utc(row[6]), row[7], _str_to_utc(row[8]), row[9], row[10],
+            _str_to_utc(row[0]), _str_to_utc(row[4]), _str_to_utc(row[6]), _str_to_utc(row[8]),
+            uid, row[1], row[2], row[3], row[5], row[7], row[9], row[10],
             row[11], row[12], row[13], row[14], row[15], row[16], row[17], row[18],
             row[19], row[20], row[21], row[22], row[23], row[24],
             row[25] if row[1] == 'configurations' or row[11] == 'CONFIGURATION_CHANGE' else ''

@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "a tester did and when",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-09",
-        "last_update_date": "2026-11-29",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "KDL (Known-data logger)",
         "sample_data": {
@@ -36,8 +36,7 @@ __artifacts_v2__ = {
                   "app's timeline sorts entries by Boot Count, then Time Since Boot (ms), then the order they "
                   "were written (Timeline.ORDER, known-data-logger v0.3.0, https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Model.kt#L186-L188). "
                   "In kl.db and actions.jsonl the rows are in seq order, the order they were written "
-                  "(https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Db.kt#L48 and https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Json.kt#L64-L65). LAVA keeps whole seconds; the HTML and TSV keep the "
-                  "milliseconds. The app also stores network_time_ms, gnss_time_ms, tz_offset_min, account "
+                  "(https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Db.kt#L48 and https://github.com/abrignoni/known-data-logger/blob/c68ac9217ccc8b202b313003626c8dc467eb9c42/app/src/main/java/com/abrignoni/knowndatalogger/Json.kt#L64-L65). The LAVA database and the HTML and TSV reports keep the milliseconds. The app also stores network_time_ms, gnss_time_ms, tz_offset_min, account "
                   "and profile_id on each entry; they are not reported here. On emu_a15_kdl_v1 network_time_ms "
                   "and tz_offset_min were set on all 68 stored rows and gnss_time_ms and account on none. "
                   "Edited is filled only when the current version is not the original (revision_n above 0). "

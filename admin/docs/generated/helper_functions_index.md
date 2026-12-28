@@ -19,36 +19,36 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 642 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 424 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 259 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
-| 178 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
-| 135 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
-| 109 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
-| 74 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
-| 53 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
-| 41 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
-| 35 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
-| 34 | `checkabx` | `checkabx(in_path)` | (no docstring) |
-| 34 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
-| 29 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
-| 24 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
-| 22 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
-| 19 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
-| 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
-| 9 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
-| 8 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
+| 705 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 514 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 257 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 197 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
+| 158 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
+| 121 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
+| 76 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
+| 68 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
+| 48 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
+| 44 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
+| 41 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
+| 38 | `checkabx` | `checkabx(in_path)` | (no docstring) |
+| 38 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
+| 25 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
+| 22 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
+| 18 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
+| 17 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
+| 8 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
+| 7 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
 | 6 | `logdevinfo` | `logdevinfo(message='')` | (no docstring) |
-| 5 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
-| 5 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
 | 4 | `device_info` | `device_info(category, label, value, source_file='')` | Stores device information in the identifiers dictionary |
 | 3 | `alex_default_row_filter` | `alex_default_row_filter(path, table, alias=None)` | A SQL condition that leaves out the rows of an ALEX rebuild that are not records. |
 | 3 | `attach_sqlite_db_readonly` | `attach_sqlite_db_readonly(path, db_name)` | Return the query to attach a sqlite db in read-only mode. |
+| 3 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
+| 3 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
 | 3 | `get_txt_file_content` | `get_txt_file_content(file_path)` | (no docstring) |
-| 2 | `get_binary_file_content` | `get_binary_file_content(file_path)` | (no docstring) |
 | 2 | `get_file_path_list_checking_uid` | `get_file_path_list_checking_uid(files_found, filename, position, skip=False)` | Returns a list containing the paths of the searched filename after checking |
 | 1 | `convert_local_to_utc` | `convert_local_to_utc(local_timestamp_str)` | (no docstring) |
 | 1 | `convert_ts_int_to_utc` | `convert_ts_int_to_utc(ts)` | (no docstring) |
+| 1 | `get_binary_file_content` | `get_binary_file_content(file_path)` | (no docstring) |
 | 1 | `utf8_in_extended_ascii` | `utf8_in_extended_ascii(input_string, *, raise_on_unexpected=False)` | Returns a tuple of bool (whether mis-encoded utf-8 is present) and str (the converted string) |
 | 0 | `check_output_types` | `check_output_types(type, output_types)` | (no docstring) |
 | 0 | `close_screen_log` | `close_screen_log()` | Flush pending run messages and release the HTML log handle. |
@@ -64,6 +64,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 0 | class `GuiWindow` | | This only exists to hold window handle if script is run from GUI |
 | | `GuiWindow.end_worker_run` | `end_worker_run()` | Called on the main thread once the worker is finished. |
 | | `GuiWindow.SetProgressBar` | `SetProgressBar(n, total)` | (no docstring) |
+| 0 | `heic_state` | `heic_state(media_item)` | What is known of the conversion of a HEIC media item. |
+| 0 | `heic_state_text` | `heic_state_text(state)` | The sentence for the report, or an empty text when the whole image was read. |
 | 0 | `html_media_tag` | `html_media_tag(media_path, mimetype, style, title='')` | (no docstring) |
 | 0 | `is_alex_rebuilt_provider_db` | `is_alex_rebuilt_provider_db(path)` | True when path is a provider database (mmssms.db, calllog.db, contacts2.db or |
 | 0 | `is_platform_linux` | `is_platform_linux()` | Returns True if running on Linux |
@@ -93,32 +95,22 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 322 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 71 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 41 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 38 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
-| 19 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
-| 5 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
-| 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
-
-## `scripts.html_safe`
-
-`scripts/html_safe.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 14 | `esc` | `esc(value)` | HTML-escape a single evidence value for safe use in text or an attribute. |
-| 1 | `safe_source` | `safe_source(text)` | Escape an evidence text/document body for display as source on the HTML page. |
-| 1 | `safe_url` | `safe_url(url, text=None, target=None)` | Render an evidence URL as escaped text. **Never returns a link.** |
-| 0 | `safe_join` | `safe_join(values, sep='<br>')` | Escape each evidence value and join with a tool-controlled separator. |
-| 0 | `safe_local_link` | `safe_local_link(path, text=None)` | Build an ``<a href>`` to a file inside the report folder. |
-| 0 | `safe_local_path` | `safe_local_path(path)` | Percent-encode a report-relative path for use in an ``href``/``src`` attribute. |
+| 376 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 160 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 100 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 96 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 60 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
+| 12 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
+| 9 | `store_user` | `store_user(relative_path)` | The Android user whose storage holds a path, naming the rollback snapshot it sits in. |
+| 8 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
+| 4 | `shared_storage_files` | `shared_storage_files(context, recorded)` | The staged copies of a shared-storage file an app recorded by its on-device path. |
+| 3 | `app_folders` | `app_folders(relative_path, package)` | Where to look for an app's other files, given one of them: its own data folder, the same for |
 
 ## `scripts.dumpstate_reader`
 
 `scripts/dumpstate_reader.py`
 
-Imported as a module by 12 artifact module(s), whose uses of its names are not counted below.
+Imported as a module by 14 artifact module(s), whose uses of its names are not counted below.
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
@@ -137,6 +129,8 @@ Imported as a module by 12 artifact module(s), whose uses of its names are not c
 | 0 | `iter_lines` | `iter_lines(stream)` | The lines of a binary stream, split on `` |
 | 0 | `key_values` | `key_values(text)` | Split ``a=1 b=two c="x y"`` into a dict. Quoted values keep their spaces; a repeated key keeps its first value. |
 | 0 | `load_reports` | `load_reports(paths, relative_path, log)` | ``[(label, Report)]`` for the bug report texts among ``paths``, in path order. |
+| 0 | `load_section_files` | `load_section_files(paths, relative_path, log, section)` | Read standalone section files, reusing a successful parse without losing distinct source labels. |
+| 0 | `name_reports` | `name_reports(headers, rows, reports, matched_paths)` | ``(headers, rows, source path)`` for an artifact whose last column is Source File holding the report label. |
 | 0 | `normal_wall_text` | `normal_wall_text(text)` | ``YYYY-MM-DD HH:MM:SS`` from a printed wall time, or '' when the text is not that shape. |
 | 0 | class `PackageReader` | `PackageReader(report, section)` | ``dumpsys package``: one record per ``Package [name]`` of the Packages and Hidden system packages blocks. |
 | | `PackageReader.feed` | `feed(self, line_no, text)` | (no docstring) |
@@ -148,7 +142,7 @@ Imported as a module by 12 artifact module(s), whose uses of its names are not c
 | | `PreambleReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `PropertiesReader` | `PropertiesReader(report, section)` | ``getprop`` output: ``[name]: [value]``. A value can continue over several lines. |
 | | `PropertiesReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | `read_report` | `read_report(source)` | The :class:`Report` of a source, read once per run and kept for the artifacts that follow. |
+| 0 | `read_report` | `read_report(source, bare_section=None)` | The :class:`Report` of a source, read once per run and kept for the artifacts that follow. |
 | 0 | `readers_by_section` | `readers_by_section()` | ``{(kind, name): [reader classes]}`` for the section readers above. |
 | 0 | class `Report` | `Report(source)` | What one pass over one report text found. Tables are lists of named tuples in the order printed. |
 | | `Report.warn` | `warn(self, message)` | (no docstring) |
@@ -161,7 +155,7 @@ Imported as a module by 12 artifact module(s), whose uses of its names are not c
 | | `Report.setting_change_time` | `setting_change_time(self, text)` | ``(wall text with a year, UTC datetime or None)`` for a change time printed as ``MM-DD HH:MM:SS.mmm``. |
 | | `Report.time_value` | `time_value(self, text)` | ``(UTC datetime or None, note)`` for a device wall time printed in the report. |
 | 0 | `say_once` | `say_once(log, message)` | Pass a message to ``log`` unless this run has said it already (the artifacts of one run read the same files). |
-| 0 | `scan_lines` | `scan_lines(raw_lines, report)` | Feed every line of a report text to the section readers (one pass, nothing is stored but the tables). |
+| 0 | `scan_lines` | `scan_lines(raw_lines, report, bare_section=None)` | Feed every line of a report text to the section readers (one pass, nothing is stored but the tables). |
 | 0 | class `Section` | `Section(kind, name, line, group=False)` | A section of the text: ``kind`` is preamble, command or service; ``end_line`` is the first line that is not in it. |
 | 0 | class `SectionReader` | `SectionReader(report, section)` | Base of the readers that receive the lines of one kind of section. |
 | | `SectionReader.feed` | `feed(self, line_no, text)` | One line of the section body (the header line is not included). |
@@ -215,25 +209,24 @@ Imported as a module by 12 artifact module(s), whose uses of its names are not c
 | | `Context.get_relative_path` | `get_relative_path(full_path)` | Converts a full on-disk path into one that carries none of the |
 | | `Context.clear` | `clear()` | Resets all context-related class variables to None, effectively |
 
-## `scripts.geo_utils`
+## `scripts.artifacts.fcmQueuedRecords`
 
-`scripts/geo_utils.py`
+`scripts/artifacts/fcmQueuedRecords.py`
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 9 | `build_track_kml` | `build_track_kml(coords, name='Route')` | Build a route KML (a single LineString of the track) as bytes, offline. |
-| 9 | `render_gps_track_png` | `render_gps_track_png(coords, title='', subtitle='', size=600, pad=46)` | Render a GPS track to PNG bytes, fully offline (no map tiles, no network). |
+| 9 | `fcm_records` | `fcm_records(context, packages=None)` | ([FcmPush], store folders read as newline joined text). |
 
 ## `scripts.filetype`
 
 `scripts/filetype.py`
 
-Imported as a module by 6 artifact module(s), whose uses of its names are not counted below.
+Imported as a module by 7 artifact module(s), whose uses of its names are not counted below.
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 8 | `guess_mime` | `guess_mime(obj)` | Infers the file type of the given input |
-| 2 | `guess_extension` | `guess_extension(obj)` | Infers the file type of the given input |
+| 9 | `guess_mime` | `guess_mime(obj)` | Infers the file type of the given input |
+| 3 | `guess_extension` | `guess_extension(obj)` | Infers the file type of the given input |
 | 0 | `application_match` | `application_match(obj)` | Matches the given input against the available |
 | 0 | `archive_match` | `archive_match(obj)` | Matches the given input against the available |
 | 0 | `audio_match` | `audio_match(obj)` | Matches the given input against the available |
@@ -248,13 +241,22 @@ Imported as a module by 6 artifact module(s), whose uses of its names are not co
 | 0 | `signature` | `signature(array)` | Returns the first 8192 bytes of the given bytearray |
 | 0 | `video_match` | `video_match(obj)` | Matches the given input against the available |
 
+## `scripts.geo_utils`
+
+`scripts/geo_utils.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 9 | `build_track_kml` | `build_track_kml(coords, name='Route')` | Build a route KML (a single LineString of the track) as bytes, offline. |
+| 9 | `render_gps_track_png` | `render_gps_track_png(coords, title='', subtitle='', size=600, pad=46)` | Render a GPS track to PNG bytes, fully offline (no map tiles, no network). |
+
 ## `scripts.sqlite_wal`
 
 `scripts/sqlite_wal.py`
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 7 | `rows_not_in_current` | `rows_not_in_current(db_path, query, params=(), key_columns=None, max_states=DEFAULT_MAX_STATES, include=(KIND_COMMITTED,))` | Rows the query returns in another state but not in the current one. |
+| 8 | `rows_not_in_current` | `rows_not_in_current(db_path, query, params=(), key_columns=None, max_states=DEFAULT_MAX_STATES, include=(KIND_COMMITTED,))` | Rows the query returns in another state but not in the current one. |
 | 1 | class `WalStates` | `WalStates(db_path, max_states=DEFAULT_MAX_STATES, include=(KIND_COMMITTED,))` | Open each readable state of a WAL-mode database read-only. |
 | | `WalStates.summary` | `summary(self)` | One line describing what was read and what was not, for the log. |
 | | `WalStates.close` | `close(self)` | (no docstring) |
@@ -264,6 +266,52 @@ Imported as a module by 6 artifact module(s), whose uses of its names are not co
 | 0 | class `WalLog` | `WalLog(wal_path, fallback_page_size=0)` | The frame layout of one write-ahead log, as SQLite would validate it. |
 | | `WalLog.image` | `image(self, offset)` | (no docstring) |
 | | `WalLog.frame_header` | `frame_header(self, index)` | (no docstring) |
+
+## `scripts.sqlite_journal`
+
+`scripts/sqlite_journal.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 7 | `read_sqlite_with_rollback` | `read_sqlite_with_rollback(path, reader, label)` | (reader(db), the journal path if one was rolled back) for the database at path. |
+| 3 | class `UnsoundDatabaseError` | | Neither the rolled-back copy nor the file as found passed the integrity check. |
+| 0 | `integrity_ok` | `integrity_ok(db)` | True when SQLite's integrity check passes on an open database. |
+| 0 | `names_super_journal` | `names_super_journal(journal)` | True when the journal ends with a super-journal name SQLite would read. |
+| 0 | `needs_rollback` | `needs_rollback(error, journal)` | True for SQLITE_READONLY_ROLLBACK with a non-empty journal beside the database. |
+
+## `scripts.sqlcipher_decrypt`
+
+`scripts/sqlcipher_decrypt.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 6 | `decrypt_sqlcipher_db` | `decrypt_sqlcipher_db(encrypted_path, passphrase, output_path, page_size=DEFAULT_PAGE_SIZE, kdf_iterations=1, hmac_algorithm='sha1', kdf_algorithm='sha1', raw_key=False, apply_wal=True, plaintext_header_size=0, external_salt=None)` | Decrypt a SQLCipher database to a plaintext SQLite file. |
+
+## `scripts.html_safe`
+
+`scripts/html_safe.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 4 | `esc` | `esc(value)` | HTML-escape a single evidence value for safe use in text or an attribute. |
+| 1 | `safe_source` | `safe_source(text)` | Escape an evidence text/document body for display as source on the HTML page. |
+| 0 | `is_linked_media` | `is_linked_media(name)` | True when a report cell may link to a media file with this name. |
+| 0 | `safe_join` | `safe_join(values, sep='<br>')` | Escape each evidence value and join with a tool-controlled separator. |
+| 0 | `safe_local_link` | `safe_local_link(path, text=None)` | Build an ``<a href>`` to a file inside the report folder. |
+| 0 | `safe_local_path` | `safe_local_path(path)` | Percent-encode a report-relative path for use in an ``href``/``src`` attribute. |
+| 0 | `safe_url` | `safe_url(url, text=None, target=None)` | Render an evidence URL as escaped text. **Never returns a link.** |
+
+## `scripts.mmkv_parser`
+
+`scripts/mmkv_parser.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 4 | class `MMKVError` | | Raised when a file cannot be read as an MMKV store. |
+| 3 | `decode_value` | `decode_value(container)` | Decode a value container to a str or an int. |
+| 3 | `read_dict` | `read_dict(path, key=None, aes256=False, recover=False)` | Return {key: decoded value} using the last occurrence of each key. |
+| 3 | `read_entries` | `read_entries(path, key=None, aes256=False, recover=False)` | Return every (key, raw_value_container) entry in file order. |
+| 1 | `carve_slack` | `carve_slack(path)` | Return records carved from the space past the recorded data region. |
 
 ## `scripts.realm_parser`
 
@@ -281,14 +329,6 @@ Imported as a module by 6 artifact module(s), whose uses of its names are not co
 | 0 | class `VFS` | | (no docstring) |
 | 0 | class `VFSNode` | | (no docstring) |
 
-## `scripts.sqlcipher_decrypt`
-
-`scripts/sqlcipher_decrypt.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 4 | `decrypt_sqlcipher_db` | `decrypt_sqlcipher_db(encrypted_path, passphrase, output_path, page_size=DEFAULT_PAGE_SIZE, kdf_iterations=1, hmac_algorithm='sha1', kdf_algorithm='sha1', raw_key=False, apply_wal=True, plaintext_header_size=0, external_salt=None)` | Decrypt a SQLCipher database to a plaintext SQLite file. |
-
 ## `scripts.artifacts.artGlobals`
 
 `scripts/artifacts/artGlobals.py`
@@ -298,17 +338,61 @@ Imported as a module by 3 artifact module(s), whose uses of its names are not co
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 
-## `scripts.mmkv_parser`
+## `scripts.dumpstate_logscrash`
 
-`scripts/mmkv_parser.py`
+`scripts/dumpstate_logscrash.py`
+
+Imported as a module by 3 artifact module(s), whose uses of its names are not counted below.
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 3 | `decode_value` | `decode_value(container)` | Decode a value container to a str or an int. |
-| 3 | class `MMKVError` | | Raised when a file cannot be read as an MMKV store. |
-| 3 | `read_entries` | `read_entries(path, key=None, aes256=False, recover=False)` | Return every (key, raw_value_container) entry in file order. |
-| 2 | `read_dict` | `read_dict(path, key=None, aes256=False, recover=False)` | Return {key: decoded value} using the last occurrence of each key. |
-| 1 | `carve_slack` | `carve_slack(path)` | Return records carved from the space past the recorded data region. |
+| 0 | `add_row` | `add_row(report, name, row, limit=None)` | Append to a table of this module unless it holds MAX_ROWS rows (one warning on the report when it is full). |
+| 0 | class `ApResetInfoReader` | | (no docstring) |
+| 0 | `drop_entry_row` | `drop_entry_row(section, stamp, tag, kind_text, line_no)` | A dropbox entry row (a list that later lines complete). |
+| 0 | class `DropboxAppCrashesReader` | | (no docstring) |
+| 0 | class `DropboxPrintReader` | `DropboxPrintReader(report, section)` | ``dumpsys dropbox -p <tag>``: the entries of one tag, each after a divider line, with its header lines and body. |
+| | `DropboxPrintReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| | `DropboxPrintReader.finish` | `finish(self)` | (no docstring) |
+| 0 | class `DropboxServerCrashesReader` | | (no docstring) |
+| 0 | class `DropboxServiceReader` | `DropboxServiceReader(report, section)` | ``dumpsys dropbox``: one line per entry (time, tag, content type and size) and an indented preview. |
+| | `DropboxServiceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| | `DropboxServiceReader.finish` | `finish(self)` | (no docstring) |
+| 0 | class `DropboxWatchdogReader` | | (no docstring) |
+| 0 | class `EventLogReader` | | (no docstring) |
+| 0 | `first_process` | `first_process(rows)` | The rows of the first process in ``rows`` (one section or one file): the process an ANR dump writes first. |
+| 0 | class `HistoricalAnrReader` | | (no docstring) |
+| 0 | class `KernelLogReader` | | (no docstring) |
+| 0 | class `KernelReader` | `KernelReader(report, section)` | The lines of KERNEL LOG (dmesg) or LAST KMSG, one row per non-blank line. |
+| | `KernelReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| 0 | class `LastKmsgReader` | | (no docstring) |
+| 0 | `logcat_utc` | `logcat_utc(report, text)` | UTC datetime or None for a logcat time ``MM-DD HH:MM:SS.mmm`` (the year is inferred from the report time). |
+| 0 | class `LogcatReader` | `LogcatReader(report, section)` | Lines of a logcat section: one row per line in logcat form. Other lines are counted, not kept. |
+| | `LogcatReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| 0 | `note_cut` | `note_cut(report, section_name, text)` | Remember that the platform printed its time limit line inside a command section. |
+| 0 | `parse_kernel_line` | `parse_kernel_line(text)` | ``(seconds, level, context, message)`` of a kernel message line; the first three are '' when the stamp is missing. |
+| 0 | `parse_logcat_line` | `parse_logcat_line(text)` | ``(time, uid, pid, tid, level, tag, message)`` of a logcat line, or None when the line is not one. |
+| 0 | class `PowerOffResetBackupReader` | | (no docstring) |
+| 0 | class `PowerOffResetReader` | | (no docstring) |
+| 0 | `read_trace_text` | `read_trace_text(source, lines, limit=MAX_ROWS)` | Thread rows of a trace file: ``lines`` yields the text of each line. At most ``limit`` rows are kept. |
+| 0 | `record_time_text` | `record_time_text(text)` | ``YYYY-MM-DD HH:MM:SS`` for a ``yy/mm/dd HH:MM:SS`` record header (two digit years are read as 20yy), or ''. |
+| 0 | `register` | `register()` | Add the readers and the section index entries to the pass of ``dumpstate_reader`` (once, in any import order). |
+| 0 | class `ResetReader` | `ResetReader(report, section)` | The reset history files: ``time \| EVENT \| flag \| detail`` lines and (in the power off files) reset records. |
+| | `ResetReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| | `ResetReader.finish` | `finish(self)` | (no docstring) |
+| 0 | `split_tag` | `split_tag(rest)` | ``(tag, message)`` from ``tag    : message`` (the platform pads a short tag to eight characters). |
+| 0 | `stamp_utc` | `stamp_utc(report, text)` | ``(UTC datetime or None, note)`` for ``YYYY-MM-DD HH:MM:SS[.fff]`` with or without a trailing ``+HHMM`` offset. |
+| 0 | class `SystemLogAfterDoneReader` | | (no docstring) |
+| 0 | class `SystemLogReader` | | (no docstring) |
+| 0 | class `Tables` | `Tables()` | The rows of this module's sections for one report. |
+| 0 | `tables` | `tables(report)` | The :class:`Tables` of a report (made on first use). |
+| 0 | class `TraceParser` | `TraceParser(source, emit)` | Reads a thread dump (ART ``DALVIK THREADS`` and native thread lists) and emits one row per thread. |
+| | `TraceParser.feed` | `feed(self, line_no, text)` | (no docstring) |
+| | `TraceParser.finish` | `finish(self)` | (no docstring) |
+| 0 | class `TraceReader` | `TraceReader(report, section)` | A VM TRACES AT LAST ANR or HISTORICAL ANR command section: the threads of the first process of the section, the |
+| | `TraceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| | `TraceReader.finish` | `finish(self)` | (no docstring) |
+| 0 | class `VmTracesAtLastAnrReader` | | (no docstring) |
+| 0 | `warn_full` | `warn_full(report, name, limit)` | Say once on the report that table ``name`` stopped at ``limit`` rows. |
 
 ## `scripts.android_boot_reason`
 
@@ -318,14 +402,14 @@ Imported as a module by 2 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
+| 1 | `read_persistent_properties` | `read_persistent_properties(data)` | ``(records, warning)`` for the bytes of a persistent_properties file. |
+| 1 | class `StoreError` | | The bytes are not a persistent property store. |
 | 0 | `epoch_moment` | `epoch_moment(text)` | UTC datetime for a decimal epoch in seconds between 2009 and 2100, else None. |
 | 0 | `has_factory_reset` | `has_factory_reset(text)` | True when the entry text contains the word factory_reset (ignoring case). |
 | 0 | `history_rows` | `history_rows(value, name=HISTORY_PROPERTY)` | BootRows for the lines of a history property value (newest first as stored), position 0 for the first line. |
-| 0 | `read_persistent_properties` | `read_persistent_properties(data)` | ``(records, warning)`` for the bytes of a persistent_properties file. |
 | 0 | `rows_from_records` | `rows_from_records(records)` | BootRows for the boot reason properties among the records of a persistent store, in the order of the store. |
 | 0 | `single_rows` | `single_rows(name, value)` | BootRows (zero or one) for a single-value boot reason property; an empty value gives no row. |
 | 0 | `split_entry` | `split_entry(text, with_time)` | ``(reason, subreason, epoch text)`` for one entry. |
-| 0 | class `StoreError` | | The bytes are not a persistent property store. |
 
 ## `scripts.android_recovery_history`
 
@@ -387,18 +471,180 @@ Imported as a module by 2 artifact module(s), whose uses of its names are not co
 | | `SyncStore.records_of` | `records_of(self, root_tag)` | (account storage, storage key, value) for the live data records of one type. |
 | | `SyncStore.local_cache_guid` | `local_cache_guid(self, root_tag, account=False)` | The cache GUID the type's DataTypeState records for this client, or ''. |
 
+## `scripts.dumpstate_permissions`
+
+`scripts/dumpstate_permissions.py`
+
+Imported as a module by 2 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | class `AppOpsReader` | `AppOpsReader(report, section)` | ``dumpsys appops``: ``Uid N:`` blocks with their uid modes, packages, ops and Access / Reject lines. |
+| | `AppOpsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| | `AppOpsReader.finish` | `finish(self)` | (no docstring) |
+| 0 | `cut` | `cut(value, limit=NAME_CHARS)` | A tidy text cut to ``limit`` characters. |
+| 0 | `duration_ms` | `duration_ms(text)` | Milliseconds of a printed duration such as ``+1h51m17s15ms`` (a sign is accepted), or None when it is another shape. |
+| 0 | `indent_of` | `indent_of(text)` | (no docstring) |
+| 0 | class `PackagePermissionsReader` | `PackagePermissionsReader(report, section)` | ``dumpsys package``: install and runtime permission lines of each holder, and the Permissions table. |
+| | `PackagePermissionsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| | `PackagePermissionsReader.finish` | `finish(self)` | (no docstring) |
+| 0 | `parse_permission_line` | `parse_permission_line(body)` | ``(permission, granted, flags, user id)`` of ``name: granted=true, flags=[ A\|B], userId=11``, or None. |
+| 0 | class `PermissionManagerReader` | `PermissionManagerReader(report, section)` | ``dumpsys permissionmgr``: ``App ID: N`` / ``User: U`` / ``Permissions:`` with ``name: granted=..., flags=[...]``. |
+| | `PermissionManagerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| 0 | class `PermissionReader` | `PermissionReader(report, section)` | Same contract as the readers of ``dumpstate_reader.SectionReader``: ``kind``, ``name``, ``feed``, ``finish``. |
+| | `PermissionReader.feed` | `feed(self, line_no, text)` | One line of the section body (the header line is not included). |
+| | `PermissionReader.finish` | `finish(self)` | The section ended. |
+| 0 | class `RoleReader` | `RoleReader(report, section)` | ``dumpsys role``: ``user_id=`` then, for each role, ``name=``, ``fallback_enabled=`` and ``holders=``. |
+| | `RoleReader.feed` | `feed(self, line_no, text)` | (no docstring) |
+| | `RoleReader.finish` | `finish(self)` | (no docstring) |
+| 0 | `rows_of` | `rows_of(report, name)` | The rows of ``name`` a report holds (none when no reader of this module ran on it). |
+| 0 | `table` | `table(report, name)` | The list that holds the rows of ``name`` on the report (created on first use). |
+| 0 | `tidy` | `tidy(value)` | A text value with control characters shown as a space. |
+| 0 | `to_int` | `to_int(text)` | Integer value of a printed decimal number, or None. |
+| 0 | `uid_number` | `uid_number(text)` | The numeric uid for a printed ``Uid`` heading, or None. |
+
 ## `scripts.snss_parser`
 
 `scripts/snss_parser.py`
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 2 | `read_navigation_entries` | `read_navigation_entries(path)` | Every decodable command 1 entry in the file. |
 | 2 | class `SNSSError` | | Raised for a file that is not a readable SNSS session file. |
-| 1 | `read_selected_navigations` | `read_selected_navigations(path)` | Every decodable command 4 record in the file. |
-| 0 | `decode_navigation_entry` | `decode_navigation_entry(payload)` | One command 1 payload as a dict. `unread` is 0 when the pickle was consumed exactly. |
-| 0 | `decode_selected_navigation` | `decode_selected_navigation(payload)` | One command 4 payload: the tab, its selected navigation index, and the stored timestamp. |
-| 0 | `read_commands` | `read_commands(path)` | Yield (command id, payload) for every command in the file, in file order. |
+| 1 | `decode_navigation_entry` | `decode_navigation_entry(payload)` | One command 1 payload as a dict. `unread` is 0 when the pickle was consumed exactly. |
+| 1 | `decode_selected_navigation` | `decode_selected_navigation(payload)` | One command 4 payload: the tab, its selected navigation index, and the stored timestamp. |
+| 1 | `read_commands` | `read_commands(path)` | Yield (command id, payload) for every command in the file, in file order. |
+| 1 | `read_navigation_entries` | `read_navigation_entries(path)` | Every decodable command 1 entry in the file. |
+| 0 | `read_selected_navigations` | `read_selected_navigations(path)` | Every decodable command 4 record in the file. |
+
+## `scripts.android_memory`
+
+`scripts/android_memory/__init__.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | class `Dump` | `Dump(path)` | (no docstring) |
+| | `Dump.order` | property | Which pages of the dump are known to follow each other (page_order), and what crossed the other edges. |
+| | `Dump.media` | `media(self)` | (pictures and videos that are one piece, those that cross an unproven page edge). |
+| | `Dump.close` | `close(self)` | (no docstring) |
+| | `Dump.need` | `need(self, *wanted)` | (no docstring) |
+| | `Dump.check` | `check(self, *wanted, table=None)` | Raise ReadError when a stage in wanted, or one it needs, stopped, or when the reader of table failed. For |
+| | `Dump.rows` | `rows(self, table, cols, order=None)` | Rows of a stage table as lists, in the order of cols. Empty if the table was not written. |
+| 0 | `get` | `get(path, *stages)` | The Dump for path with the given stages run (each runs once per path per process). |
+| 0 | `looks_like_ram` | `looks_like_ram(path)` | True for a file large enough that holds a mark of a running Linux kernel. A file that is not read is |
+| 0 | class `ReadError` | | Part of a dump could not be read, so an empty table does not mean there was nothing. |
+
+## `scripts.android_memory.artifact_parsers`
+
+`scripts/android_memory/artifact_parsers.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | `app_for_uid` | `app_for_uid(names, uid)` | The app of a UID from names {uid: {package}}; an app UID is also looked up without its user (an app |
+| 0 | `appop` | `appop(v)` | (no docstring) |
+| 0 | `authtoken_part` | `authtoken_part(n)` | accounts_ce.db authtokens.type is '&lt;package&gt;:&lt;SHA-1 of the app's signing certificate&gt;:&lt;token type&gt;' |
+| 0 | `badge_count` | `badge_count(v)` | Samsung badge provider: -1 = a dot without a number; 0 = no badge. |
+| 0 | `bt_class` | `bt_class(v)` | (no docstring) |
+| 0 | `chromium_transition` | `chromium_transition(v)` | Chromium page transition: core type (low byte) and qualifiers. |
+| 0 | `coded` | `coded(table)` | (no docstring) |
+| 0 | `coord` | `coord(limit, scale=1)` | A latitude (limit 90) or longitude (limit 180) in degrees; scale: the stored unit (1e6 = millionths of a |
+| 0 | `cupa_time` | `cupa_time(v)` | Samsung Smart Insights time 'M-D-YYYY HH:MM:SS' (no time zone stored) -&gt; 'YYYY-MM-DD HH:MM:SS'. |
+| 0 | `field_names` | `field_names(name)` | (no docstring) |
+| 0 | `gmail` | `gmail(part)` | (no docstring) |
+| 0 | `icing_list` | `icing_list(v)` | Google contact index: several values in one column, separated by U+0085. |
+| 0 | `install_request` | `install_request(*where)` | A value of a Play Store install request (protobuf) by field numbers. The account (2.6) was the same as in |
+| 0 | `intent_app` | `intent_app(v)` | The app package of a launcher intent (component=&lt;package&gt;/&lt;class&gt;, or package=&lt;package&gt;). |
+| 0 | `iso_or` | `iso_or(v)` | An ISO 8601 UTC time ('2025-11-03T20:40:53Z') in the form the other times use. |
+| 0 | `known_db` | `known_db(source)` | The database path a row's source names, or None (a loose page, or a layout several databases share). |
+| 0 | `ks_tag` | `ks_tag(v)` | keyparameter tags are stored signed (32-bit); return the unsigned KeyMint tag. |
+| 0 | `launcher_place` | `launcher_place(v)` | Launcher container: -100 home screen, -101 dock (hotseat), -102 a Samsung value, not documented, a positive number the |
+| 0 | `ms` | `ms(v)` | (no docstring) |
+| 0 | `ms_dur` | `ms_dur(v)` | A duration in milliseconds as h:mm:ss (empty when 0). |
+| 0 | `name_uids` | `name_uids(parsed, names)` | Fill the app column of the per-UID Samsung rows from names {uid: {package}}. |
+| 0 | `overheat_part` | `overheat_part(n)` | thermal_log OVERHEAT reason: '&lt;uid&gt;%%%&lt;process&gt;%%%&lt;share&gt;###' per process. |
+| 0 | `parse` | `parse(labelled)` | labelled: output of schema_match.label_rows(). Returns {artifact_name: [rows]}. |
+| 0 | `password_app` | `password_app(v)` | Google Password Manager origin of an app: android://&lt;signing certificate hash&gt;@&lt;package&gt;/ |
+| 0 | `password_site` | `password_site(v)` | (no docstring) |
+| 0 | `perm_group` | `perm_group(v)` | (no docstring) |
+| 0 | `photo_kind` | `photo_kind(v)` | (no docstring) |
+| 0 | `play_protect` | `play_protect(part)` | Fields of a Play Protect verdict-cache record (protobuf): 1 = SHA-256 of the APK, 2 = time it was checked |
+| 0 | `resolve` | `resolve(parsed)` | Cross-table joins that make the output readable. Adds contact_details; fills Viber senders. |
+| 0 | `sec` | `sec(v)` | (no docstring) |
+| 0 | `tg_dialog` | `tg_dialog(v)` | Telegram dialog id, as the Android client encodes it (DrKLO/Telegram DialogObject.getPeerDialogId): a user is |
+| 0 | `uid_names_from` | `uid_names_from(parsed)` | UID -&gt; package or process names, from rows that pair them (CPU log, battery anomalies, overheating). |
+| 0 | `uid_names_from_processes` | `uid_names_from_processes(processes, command_lines)` | UID -&gt; app package, from the kernel's process list: the command line, else the name Android gave the |
+| 0 | `uid_user` | `uid_user(v)` | Android UID -&gt; (user, app id): UID = user * 100000 + app id. |
+| 0 | `usage_event` | `usage_event(v)` | (no docstring) |
+| 0 | `webkit` | `webkit(v)` | (no docstring) |
+| 0 | `wifi_security` | `wifi_security(v)` | (no docstring) |
+| 0 | `wifi_ssid` | `wifi_ssid(v)` | WifiConfiguration key: '"SSID"SECURITY'. Returns the SSID. |
+| 0 | `yes_no` | `yes_no(v)` | (no docstring) |
+
+## `scripts.android_memory.browser_memory`
+
+`scripts/android_memory/browser_memory.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | `browser_of` | `browser_of(cmdline)` | (package, browser name) of a process command line, or None. |
+| 0 | `mark_history` | `mark_history(rows, history)` | Set in_history ('yes' / 'not in the rows read' / '' when no history of that browser and user was read) on each |
+| 0 | `parse_search` | `parse_search(url)` | (engine host, kind, search terms) of a search URL, or None. |
+| 0 | `scan` | `scan(k, mm, log=print)` | Rows (COLUMNS + offset) of searches found in the memory of browser processes. |
+
+## `scripts.android_memory.java_serial`
+
+`scripts/android_memory/java_serial.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | class `Error` | | (no docstring) |
+| 0 | `loads` | `loads(b)` | All top-level values of a serialization stream. Raises Error if b is not one. |
+| 0 | `mutf8` | `mutf8(b)` | Java's modified UTF-8 (java.io.DataInput, "Modified UTF-8"): NUL is the two bytes C0 80, and a character |
+
+## `scripts.android_memory.media_carve`
+
+`scripts/android_memory/media_carve.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | `candidates` | `candidates(m, path, order)` | (files that are one piece, files that cross an unproven page edge), as carve takes them. |
+| 0 | `carve` | `carve(m, outdir, hits, progress=print)` | Return one row per distinct carved file (by SHA-256); files are written to outdir. |
+| 0 | `gif` | `gif(m, o, end)` | (no docstring) |
+| 0 | `jpeg` | `jpeg(m, o, end)` | (no docstring) |
+| 0 | `mp4` | `mp4(m, o, end)` | (no docstring) |
+| 0 | `png` | `png(m, o, end)` | (no docstring) |
+| 0 | `png_whole` | `png_whole(m, start, gaps)` | True when every page edge in gaps lies inside what a chunk's CRC covers, so that the CRC vouches for both sides of |
+| 0 | `webp` | `webp(m, o, end)` | (no docstring) |
+
+## `scripts.android_memory.page_cache`
+
+`scripts/android_memory/page_cache.py`
+
+Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 0 | `add_wal_rows` | `add_wal_rows(rows, m, cache, log=print)` | rows (from the page carver) with their files named, plus the rows of write-ahead log frames. The page carver |
+| 0 | `file_bytes` | `file_bytes(m, size, pages, chunks=False)` | A rebuilt file, with zeros for its pages not in RAM: bytes, or with chunks its pages one at a time. |
+| 0 | `mark_cut` | `mark_cut(tables, labelled)` | Say so in the source of every row of tables read from a record with part of it missing or damaged. Done once the |
+| 0 | `mark_sparse` | `mark_sparse(fh)` | On Windows, mark fh sparse, so that NTFS keeps the ranges skipped by a seek as holes; other systems make |
+| 0 | `merged_database` | `merged_database(m, cache, path)` | One SQLite file for a rebuilt database: its pages, with the committed pages of its -wal file |
+| 0 | `name_carved` | `name_carved(rows, cache)` | Name the file a loose carved row's page belonged to, when the page cache knows it (for example a |
+| 0 | `read_databases` | `read_databases(m, cache, log=print)` | (labelled rows for artifact_parsers.parse, per-table summary rows) for every rebuilt SQLite file. |
+| 0 | `rebuild` | `rebuild(k, open_files, outdir=None, log=print)` | open_files: rows of the open_files table (struct_file, path, fs_type). |
+| 0 | `save_databases` | `save_databases(m, cache, outdir, folder='databases', log=print)` | Write a merged copy of every rebuilt SQLite database under outdir/folder/&lt;original path&gt;. |
+| 0 | `save_files` | `save_files(m, cache, outdir, folder='files')` | Write every rebuilt file under outdir/folder/&lt;original path&gt;. Pages not in RAM read as zeros (holes). |
+| 0 | `wal_rows` | `wal_rows(m, cache, log=print)` | Rows carved from the frames of write-ahead logs (-wal) that are not applied to a rebuilt database. |
+| 0 | `write_rebuilt` | `write_rebuilt(fh, m, size, pages)` | Write a rebuilt file to fh, a page at a time, leaving its pages not in RAM as holes (they read as zeros, |
 
 ## `scripts.android_setup_flags`
 
@@ -431,7 +677,10 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `missing_file_detail` | `missing_file_detail(layout)` | What a missing file says about the query, per layout. |
 | 0 | `parse_text` | `parse_text(text)` | Reads the text of one content query output and returns a Dump. |
 | 0 | `read_file` | `read_file(path, run=None)` | Reads one content query output file and returns a Dump. |
+| 0 | `read_tool_status` | `read_tool_status(path)` | (status, uri, problem) of an ALEX .status.json. |
+| 0 | `status_file_of` | `status_file_of(path)` | (layout, folder, path of the .txt it describes) for a .status.json of an ALEX PRFS zip, else None. |
 | 0 | `status_text` | `status_text(dump)` | One line saying what a dump holds. |
+| 0 | `tool_status_disagrees` | `tool_status_disagrees(tool_status, status)` | True when ALEX's status for a file does not stand for the status read from its text. |
 | 0 | `uri_of` | `uri_of(layout, path)` | The Uri entry a file of a known layout holds, or None for a URI this module does not read. |
 | 0 | class `Values` | `Values(record)` | The values of one row, by column name. A column printed twice keeps its first value. |
 | | `Values.has` | `has(self, name)` | (no docstring) |
@@ -451,8 +700,6 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | class `BackupReader` | `BackupReader(report, section)` | ``dumpsys backup``: the manager state, the transports, the participants and the two queues. |
 | | `BackupReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `BackupReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `BatteryServiceReader` | | ``dumpsys battery``: the ``name: value`` lines of the Battery Service state. |
-| | `BatteryServiceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `BatteryStatsReader` | `BatteryStatsReader(report, section)` | ``dumpsys batterystats``: the history, the daily periods, the estimated power use and the wake locks. |
 | | `BatteryStatsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `BatteryStatsReader.finish` | `finish(self)` | (no docstring) |
@@ -461,13 +708,8 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | | `ContentReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `ContentReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `dash_time` | `dash_time(text)` | ``YYYY-MM-DD HH:MM:SS[.mmm]`` from the ``YYYY-MM-DD-HH-MM-SS[-mmm]`` form some dumps print, or ''. |
-| 0 | class `DeviceIdleReader` | `DeviceIdleReader(report, section)` | ``dumpsys deviceidle``: the settings, the idling history and the state lines. |
-| | `DeviceIdleReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `duration_ms` | `duration_ms(text)` | Milliseconds of a printed ``+1d04h32m55s844ms`` (sign and spaces ignored), or None when no part is found. |
 | 0 | `is_digits` | `is_digits(text)` | True for a non-empty text of ASCII digits. |
-| 0 | class `MeminfoReader` | `MeminfoReader(report, section)` | ``dumpsys meminfo``: the process lists, the per process blocks and the memory totals the dump prints. |
-| | `MeminfoReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `MeminfoReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `PowerReader` | `PowerReader(report, section)` | ``dumpsys power``: the state and settings lines, the wake locks held when the dump ran and the wake up and release histories. |
 | | `PowerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `ProcStatsReader` | `ProcStatsReader(report, section)` | ``dumpsys procstats``: the process lines of the committed periods and of the Process summary of the other periods. |
@@ -481,106 +723,12 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `split_account` | `split_account(text)` | ``(name, type, user)`` of a ``name/type uN`` text; the whole text as the name when it has another shape. |
 | 0 | class `Tables` | `Tables()` | The rows of one report, by table name, and the names of the tables that reached the row limit. |
 | 0 | `tables` | `tables(report)` | The :class:`Tables` of a report, made on first use. |
-| 0 | class `ThermalReader` | `ThermalReader(report, section)` | ``dumpsys thermalservice``: status lines, the temperatures, cooling devices and thresholds the dump prints. |
-| | `ThermalReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `tidy` | `tidy(value)` | A text value with control characters shown as a space. |
 | 0 | `to_float` | `to_float(text, default=None)` | Float value of a printed number, or ``default`` (nan and inf are not numbers here). |
 | 0 | `to_int` | `to_int(text, default=None)` | Integer value of a printed number (decimal or 0x hex), or ``default``. |
 | 0 | class `UserReader` | `UserReader(report, section)` | ``dumpsys user``: one record per ``UserInfo`` and the facts the dump prints about the user manager. |
 | | `UserReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `UserReader.finish` | `finish(self)` | (no docstring) |
-
-## `scripts.dumpstate_logscrash`
-
-`scripts/dumpstate_logscrash.py`
-
-Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 0 | `add_row` | `add_row(report, name, row, limit=None)` | Append to a table of this module unless it holds MAX_ROWS rows (one warning on the report when it is full). |
-| 0 | class `ApResetInfoReader` | | (no docstring) |
-| 0 | `drop_entry_row` | `drop_entry_row(section, stamp, tag, kind_text, line_no)` | A dropbox entry row (a list that later lines complete). |
-| 0 | class `DropboxAppCrashesReader` | | (no docstring) |
-| 0 | class `DropboxPrintReader` | `DropboxPrintReader(report, section)` | ``dumpsys dropbox -p <tag>``: the entries of one tag, each after a divider line, with its header lines and body. |
-| | `DropboxPrintReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `DropboxPrintReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `DropboxServerCrashesReader` | | (no docstring) |
-| 0 | class `DropboxServiceReader` | `DropboxServiceReader(report, section)` | ``dumpsys dropbox``: one line per entry (time, tag, content type and size) and an indented preview. |
-| | `DropboxServiceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `DropboxServiceReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `DropboxWatchdogReader` | | (no docstring) |
-| 0 | class `EventLogReader` | | (no docstring) |
-| 0 | class `HistoricalAnrReader` | | (no docstring) |
-| 0 | class `KernelLogReader` | | (no docstring) |
-| 0 | class `KernelReader` | `KernelReader(report, section)` | The lines of KERNEL LOG (dmesg) or LAST KMSG, one row per non-blank line. |
-| | `KernelReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `LastKmsgReader` | | (no docstring) |
-| 0 | `logcat_utc` | `logcat_utc(report, text)` | UTC datetime or None for a logcat time ``MM-DD HH:MM:SS.mmm`` (the year is inferred from the report time). |
-| 0 | class `LogcatReader` | `LogcatReader(report, section)` | Lines of a logcat section: one row per line in logcat form. Other lines are counted, not kept. |
-| | `LogcatReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | `note_cut` | `note_cut(report, section_name, text)` | Remember that the platform printed its time limit line inside a command section. |
-| 0 | `parse_kernel_line` | `parse_kernel_line(text)` | ``(seconds, level, context, message)`` of a kernel message line; the first three are '' when the stamp is missing. |
-| 0 | `parse_logcat_line` | `parse_logcat_line(text)` | ``(time, uid, pid, tid, level, tag, message)`` of a logcat line, or None when the line is not one. |
-| 0 | class `PowerOffResetBackupReader` | | (no docstring) |
-| 0 | class `PowerOffResetReader` | | (no docstring) |
-| 0 | `read_trace_text` | `read_trace_text(source, lines, limit=MAX_ROWS)` | Thread rows of a trace file: ``lines`` yields the text of each line. At most ``limit`` rows are kept. |
-| 0 | `record_time_text` | `record_time_text(text)` | ``YYYY-MM-DD HH:MM:SS`` for a ``yy/mm/dd HH:MM:SS`` record header (two digit years are read as 20yy), or ''. |
-| 0 | `register` | `register()` | Add the readers and the section index entries to the pass of ``dumpstate_reader`` (once, in any import order). |
-| 0 | class `ResetReader` | `ResetReader(report, section)` | The reset history files: ``time \| EVENT \| flag \| detail`` lines and (in the power off files) reset records. |
-| | `ResetReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `ResetReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `split_tag` | `split_tag(rest)` | ``(tag, message)`` from ``tag    : message`` (the platform pads a short tag to eight characters). |
-| 0 | `stamp_utc` | `stamp_utc(report, text)` | ``(UTC datetime or None, note)`` for ``YYYY-MM-DD HH:MM:SS[.fff]`` with or without a trailing ``+HHMM`` offset. |
-| 0 | class `SystemLogAfterDoneReader` | | (no docstring) |
-| 0 | class `SystemLogReader` | | (no docstring) |
-| 0 | class `Tables` | `Tables()` | The rows of this module's sections for one report. |
-| 0 | `tables` | `tables(report)` | The :class:`Tables` of a report (made on first use). |
-| 0 | class `TraceParser` | `TraceParser(source, emit)` | Reads a thread dump (ART ``DALVIK THREADS`` and native thread lists) and emits one row per thread. |
-| | `TraceParser.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `TraceParser.finish` | `finish(self)` | (no docstring) |
-| 0 | class `TraceReader` | `TraceReader(report, section)` | A VM TRACES or HISTORICAL ANR command section. |
-| | `TraceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `TraceReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `vendor_time` | `vendor_time(text)` | The first time printed in the first 80 characters of a line, as printed ('' when there is none). |
-| 0 | `vendor_time_to_wall` | `vendor_time_to_wall(text)` | ``(YYYY-MM-DD HH:MM:SS[.fff] or '', note)`` for a time returned by :func:`vendor_time`. |
-| 0 | class `VendorLinesReader` | `VendorLinesReader(report, section)` | Every non-blank line of one vendor service, with its indent and the first time printed in it. |
-| | `VendorLinesReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `VmTracesAtLastAnrReader` | | (no docstring) |
-| 0 | class `VmTracesJustNowReader` | | (no docstring) |
-| 0 | `warn_full` | `warn_full(report, name, limit)` | Say once on the report that table ``name`` stopped at ``limit`` rows. |
-
-## `scripts.dumpstate_permissions`
-
-`scripts/dumpstate_permissions.py`
-
-Imported as a module by 1 artifact module(s), whose uses of its names are not counted below.
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 0 | class `AppOpsReader` | `AppOpsReader(report, section)` | ``dumpsys appops``: ``Uid N:`` blocks with their uid modes, packages, ops and Access / Reject lines. |
-| | `AppOpsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `AppOpsReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `cut` | `cut(value, limit=NAME_CHARS)` | A tidy text cut to ``limit`` characters. |
-| 0 | `duration_ms` | `duration_ms(text)` | Milliseconds of a printed duration such as ``+1h51m17s15ms`` (a sign is accepted), or None when it is another shape. |
-| 0 | `indent_of` | `indent_of(text)` | (no docstring) |
-| 0 | class `PackagePermissionsReader` | `PackagePermissionsReader(report, section)` | ``dumpsys package``: install and runtime permission lines of each holder, and the Permissions table. |
-| | `PackagePermissionsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `PackagePermissionsReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `parse_permission_line` | `parse_permission_line(body)` | ``(permission, granted, flags, user id)`` of ``name: granted=true, flags=[ A\|B], userId=11``, or None. |
-| 0 | class `PermissionManagerReader` | `PermissionManagerReader(report, section)` | ``dumpsys permissionmgr``: ``App ID: N`` / ``User: U`` / ``Permissions:`` with ``name: granted=..., flags=[...]``. |
-| | `PermissionManagerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `PermissionReader` | `PermissionReader(report, section)` | Same contract as the readers of ``dumpstate_reader.SectionReader``: ``kind``, ``name``, ``feed``, ``finish``. |
-| | `PermissionReader.feed` | `feed(self, line_no, text)` | One line of the section body (the header line is not included). |
-| | `PermissionReader.finish` | `finish(self)` | The section ended. |
-| 0 | class `RoleReader` | `RoleReader(report, section)` | ``dumpsys role``: ``user_id=`` then, for each role, ``name=``, ``fallback_enabled=`` and ``holders=``. |
-| | `RoleReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `RoleReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `rows_of` | `rows_of(report, name)` | The rows of ``name`` a report holds (none when no reader of this module ran on it). |
-| 0 | `table` | `table(report, name)` | The list that holds the rows of ``name`` on the report (created on first use). |
-| 0 | `tidy` | `tidy(value)` | A text value with control characters shown as a space. |
-| 0 | `to_int` | `to_int(text)` | Integer value of a printed decimal number, or None. |
-| 0 | `uid_number` | `uid_number(text)` | The numeric uid for a printed ``Uid`` heading, or None. |
 
 ## `scripts.dumpstate_securitystorage`
 
@@ -596,20 +744,13 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | class `BiometricReader` | `BiometricReader(report, section)` | The ``fingerprint`` and ``face`` service dumps: the statistics JSON and the authentication session coordinator log. |
 | | `BiometricReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `BiometricReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `BiometricSensorReader` | | The ``Sensors:`` list of the biometric service dump. |
-| | `BiometricSensorReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `cap` | `cap(text, size=TEXT_CAP)` | (no docstring) |
-| 0 | class `DbInfoReader` | `DbInfoReader(report, section)` | The ``dbinfo`` dump: connection pools, the database file listings and the recently executed operations. |
+| 0 | class `DbInfoReader` | `DbInfoReader(report, section)` | The ``dbinfo`` dump: connection pools (with a count of the operations listed) and the database file listings. |
 | | `DbInfoReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `DbInfoReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `DeviceConfigReader` | `DeviceConfigReader(report, section)` | The ``device_config`` dump: one ``namespace/flag=value`` line for each flag (a value can continue on the next lines). |
-| | `DeviceConfigReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `DeviceConfigReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `DevicePolicyReader` | `DevicePolicyReader(report, section)` | ``dumpsys device_policy``: device admins, owners, policy state and the policy engine's local and global policies. |
+| 0 | class `DevicePolicyReader` | `DevicePolicyReader(report, section)` | ``dumpsys device_policy``: device admins, device and profile owners and the policy engine's local and global policies. |
 | | `DevicePolicyReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `DevicePolicyReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `DfInodesReader` | | ``df -i`` (the inode counts of each file system), kept as printed because a count can be larger than 2^63. |
-| | `DfInodesReader.make` | `make(parts, line_no)` | (no docstring) |
 | 0 | class `DfReader` | `DfReader(report, section)` | ``df`` (the free space of each file system). |
 | | `DfReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `DfReader.make` | `make(parts, line_no)` | (no docstring) |
@@ -622,40 +763,27 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | class `FingerprintReader` | | (no docstring) |
 | 0 | `indent_of` | `indent_of(text)` | (no docstring) |
 | 0 | `keyed_split` | `keyed_split(text, key_pattern)` | Split ``mA=1 two words mB=x`` into a dict where keys are the words that match ``key_pattern`` followed by ``=``. |
-| 0 | class `KnoxCustomReader` | | The ``knoxcustom`` dump: ``Manager:Name: value`` lines. |
-| | `KnoxCustomReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `KnoxGuardReader` | | The ``knoxguard_service`` dump: a few state lines and the timestamped event lines. |
+| 0 | class `KnoxGuardReader` | | The ``knoxguard_service`` dump: the lines that print the lock state. |
 | | `KnoxGuardReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `LockSettingsReader` | `LockSettingsReader(report, section)` | ``dumpsys lock_settings``: the credential protector state of each user, the protector files and the strong auth state. |
+| 0 | class `LockSettingsReader` | `LockSettingsReader(report, section)` | ``dumpsys lock_settings``: the credential protector state of each user and Samsung's log of enrolments and unlock attempts. |
 | | `LockSettingsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `LockSettingsReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `MountPointReader` | | ``mount`` (one line per mount: device, mount point, file system type and options). |
+| 0 | class `MountPointReader` | | ``mount``: the system partitions mounted read-write and the cards and USB drives (see ``unexpected_mount``). |
 | | `MountPointReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `MountServiceReader` | `MountServiceReader(report, section)` | The ``mount`` service dump: storage volumes, volumes, disks, the scalar lines and the vold log. |
+| 0 | class `MountServiceReader` | `MountServiceReader(report, section)` | The ``mount`` service dump: the volumes and disks that are not internal storage, the scalar lines and the vold log. |
 | | `MountServiceReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `MountServiceReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `number` | `number(text)` | An int for a printed integer that SQLite can hold, the printed text for any other value, '' for nothing. |
 | 0 | `parse_array` | `parse_array(text)` | The items of a printed list such as ``["a","b"]`` or ``[1,2,3]``; a list that is cut gives its complete items. |
-| 0 | class `PlatformCompatReader` | | The ``platform_compat`` dump: one ``ChangeId(id; name=...; flags)`` line for each compatibility change. |
-| | `PlatformCompatReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `ProductReleaseFlagsReader` | | (no docstring) |
 | 0 | `register` | `register()` | Add the readers and the section index entries to the pass of ``dumpstate_reader`` (once, in any import order). |
-| 0 | class `ReleaseFlagsReader` | `ReleaseFlagsReader(report, section)` | A ``BUILD-TIME RELEASE FLAGS`` section (the ``build_flags.json`` text of one partition). |
-| | `ReleaseFlagsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `ReleaseFlagsReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `SdkExtensionsReader` | `SdkExtensionsReader(report, section)` | ``derive_sdk --dump``: the extension version properties, the module versions and the version requirements. |
-| | `SdkExtensionsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `split_pair` | `split_pair(body)` | ``(name, value)`` for ``name=value`` or ``name: value``, whichever delimiter comes first. |
 | 0 | class `StoragedIoReader` | | ``storaged -u -p`` (the counters of each uid, with the column names the section prints). |
 | | `StoragedIoReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `SystemExtReleaseFlagsReader` | | (no docstring) |
-| 0 | class `SystemReleaseFlagsReader` | | (no docstring) |
 | 0 | class `TrustReader` | `TrustReader(report, section)` | The trust manager dump: each user's trust state, the trust agents and the event list. |
 | | `TrustReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `TrustReader.finish` | `finish(self)` | (no docstring) |
+| 0 | `unexpected_mount` | `unexpected_mount(mount_point, options)` | True for a system partition mounted read-write and for the mount of a card or USB drive. |
 | 0 | `utc_from_iso` | `utc_from_iso(text)` | Timezone-aware UTC datetime from ``2026-04-27T15:30:05.259227Z`` or None. |
-| 0 | `value_pair` | `value_pair(value)` | ``(type, value)`` of an aconfig ``{"Val": {"BoolValue": true}}`` value. |
-| 0 | class `VendorReleaseFlagsReader` | | (no docstring) |
 
 ## `scripts.dumpstate_sensorsmedia`
 
@@ -665,39 +793,35 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 0 | class `AccessibilityReader` | `AccessibilityReader(report, section)` | The accessibility dump: the installed, bound, enabled, binding and crashed service lists of the current user. |
+| 0 | class `AccessibilityReader` | `AccessibilityReader(report, section)` | The accessibility dump: the installed, bound, enabled, binding and crashed service lists of each user state. |
 | | `AccessibilityReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `AudioFlingerReader` | `AudioFlingerReader(report, section)` | The media.audio_flinger dump: the clients registered for notifications and the global session references. |
-| | `AudioFlingerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | class `AudioReader` | `AudioReader(report, section)` | The audio service dump: the timestamped lines of its event logs (focus, playback, recording, devices, volume). |
 | | `AudioReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `CameraReader` | `CameraReader(report, section)` | The media.camera dump: the service events log and the open or closed state of each camera device. |
+| 0 | class `CameraReader` | `CameraReader(report, section)` | The media.camera dump: the service events log. |
 | | `CameraReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `CameraReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `clean` | `clean(text, cap=TEXT_CAP)` | (no docstring) |
-| 0 | class `DisplayReader` | `DisplayReader(report, section)` | The display dump: the display states, the logical displays and the brightness event lists. |
+| 0 | class `DisplayReader` | | The display dump: the brightness event lists. |
 | | `DisplayReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `DisplayReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `indent_of` | `indent_of(text)` | (no docstring) |
 | 0 | class `InputMethodReader` | `InputMethodReader(report, section)` | The input_method dump: the input methods, the start-input history and the soft-input show and hide history. |
 | | `InputMethodReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `InputMethodReader.finish` | `finish(self)` | (no docstring) |
-| 0 | class `LocationReader` | `LocationReader(report, section)` | The location service dump: providers, listeners, last known locations, aggregate usage and the event log. |
+| 0 | class `LocationReader` | `LocationReader(report, section)` | The location service dump: listeners, last known locations, aggregate usage and the event log. |
 | | `LocationReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `LocationReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `MediaMetricsReader` | | The media.metrics dump: the records the media metrics service kept (audio tracks, codecs, extractors, recorders). |
 | | `MediaMetricsReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| 0 | class `MediaSessionReader` | `MediaSessionReader(report, section)` | The media_session dump: the sessions it lists and the order in which uids last played audio. |
+| 0 | class `MediaSessionReader` | `MediaSessionReader(report, section)` | The media_session dump: the sessions with a playback state or a title and the order in which uids last played audio. |
 | | `MediaSessionReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `MediaSessionReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `parse_location_text` | `parse_location_text(text)` | ``(provider, latitude, longitude, accuracy, elapsed)`` as printed in a Location[...] text, empty where not printed. |
 | 0 | `put` | `put(report, name, row)` | Append to a table of this module, bounded by the MAX_ROWS rule of Report.add. |
+| 0 | `put_once` | `put_once(report, name, row)` | ``put`` for a dump that can be printed twice in one report: a row equal to an earlier one but for its line is left out. |
 | 0 | `register` | `register()` | Add the readers and the section index entries to the pass of ``dumpstate_reader`` (once, in any import order). |
 | 0 | `request_work_source` | `request_work_source(text)` | The text after the Request[...] part of a listener line, the WorkSource if there is one. |
 | 0 | `rows` | `rows(report, name)` | The rows of one of this module's tables on a Report (an empty list when the section was not read). |
-| 0 | class `SensorReader` | `SensorReader(report, section)` | The sensorservice dump: the sensor list with its active state, connections, previous registrations and recent events. |
+| 0 | class `SensorReader` | `SensorReader(report, section)` | The sensorservice dump: the previous registrations and the recent events. |
 | | `SensorReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `SensorReader.finish` | `finish(self)` | (no docstring) |
 | 0 | `split_clock` | `split_clock(text)` | ``(time text, rest)`` for a line that starts with ``MM-DD HH:MM:SS.mmm`` (or ``:mmm``, or with a year), else ``('', text)``. |
 | 0 | class `SurfaceFlingerReader` | `SurfaceFlingerReader(report, section)` | The SurfaceFlinger dump: the HWC layer list of each display (name, z, window type, composition type, focus mark). |
 | | `SurfaceFlingerReader.feed` | `feed(self, line_no, text)` | (no docstring) |
@@ -705,9 +829,8 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | | `TimeZoneReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | 0 | `to_uid` | `to_uid(text)` | (no docstring) |
 | 0 | `utc_for` | `utc_for(report, time_text)` | UTC datetime or None for a time text of split_clock: with a year it is converted as printed, without one the year rule of the settings history is used. |
-| 0 | class `WindowReader` | `WindowReader(report, section)` | The window dump: the focus lines of each display and the window list. |
+| 0 | class `WindowReader` | `WindowReader(report, section)` | The window dump: the focus lines of each display. |
 | | `WindowReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `WindowReader.finish` | `finish(self)` | (no docstring) |
 
 ## `scripts.dumpstate_shortcuts`
 
@@ -734,19 +857,14 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 0 | class `AlarmReader` | `AlarmReader(report, section)` | Pending alarms, the next alarm clock and the history lists of the alarm dump. |
+| 0 | class `AlarmReader` | `AlarmReader(report, section)` | The alarm clocks of the alarm dump: the next one of each user, and the pending alarms set as one. |
 | | `AlarmReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `AlarmReader.finish` | `finish(self)` | (no docstring) |
-| 0 | `anchor` | `anchor(report)` | ``(nowRTC milliseconds, wall text)`` printed in the alarm dump, or None. |
 | 0 | `channel_fields` | `channel_fields(text)` | The fields of a ``NotificationChannel{...}`` text: only the ones the artifact lists. |
 | 0 | `clock_text_ms` | `clock_text_ms(text)` | Milliseconds of ``MM:SS`` or ``H:MM:SS`` (the formatted clock the service form prints), or None. |
 | 0 | `count` | `count(report, what, key, step=1)` | (no docstring) |
 | 0 | `counts` | `counts(report)` | The counters of a report (``{(what, key): number}``); empty for a report in which no reader of this module ran. |
-| 0 | `duration_ms` | `duration_ms(text)` | Milliseconds of a printed duration such as ``-1h7m31s759ms`` or ``+22m30s0ms``; None when it is not one. |
 | 0 | `ensure` | `ensure(report)` | Create the ``uj_*`` tables and counters on a report the first time a reader of this module runs. |
-| 0 | class `JobReader` | `JobReader(report, section)` | Registered jobs and recently completed jobs of the jobscheduler dump. |
-| | `JobReader.feed` | `feed(self, line_no, text)` | (no docstring) |
-| | `JobReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `NotificationReader` | `NotificationReader(report, section)` | Notification list, archive, listeners, assistants and the per-package channels of the notification dump. |
 | | `NotificationReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `NotificationReader.finish` | `finish(self)` | (no docstring) |
@@ -755,7 +873,7 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `time_amount_ms` | `time_amount_ms(text)` | Milliseconds of a printed amount of time: digits (milliseconds, checkin form) or a clock text (service form). |
 | 0 | `uid_user` | `uid_user(label)` | The Android user of a printed uid (``u11a283`` is user 11, a plain number is its uid divided by 100000), or None. |
 | 0 | class `UsageIntervalCheckinReader` | | (no docstring) |
-| 0 | class `UsageIntervalReader` | `UsageIntervalReader(report, section)` | In-memory daily, weekly, monthly and yearly stats per package, event aggregations and App Standby States. |
+| 0 | class `UsageIntervalReader` | `UsageIntervalReader(report, section)` | In-memory daily, weekly, monthly and yearly stats per package and event aggregations. |
 | | `UsageIntervalReader.feed` | `feed(self, line_no, text)` | (no docstring) |
 | | `UsageIntervalReader.finish` | `finish(self)` | (no docstring) |
 | 0 | class `UsageIntervalServiceReader` | | (no docstring) |
@@ -780,6 +898,49 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `read_value` | `read_value(buf, index)` | One value at ``index``, returning it and the index after it. |
 | 0 | `superseded_counts` | `superseded_counts(frames)` | ``{key: how many of its frames were later replaced}``. |
 | 0 | `type_name` | `type_name(type_id)` | A readable name for a value type id. |
+
+## `scripts.search_files`
+
+`scripts/search_files.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 1 | class `FileSeekerDir` | `FileSeekerDir(directory, data_folder)` | This class extends FileSeekerBase to provide functionality for searching files |
+| | `FileSeekerDir.build_files_list` | `build_files_list(self, directory)` | Populates all paths in directory into _all_files |
+| | `FileSeekerDir.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | Each file filepattern matches, as search() matches it, read from the input |
+| | `FileSeekerDir.search` | `search(self, filepattern, return_on_first_hit=False, force=False)` | (no docstring) |
+| 1 | class `FileSeekerFile` | `FileSeekerFile(file_path, data_folder)` | This is a class that extends FileSeekerBase to facilitate searching for and copying a specific file |
+| | `FileSeekerFile.search` | `search(self, filepattern, return_on_first_hit=False, force=False)` | (no docstring) |
+| | `FileSeekerFile.cleanup` | `cleanup(self)` | (no docstring) |
+| 0 | `clbx_metadata_members` | `clbx_metadata_members(zip_file)` | {filesystem&lt;suffix&gt;/: metadata&lt;suffix&gt;/metadata.msgpack} for a CLBX zip, else None. |
+| 0 | class `FileInfo` | `FileInfo(source_path, creation_date, modification_date, kind='file', times=None)` | A class to store file metadata information. |
+| 0 | class `FileSeekerBase` | `FileSeekerBase()` | Abstract base class for file seeking operations. |
+| | `FileSeekerBase.search` | `search(self, filepattern, return_on_first_hit=False)` | Returns a list of paths for files/folders that matched |
+| | `FileSeekerBase.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | A PeekedFile for each file filepattern matches, holding its first size bytes, |
+| | `FileSeekerBase.cleanup` | `cleanup(self)` | close any open handles |
+| 0 | class `FileSeekerTar` | `FileSeekerTar(tar_file_path, data_folder)` | This is a class that extends FileSeekerBase to facilitate searching and extracting files |
+| | `FileSeekerTar.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | Each file member filepattern matches, as search() matches it, read only as far |
+| | `FileSeekerTar.search` | `search(self, filepattern, return_on_first_hit=False, force=False)` | (no docstring) |
+| | `FileSeekerTar.cleanup` | `cleanup(self)` | (no docstring) |
+| 0 | class `FileSeekerZip` | `FileSeekerZip(zip_file_path, data_folder)` | This is a class that extends FileSeekerBase to facilitate searching and extracting files from a ZIP archive. |
+| | `FileSeekerZip.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | Each file member filepattern matches, as search() matches it, read only as far |
+| | `FileSeekerZip.search` | `search(self, filepattern, return_on_first_hit=False, force=False)` | (no docstring) |
+| | `FileSeekerZip.cleanup` | `cleanup(self)` | (no docstring) |
+| 0 | `log_windows_volume_roots` | `log_windows_volume_roots(roots)` | Say in the run log which folders are matched whatever the case of their names. |
+| 0 | `match_form` | `match_form(path)` | ``path`` as artifact patterns are matched against it: case kept, and on Windows |
+| 0 | class `PeekUnsupported` | | This kind of input gives no way to read a file's first bytes without staging it. |
+| 0 | `read_clbx_metadata` | `read_clbx_metadata(zip_file, metadata_member, prefix, records, msgpack)` | Add the (btime, mtime, atime, ctime) of each member a CLBX metadata.msgpack names to records. |
+| 0 | `read_zip_utf8_member_names` | `read_zip_utf8_member_names(zip_file)` | Give each member with a UTF-8 name stored without the UTF-8 flag its UTF-8 name. |
+| 0 | `staged_files_tsv_line` | `staged_files_tsv_line(file_info, kind, digest)` | One row of _TSV Exports/_Staged files SHA-256.tsv (STAGED_FILES_TSV_HEADER). |
+| 0 | `staged_time_values` | `staged_time_values(file_info)` | {_file_path_list column: value} for a staged file's times. |
+| 0 | `staged_times` | `staged_times(modified=None, accessed=None, changed=None, created=None, sources=(), modified_no_zone=None, created_no_zone=None, accessed_no_zone=None, utc_offsets=None, no_zone_source=None, zero_is_unset=True)` | A StagedTimes, with each time stored as 0 read as none when zero_is_unset. |
+| 0 | class `StagedTimes` | | The times the evidence records for one staged file, as its seeker read them. |
+| 0 | `tar_member_times` | `tar_member_times(member)` | The StagedTimes a tar member records, all from its headers. |
+| 0 | `utc_text` | `utc_text(seconds)` | Unix seconds as ISO 8601 UTC text, YYYY-MM-DDTHH:MM:SSZ, with microseconds |
+| 0 | `windows_volume_roots` | `windows_volume_roots(paths)` | The folders of a logical input (a zip, a tar, an extraction folder, logical |
+| 0 | `zip_dos_time_text` | `zip_dos_time_text(info)` | A zip member's DOS date and time as text, exactly as zipfile decodes it from the |
+| 0 | `zip_member_reading` | `zip_member_reading(info)` | Everything FileSeekerZip records about a zip member's times, from one reading. |
+| 0 | `zip_member_times` | `zip_member_times(info)` | The times FileSeekerZip records for a zip member, and what it could not read. |
 
 ## `scripts.signal_backup`
 
@@ -812,27 +973,41 @@ artifact modules importing any one name from it, or the module itself.
 
 | Used by | Module | Kind |
 | ---: | --- | --- |
-| 16 | `scripts.artifacts.chrome` | artifact module |
-| 10 | `scripts.blackboxprotobuf` | vendored or generated |
-| 9 | `scripts.ccl.ccl_android_fcm_queued_messages` | vendored or generated |
-| 9 | `scripts.vendor.ccl.ccl_leveldb` | vendored or generated |
+| 14 | `scripts.artifacts.chrome` | artifact module |
+| 11 | `scripts.blackboxprotobuf` | vendored or generated |
+| 10 | `scripts.vendor.ccl.ccl_leveldb` | vendored or generated |
 | 7 | `scripts.artifacts.settingsSecure` | artifact module |
+| 6 | `scripts.artifacts.firefox` | artifact module |
+| 4 | `scripts.artifacts.burner` | artifact module |
 | 4 | `scripts.artifacts.gmailEmails` | artifact module |
+| 3 | `scripts.artifacts.ChessComGames` | artifact module |
 | 3 | `scripts.artifacts.appOpsAccesses` | artifact module |
-| 2 | `scripts.artifacts.discordServers` | artifact module |
+| 3 | `scripts.artifacts.discordAccounts` | artifact module |
+| 3 | `scripts.artifacts.discordServers` | artifact module |
+| 2 | `scripts.artifacts.Deepseek_ChatInfo` | artifact module |
+| 2 | `scripts.artifacts.burnerMessages` | artifact module |
+| 2 | `scripts.vendor.chromiumcacheprobe` | vendored or generated |
+| 1 | `scripts.artifacts.FCMQueuedMessagesGroupMe` | artifact module |
+| 1 | `scripts.artifacts.TorBrowser` | artifact module |
 | 1 | `scripts.artifacts.WhatsApp` | artifact module |
 | 1 | `scripts.artifacts.accounts_ce` | artifact module |
 | 1 | `scripts.artifacts.androidDropbox` | artifact module |
+| 1 | `scripts.artifacts.appOpsHistoryDb` | artifact module |
 | 1 | `scripts.artifacts.chromeSyncSessions` | artifact module |
 | 1 | `scripts.artifacts.chromiumHttpCache` | artifact module |
+| 1 | `scripts.artifacts.cmh` | artifact module |
 | 1 | `scripts.artifacts.exoplayerCachedMedia` | artifact module |
 | 1 | `scripts.artifacts.gmail` | artifact module |
+| 1 | `scripts.artifacts.googleMapsSearches` | artifact module |
 | 1 | `scripts.artifacts.googleQuickSearchboxZeroPrefix` | artifact module |
+| 1 | `scripts.artifacts.hldPrivacySafe` | artifact module |
+| 1 | `scripts.artifacts.netstats` | artifact module |
 | 1 | `scripts.artifacts.notification_history_pb.notificationhistory_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.recentactivity_pb.task_snapshot_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.sRecoveryhist` | artifact module |
+| 1 | `scripts.artifacts.samsungMessageLogs` | artifact module |
+| 1 | `scripts.artifacts.uriPermissionGrants` | artifact module |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_v2_pb2` | vendored or generated |
 | 1 | `scripts.vendor.c2pareader` | vendored or generated |
-| 1 | `scripts.vendor.chromiumcacheprobe` | vendored or generated |
 | 1 | `scripts.vendor.exoprobe` | vendored or generated |

@@ -22,8 +22,9 @@ it is the command line. On macOS the command line is inside the app:
 /Applications/ALEAPP.app/Contents/MacOS/aleapp --help
 ```
 
-**For tools that run ALEAPP themselves.** The options, output and exit codes of `aleapp`
-are those of earlier releases, but there is no `aleappGUI` any more, since `aleapp`
+**For tools that run ALEAPP themselves.** The options and output of `aleapp`
+are those of earlier releases. From v2026.5.1 it exits 1 when it refuses to run or a
+run fails, where it exited 0 before. There is no `aleappGUI` any more, since `aleapp`
 without arguments opens the window. On Windows the zip holds the whole program as one
 file, `aleapp.exe`, which can be put wherever the tool expects it; there is no installer.
 The executable inside the macOS app needs the folder it came in; on Linux the AppImage is
@@ -39,8 +40,9 @@ the steps.
 The macOS disk images are signed with a Developer ID and notarised by Apple, so they open
 without a warning.
 
-The Windows binaries are not signed yet, so SmartScreen says "Windows protected your PC"
-the first time. Choose More info, then Run anyway.
+`aleapp.exe` on Windows is signed, and Windows shows Alexis Brignoni as its publisher.
+SmartScreen may still say "Windows protected your PC" while a release is new. Check that
+the publisher is that name, then choose More info and Run anyway.
 
 On Linux, make the AppImage executable once (`chmod +x ALEAPP-*.AppImage`). It needs FUSE
 to start; where FUSE is not available, run it with `--appimage-extract-and-run`.
@@ -81,10 +83,18 @@ sudo dnf install ./ALEAPP-<version>-linux-x64.rpm
 Before a release is made, the `.deb` is installed and run on Ubuntu 22.04 and the `.rpm` on
 the current Fedora. Remove them with `sudo apt remove aleapp` or `sudo dnf remove aleapp`.
 
+## HEIC images
+
+ALEAPP shows HEIC images with the decoder of the computer it runs on. Without one, the original
+file is attached instead and the log says so. macOS has one. On Windows, install the HEIF Image
+Extensions and the HEVC Video Extensions from the Microsoft Store. On Linux, install libheif 1.x
+with its HEVC plugin (Ubuntu 24.04, Debian 13 and newer: `libheif1` and `libheif-plugin-libde265`.
+Ubuntu 22.04 and Debian 12: `libheif1`. Fedora: `libheif-freeworld`, from RPM Fusion).
+
 ## Third-party licences
 
 ALEAPP's own code is MIT. To show HEIC images the packaged programs include heicreader, which is
-MIT and built from MIT and BSD-3-Clause code. The licence texts are in the `LICENSES` folder
+MIT and built from MIT, BSD-3-Clause and Apache-2.0 code. The licence texts are in the `LICENSES` folder
 inside every download and in `LICENSES/THIRD-PARTY-NOTICES.md` in the repository.
 `LICENSES/bundled/` in every download holds the licence of each Python package the program
 carries and of each library it takes from the build machine, and its index names the ones under copyleft terms, such as simplekml (LGPL), with a

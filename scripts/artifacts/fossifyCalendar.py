@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses calendar events and tasks stored by the Fossify Calendar Android app and its Simple Mobile Tools predecessor.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Productivity",
         "notes": "One row per entry in the events table of databases/events.db, joined to event_types for "
@@ -46,7 +46,7 @@ __artifacts_v2__ = {
 }
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 DB_SUFFIX = 'databases/events.db'
 
@@ -112,7 +112,7 @@ def fossify_calendar_events(context):
                 _secs(r[0]), _secs(r[1]), all_day, r[3] or '', r[4] or '', r[5] or '',
                 r[6] or '', _reminders(r[7], r[8], r[9]), repeats, r[11] or '',
                 _lookup(STATUSES, r[12]), _lookup(EVENT_TYPES, r[13]), r[16] or '',
-                _ms(r[14]), r[15] or '', context.get_relative_path(db_path),
+                _ms(r[14]), r[15] or '', android_user(context.get_relative_path(db_path)),
             ))
         if db_path not in sources:
             sources.append(db_path)
@@ -120,6 +120,6 @@ def fossify_calendar_events(context):
     data_headers = (
         ('Start', 'datetime'), ('End', 'datetime'), 'All Day', 'Title', 'Location',
         'Description', 'Time Zone', 'Reminders (minutes)', 'Repeats', 'Attendees',
-        'Status', 'Type', 'Calendar', ('Last Updated', 'datetime'), 'Source', 'Source File',
+        'Status', 'Type', 'Calendar', ('Last Updated', 'datetime'), 'Source', 'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)

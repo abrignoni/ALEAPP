@@ -7,7 +7,7 @@ __artifacts_v2__ = {
                        "installer, code path and flags as stored.",
         "author": "@ydkhatri, @AlexisBrignoni, Codex",
         "creation_date": "2020-11-03",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Code Path Modified Time (ft) is the package record's ft attribute, read as "
@@ -26,10 +26,12 @@ __artifacts_v2__ = {
                  "with ft and ut and without it, and the first install time is written per "
                  "user to package-restrictions.xml, which this artifact does not read. "
                  "Measured on three registered images: on galaxys10_a10 (Android 10) all 448 "
-                 "rows carry ft, it and ut; on pixel7a_a14 (369 rows) and hc_pixel8pro_a16 "
-                 "(385 rows) every row carries ft and ut and no row carries it, so Install "
-                 "Time is blank on those images. On those two images the earliest ft value "
-                 "falls in 1970.",
+                 "rows carry ft, it and ut; on pixel7a_a14 (369 packages) and hc_pixel8pro_a16 "
+                 "(385 packages) every package record has ft and ut attributes and none has it, so "
+                 "Install Time is blank on those images. A stored time of 0 is shown blank. On pixel7a_a14 26 "
+                 "of the 369 packages store 0 for both ft and ut, on sharon_a14 23 of 499, and on "
+                 "anne_a15 26 of 513 store 0 for ft with a time in ut. Why those packages store 0 is "
+                 "not established here.",
         "paths": ('*/system/packages.xml',),
         "output_types": "standard",
         "artifact_icon": "package",
@@ -80,6 +82,8 @@ def ReadUnixTimeMs(unix_time_ms):  # Unix timestamp is time epoch beginning 1970
         try:
             if isinstance(unix_time_ms, str):
                 unix_time_ms = float.fromhex(unix_time_ms)
+            if not unix_time_ms:
+                return ''  # the text '0': no time stored
             return datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=unix_time_ms / 1000)
         except (ValueError, OverflowError, TypeError) as ex:
             logfunc("ReadUnixTimeMs() Failed to convert timestamp from value " + str(unix_time_ms) + " Error was: " + str(ex))

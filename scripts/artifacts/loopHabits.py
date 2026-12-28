@@ -31,7 +31,7 @@ __artifacts_v2__ = {
                  "detail "
                  "beyond the habit itself.",
         "paths": ('*/org.isoron.uhabits/databases/uhabits.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "check-circle",
     },
     "loop_habits_checkins": {

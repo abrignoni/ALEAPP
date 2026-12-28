@@ -9,6 +9,8 @@ is ever pointed back at one of them.
 
 So this installs requirements.txt without its mister_skinnylegs line, then the lock with --no-deps
 (as packaging/build.py does over a regular install), then refuses a Brotli older than MIN_BROTLI.
+The lock's git lines also get --force-reinstall, so an existing install moves to a new pin even when
+the new commit carries the same version number as the installed one.
 The lock always sets the git readers and Brotli. Its other pins (lz4, zstd) are left alone when the
 first install already provided the package: on Windows that is a wheel from whl_files, for the
 Python versions PyPI has no wheel for.
@@ -28,12 +30,17 @@ installed. A plain ``pip install -r requirements.txt`` still works and checks th
 Any arguments are passed to every pip install, for example
 ``--only-binary=:all: --no-binary=mister-skinnylegs,ccl-chromium-reader,ccl-mozilla-reader,ccl-simplesnappy``.
 
+In a GitHub Actions job the wheel is also kept in RUNNER_TEMP/heicreader-wheel, which
+.github/actions/heicreader-wheel saves and restores with actions/cache. A restored wheel is
+used only when its sha256 is the one in requirements.txt.
+
 Usage: python admin/scripts/install_requirements.py [pip options]
 """
 import hashlib
 import importlib.metadata
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -83,6 +90,14 @@ def lock_lines(text, installed_version):
         else:
             print(f'Keeping {name} {installed_version(name)} as installed; the lock pins {line.strip()}')
     return kept
+
+
+def split_git_lines(lines):
+    """(the git URL lines, the rest). The git lines are reinstalled every time: two commits of one
+    reader can carry the same version number, and pip then keeps the installed commit, prints nothing
+    and exits 0 (ccl_chromium_reader 0.4.0 at 1e09f07 and at 6c51291, pip 26.1.2)."""
+    readers = [line for line in lines if '@ git+' in line]
+    return readers, [line for line in lines if '@ git+' not in line]
 
 
 def version_tuple(text):
@@ -190,6 +205,22 @@ def download_checked(url, sha256, folder, pip_options=(), run=subprocess.run, sl
     raise SystemExit(f'heicreader: no download of {url} matched sha256 {sha256} in {len(pauses) + 1} tries')
 
 
+def checked_wheel(url, sha256, folder, pip_options=()):
+    """The wheel with this sha256: the one kept by a GitHub Actions job, or a checked download."""
+    kept = None
+    if os.environ.get('RUNNER_TEMP'):
+        kept = os.path.join(os.environ['RUNNER_TEMP'], 'heicreader-wheel',
+                            os.path.basename(urllib.parse.urlparse(url).path))
+        if os.path.exists(kept) and file_sha256(kept) == sha256:
+            print('heicreader: the wheel from the cache matches the sha256, not downloading it', flush=True)
+            return kept
+    wheel = download_checked(url, sha256, folder, pip_options)
+    if kept:
+        os.makedirs(os.path.dirname(kept), exist_ok=True)
+        shutil.copyfile(wheel, kept)
+    return wheel
+
+
 def main(pip_options):
     pip = [sys.executable, '-m', 'pip', 'install'] + pip_options
     with open(REQUIREMENTS, encoding='utf-8') as handle:
@@ -202,7 +233,7 @@ def main(pip_options):
             print('requirements.txt has no heicreader wheel for this platform; installing without it')
         else:
             base, sha256 = split_sha256(url)
-            wheel = download_checked(base, sha256, folder, pip_options)
+            wheel = checked_wheel(base, sha256, folder, pip_options)
         # The file stays in the repository root so the relative whl_files/ paths in it resolve.
         with tempfile.NamedTemporaryFile('w', suffix='.txt', dir=ROOT, delete=False, encoding='utf-8') as handle:
             handle.write(text)
@@ -214,7 +245,10 @@ def main(pip_options):
         if wheel:
             subprocess.run(pip + [wheel], cwd=ROOT, check=True)
     with open(MSL_LOCK, encoding='utf-8') as handle:
-        subprocess.run(pip + ['--no-deps'] + lock_lines(handle.read(), installed), cwd=ROOT, check=True)
+        readers, others = split_git_lines(lock_lines(handle.read(), installed))
+    if others:
+        subprocess.run(pip + ['--no-deps'] + others, cwd=ROOT, check=True)
+    subprocess.run(pip + ['--no-deps', '--force-reinstall'] + readers, cwd=ROOT, check=True)
     version = importlib.metadata.version('Brotli')
     check_brotli(version)
     print(f'Installed with {os.path.basename(MSL_LOCK)}; Brotli {version}')

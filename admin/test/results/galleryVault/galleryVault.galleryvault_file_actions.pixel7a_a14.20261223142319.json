@@ -1,0 +1,66 @@
+{
+  "metadata": {
+    "module_name": "galleryVault",
+    "artifact_name": "GalleryVault - File Action Log",
+    "function_name": "galleryvault_file_actions",
+    "case_number": "pixel7a_a14",
+    "number_of_columns": 6,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 426,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/galleryVault/testdata.galleryVault.galleryvault_file_actions.pixel7a_a14.zip",
+    "start_time": "2026-12-23T14:23:19.389095+00:00",
+    "end_time": "2026-12-23T14:23:19.418402+00:00",
+    "run_time_seconds": 0.0009510517120361328,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "Action Time",
+    "Android User",
+    "Store",
+    "Action Type Value",
+    "Vault File Path",
+    "Row ID"
+  ],
+  "data": [
+    [
+      1707418462,
+      "0",
+      "App database; Vault backup",
+      "1",
+      "/storage/emulated/0/download/imgur/vod8pal.jpeg",
+      1
+    ],
+    [
+      1707418462,
+      "0",
+      "App database; Vault backup",
+      "2",
+      "/storage/emulated/0/.galleryvault_donotdelete_1707411051/files/5a/5a58c5e3-55ad-4f4d-b891-d7feb7246339",
+      2
+    ],
+    [
+      1707418749,
+      "0",
+      "App database",
+      "2",
+      "/storage/emulated/0/.galleryvault_donotdelete_1707411051/files/42/42e219d1-79cb-422d-b13b-f2b8e4fb69d4",
+      3
+    ],
+    [
+      1707418749,
+      "0",
+      "App database",
+      "1",
+      "/storage/emulated/0/download/imgur/akqawwb.jpeg",
+      4
+    ]
+  ]
+}

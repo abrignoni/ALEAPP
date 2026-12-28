@@ -1,0 +1,64 @@
+{
+  "case1": {
+    "description": "Synthetic Telegram X data built by admin/test/scripts/telegram_x_fixture.py: four TDLib account folders, each with a td.binlog encrypted with TDLib's default key and a SQLCipher 4 db.sqlite: data/data tdlib (with my_id), data/data tdlib1 (no my_id, three messages), data/user/10 tdlib (three messages) and data/user/10 tdlib1 (a sqlite_key that does not open its database). Invented users (one deleted), a basic group, a channel, a supergroup and a secret chat; text, photo, forwarded, edited, pinned and channel-post messages, and one message whose thread draft stops the parser before the content.",
+    "maker": "@prcharan592",
+    "make_data": {
+      "input_data_path": "tgx_case.zip",
+      "os": "Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39",
+      "timestamp": "2026-12-18T06:42:01.424842",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-18T06:42:01.421706",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "telegram_x_accounts": {
+        "search_patterns": [
+          "*/org.thunderdog.challegram/files/tdlib*/td.binlog",
+          "*/org.thunderdog.challegram/files/tdlib*/db.sqlite*"
+        ],
+        "file_count": 8,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "telegram_x_chats": {
+        "search_patterns": [
+          "*/org.thunderdog.challegram/files/tdlib*/td.binlog",
+          "*/org.thunderdog.challegram/files/tdlib*/db.sqlite*"
+        ],
+        "file_count": 8,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "telegram_x_messages": {
+        "search_patterns": [
+          "*/org.thunderdog.challegram/files/tdlib*/td.binlog",
+          "*/org.thunderdog.challegram/files/tdlib*/db.sqlite*"
+        ],
+        "file_count": 8,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "telegram_x_users": {
+        "search_patterns": [
+          "*/org.thunderdog.challegram/files/tdlib*/td.binlog",
+          "*/org.thunderdog.challegram/files/tdlib*/db.sqlite*"
+        ],
+        "file_count": 8,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

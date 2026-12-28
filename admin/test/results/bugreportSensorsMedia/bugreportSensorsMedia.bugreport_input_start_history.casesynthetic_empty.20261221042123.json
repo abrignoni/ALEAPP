@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "module_name": "bugreportSensorsMedia",
+    "artifact_name": "Bug Report - Input Start History",
+    "function_name": "bugreport_input_start_history",
+    "case_number": "casesynthetic_empty",
+    "number_of_columns": 13,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSensorsMedia/testdata.bugreportSensorsMedia.bugreport_input_start_history.casesynthetic_empty.zip",
+    "start_time": "2026-12-21T04:21:23.460123+00:00",
+    "end_time": "2026-12-21T04:21:23.493557+00:00",
+    "run_time_seconds": 0.00046896934509277344,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "Entry",
+    "Reason",
+    "Restarting",
+    "Input Method",
+    "Target Window",
+    "Soft Input Mode",
+    "Input Type",
+    "IME Options",
+    "Field ID",
+    "Field Name",
+    "Source Line"
+  ],
+  "data": []
+}

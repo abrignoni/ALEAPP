@@ -7,6 +7,8 @@ import getpass
 import hashlib
 import os
 import plistlib
+import re
+import struct
 import sys
 from collections import namedtuple
 from xml.parsers.expat import ExpatError
@@ -26,8 +28,18 @@ NO_ANSWER = Detected("", "No answer", problem="Its drive does not answer: it may
 LOOKING = Detected("", "Looking at the source", note="Waiting for its drive to answer.")
 
 LABELS = {"fs": "Folder of extracted files", "tar": "tar archive", "gz": "tar.gz archive",
-          "zip": "zip archive", "raw": "Raw disk image", "iva": "Berla iVe export"}
+          "zip": "zip archive", "raw": "Raw disk image", "iva": "Berla iVe export", "ram": "RAM dump"}
 SUPPORTED = frozenset(leapp.input_types)
+
+# A RAM dump of a phone: one file of at least this size, with no partition table or volume at
+# its start, whose memory is full of arm64 kernel addresses (8-byte words with their top 24 bits
+# set). In 512 pages spread over the file, the five phone dumps tested held 5.8 to 15 such words
+# per page that is not all zeros, and 26 disk images at most 1.4. Looked for only by a LEAPP that
+# reads RAM dumps ("ram").
+RAM_MIN_SIZE = 512 << 20
+RAM_SAMPLE_PAGES = 512
+RAM_MIN_ADDRESSES = 1000
+RAM_ADDRESSES_PER_PAGE = 3
 
 # The archives known by their first bytes, and the input type that reads each of them
 CONTENT_KINDS = {"application/zip": "zip", "application/x-tar": "tar",
@@ -41,7 +53,8 @@ FORMAT_NAMES = {"EWF": "E01", "EWF2": "Ex01", "UDIF": "DMG", "DMG_ENCRYPTED": "e
 
 def detect(paths, supported=SUPPORTED, single_file=False):
     """
-    Detect the file type. Nothing is opened beyond the first bytes of a file.
+    Detect the file type. Nothing is opened beyond the first bytes of a file, except that a
+    LEAPP that reads RAM dumps reads 512 pages spread over a disk image to tell one.
     Args:
         paths (list): the paths of the source field, several for the images of a RAID set.
         supported (frozenset): the -t values this LEAPP reads.
@@ -94,7 +107,7 @@ def detect_image(path):
 def detect_folder(path, supported):
     """ An iPhone or iPad backup, or else a folder of extracted files. """
     kind = backup_type(path)
-    if kind:
+    if kind and not ("itunes" in supported and backup_under_own_names(path, kind)):
         return detect_backup(path, kind, supported)
     try:
         empty = not os.listdir(path)
@@ -102,7 +115,24 @@ def detect_folder(path, supported):
         return unreadable(error)
     if empty:
         return Detected("", "Empty folder", problem="This folder holds nothing to parse.")
+    if kind:
+        return Detected("fs", LABELS["fs"], "It holds the Manifest.db of a backup, but its files are under "
+                        "their own names, so it is not read as an iTunes backup.")
     return Detected("fs", LABELS["fs"])
+
+
+def backup_under_own_names(path, kind):
+    """ Whether a folder with a Manifest.db holds other folders and none of those a backup keeps
+    its files in, named with the first two digits of their hashes. Some tools write a backup's
+    files under their own names and leave Manifest.db beside them. """
+    if kind != "db":
+        return False
+    try:
+        with os.scandir(path) as entries:
+            folders = [entry.name for entry in entries if entry.is_dir()]
+    except OSError:
+        return False
+    return bool(folders) and not any(re.fullmatch("[0-9a-fA-F]{2}", name) for name in folders)
 
 
 def detect_backup(path, kind, supported):
@@ -343,8 +373,36 @@ def detect_one_file(path, supported, single_file):
         return detect_single_file(path)
     if path.lower().endswith(".iva"):
         return detect_export(path, supported)
-    return detect_file(path)
+    looks = detect_file(path)
+    if (looks.kind == "raw" or looks.label == "Unknown file") and "ram" in supported and is_ram_dump(path):
+        return Detected("ram", LABELS["ram"], "It has no partition table and is full of arm64 kernel "
+                        "addresses. Only the artifacts made for RAM dumps read it.")
+    return looks
 
+
+def is_ram_dump(path):
+    """ True for a file that looks like a RAM dump of a phone (see RAM_MIN_SIZE). A disk image
+    has a partition table or a volume at its start; a RAM dump has neither. """
+    try:
+        size = os.path.getsize(path)
+        if size < RAM_MIN_SIZE or qnxprobe.acquisition_format(path) is not None:
+            return False
+        with open(path, "rb") as source:
+            head = source.read(8192)
+            if (head[510:512] == b"\x55\xaa" or b"EFI PART" in (head[512:520], head[4096:4104])
+                    or head[1080:1082] == b"\x53\xef" or head[1024:1028] == b"\x10\x20\xf5\xf2"):
+                return False                         # MBR or boot sector, GPT, ext2/3/4, F2FS
+            addresses = pages = 0
+            for i in range(RAM_SAMPLE_PAGES):
+                source.seek((size // RAM_SAMPLE_PAGES * i) & ~4095)
+                page = source.read(4096)
+                if len(page) < 4096 or not any(page):
+                    continue
+                pages += 1
+                addresses += sum(1 for word in struct.unpack("<512Q", page) if not word & 7 and word >> 40 == 0xFFFFFF)
+    except OSError:
+        return False
+    return addresses >= RAM_MIN_ADDRESSES and addresses >= RAM_ADDRESSES_PER_PAGE * pages
 
 def detect_file(path):
     """ A file, by its extension and by its first bytes. """

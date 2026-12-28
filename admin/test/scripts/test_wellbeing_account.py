@@ -35,6 +35,7 @@ class WellbeingAccountTests(unittest.TestCase):
 
     def setUp(self):
         self.root = pathlib.Path(tempfile.mkdtemp())
+        self.page_rows = []
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -48,7 +49,10 @@ class WellbeingAccountTests(unittest.TestCase):
     def _run(self, paths):
         context = SimpleNamespace(get_files_found=lambda: paths,
                                   get_relative_path=lambda path: path)
-        return wellbeingaccount.get_wellbeingaccount.__wrapped__(context)
+        headers, (rows, page_rows), source = wellbeingaccount.get_wellbeingaccount.__wrapped__(context)
+        self.assertEqual([(row[0], row[2]) for row in page_rows], [(row[0], row[2]) for row in rows])
+        self.page_rows = page_rows
+        return headers, rows, source
 
     def test_one_row_per_user_and_the_owner_copies_collapse(self):
         owner = payload('owner')
@@ -67,7 +71,9 @@ class WellbeingAccountTests(unittest.TestCase):
 
     def test_the_html_cell_stays_on_one_line(self):
         _, rows, _ = self._run([self._file('data/data', payload('a<b'))])
-        cell = rows[0][1]
+        self.assertEqual(json.loads(rows[0][1]), json.loads(rows[0][2]))
+        self.assertIn('"a<b"', rows[0][1])
+        cell = self.page_rows[0][1]
         self.assertNotIn('\n', cell)
         self.assertIn('&lt;', cell)
         self.assertTrue(cell.startswith('<pre id="json">') and cell.endswith('</pre>'))

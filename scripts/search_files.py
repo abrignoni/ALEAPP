@@ -22,9 +22,13 @@ Functions:
 
 import time as timex
 import atexit
+import bisect
+import heapq
+from array import array
 import importlib
 import os
 import tarfile
+import gzip
 import hashlib
 import stat
 import collections
@@ -35,10 +39,103 @@ from datetime import datetime as _datetime, timedelta as _timedelta, timezone as
 from pathlib import Path
 from scripts.ilapfuncs import *
 from shutil import copy2, copyfileobj
+import zipfile
 from zipfile import ZipFile, BadZipFile
 from fnmatch import _compile_pattern
 from functools import lru_cache
-normcase = lru_cache(maxsize=None)(os.path.normcase)
+
+
+@lru_cache(maxsize=None)
+def match_form(path):
+    """``path`` as artifact patterns are matched against it: case kept, and on Windows
+    its separators turned to ``/``, the separator the patterns use.
+
+    Case is kept on every host. ``os.path.normcase``, used here before, also
+    lowercased on Windows only, so one input gave different files on Windows than on
+    macOS or Linux. Whether case is ignored is decided by the evidence instead
+    (windows_volume_roots, and the raw seeker's case-folding volume kinds)."""
+    return path.replace('\\', '/') if os.sep == '\\' else path
+
+
+# The NTFS metafiles, lowercased, which sit at the root of an NTFS volume and nowhere
+# else. KAPE and Velociraptor copy several of them, and KAPE names the $Secure
+# stream $Secure_$SDS.
+_NTFS_ROOT_METAFILES = frozenset((
+    '$mft', '$mftmirr', '$logfile', '$volume', '$attrdef', '$bitmap', '$boot',
+    '$badclus', '$secure', '$secure_$sds', '$upcase', '$extend'))
+# Folders, lowercased, that only the system volume of Windows holds at its root, as
+# Windows/System32/<one of these>.
+_WINDOWS_SYSTEM32_FOLDERS = frozenset(('config', 'winevt'))
+
+
+def windows_volume_roots(paths):
+    """The folders of a logical input (a zip, a tar, an extraction folder, logical
+    evidence) that hold the root of a Windows volume, as prefixes of the paths given,
+    each ending in ``/``, or ``''`` when the input's own top is one.
+
+    Windows looks names up whatever their case, so a copy of its files keeps whatever
+    case the disk had (``winevt/logs``, ``prefetch``), and the seekers match the paths
+    under these folders whatever their case. A folder qualifies when it holds an NTFS
+    metafile, or ``Windows/System32/config`` or ``Windows/System32/winevt``, in any
+    case, as a file's folders or as a folder entry of its own. Nothing else is folded,
+    so Android, iOS, Linux and macOS evidence, which looks names up case for case, is
+    still matched exactly.
+
+    Names are compared one path component at a time and the root is rebuilt from the
+    components as given, because lowercasing can change a name's length (``İ``)."""
+    roots = set()
+    for path in paths:
+        parts = match_form(path).strip('/').split('/')
+        lowered = [part.lower() for part in parts]
+        if lowered[-1] in _NTFS_ROOT_METAFILES:
+            roots.add('/'.join(parts[:-1]) + '/' if len(parts) > 1 else '')
+            continue
+        for at in range(len(lowered) - 2):
+            if (lowered[at] == 'windows' and lowered[at + 1] == 'system32'
+                    and lowered[at + 2] in _WINDOWS_SYSTEM32_FOLDERS):
+                roots.add('/'.join(parts[:at]) + '/' if at else '')
+                break
+    return tuple(sorted(roots))
+
+
+def log_windows_volume_roots(roots):
+    """Say in the run log which folders are matched whatever the case of their names."""
+    for root in roots:
+        logfunc(f"INFO: {root or 'The input'} holds the root of a Windows volume; artifact "
+                f"paths under it are matched whatever the case of their names")
+
+
+class _PathPattern:
+    """One artifact pattern, as the zip, tar and folder seekers match it.
+
+    ``matches(target, folds)`` takes the match form of ``root/`` plus the path, and
+    whether that path sits under a Windows volume root. There the pattern and the path
+    are compared lowercased, elsewhere exactly. search() and peek() both match through
+    here, so the two cannot disagree. The literal prefilter is the zip seeker's
+    (_required_literal), lowercased on the folding branch; a piece holding a character
+    other than ASCII is not used there, since Unicode lowercasing can depend on the
+    letters around it."""
+
+    def __init__(self, filepattern):
+        form = match_form(filepattern)
+        self._exact = _compile_pattern(form)
+        self._folded = None
+        self._form = form
+        self.required = _required_literal(form)
+        folded_required = self.required.lower()
+        self.folded_required = folded_required if folded_required.isascii() else ''
+
+    def matches(self, target, folds=False):
+        if folds:
+            if self._folded is None:
+                self._folded = _compile_pattern(self._form.lower())
+            lowered = target.lower()
+            if self.folded_required and self.folded_required not in lowered:
+                return False
+            return self._folded(lowered) is not None
+        if self.required and self.required not in target:
+            return False
+        return self._exact(target) is not None
 
 
 def _required_literal(pattern):
@@ -52,9 +149,175 @@ def _required_literal(pattern):
         return ''
     return max(pattern.replace('?', '*').split('*'), key=len)
 
+
+class _NameGroup:
+    """Match targets compared the same way (all exact, or all lowercased), with the
+    position of each in the seeker's own list of names.
+
+    The targets are joined into one string, so finding the names that hold a
+    pattern's literal is a str.find run in C, not a Python call per name, and each
+    target is read back out of that string. A target holding the separator keeps
+    the per-name scan instead. ``originals`` are the targets as matched, when the
+    joined ones are lowercased."""
+
+    _SEPARATOR = '\n'
+
+    def __init__(self, positions, strings, originals=None):
+        self.positions = array('q', positions)
+        self._originals = originals
+        self._strings = None
+        self._joined = None
+        if any(self._SEPARATOR in string for string in strings):
+            self._strings = strings
+            return
+        self._joined = self._SEPARATOR.join(strings) + self._SEPARATOR
+        # where each target starts, and one past the end of the last
+        self._starts = array('q', [0])
+        start = 0
+        for string in strings:
+            start += len(string) + 1
+            self._starts.append(start)
+
+    def _searched(self, k):
+        if self._joined is None:
+            return self._strings[k]
+        return self._joined[self._starts[k]:self._starts[k + 1] - 1]
+
+    def target(self, k):
+        """The kth target, as _PathPattern.matches takes it."""
+        return self._originals[k] if self._originals is not None else self._searched(k)
+
+    def slots(self, literal):
+        """The slots of the targets that hold literal, in order, found as they are
+        asked for; all of them when there is no literal."""
+        if not literal:
+            yield from range(len(self.positions))
+        elif self._joined is None:
+            yield from (k for k, string in enumerate(self._strings) if literal in string)
+        else:
+            index = self._joined.find(literal)
+            while index != -1:
+                k = bisect.bisect_right(self._starts, index) - 1
+                yield k
+                index = self._joined.find(literal, self._starts[k + 1])
+
+    def matching(self, pattern, literal, folds):
+        """The positions of this group's names pattern matches, in order, found as
+        they are asked for."""
+        for k in self.slots(literal):
+            if pattern.matches(self.target(k), folds):
+                yield self.positions[k]
+
+
+class _NameIndex:
+    """A seeker's match targets, built once, and the names a _PathPattern matches.
+
+    Each name is matched by _PathPattern.matches, as before. The index only skips
+    the names that cannot hold the pattern's literal, the same test matches() makes
+    first, so the result is the one a loop over every name gives, in the same order.
+    """
+
+    def __init__(self, entries):
+        exact, exact_targets, folded, folded_targets = [], [], [], []
+        for position, entry in enumerate(entries):
+            if entry is None:
+                continue
+            target, folds = entry
+            if folds:
+                folded.append(position)
+                folded_targets.append(target)
+            else:
+                exact.append(position)
+                exact_targets.append(target)
+        self._exact = _NameGroup(exact, exact_targets)
+        self._folded = _NameGroup(folded, [target.lower() for target in folded_targets],
+                                  folded_targets)
+
+    def positions(self, pattern):
+        """The positions of the names pattern matches, in the seeker's order, found
+        as they are asked for, so a first-hit search stops at its first usable name."""
+        exact = self._exact.matching(pattern, pattern.required, False)
+        if not self._folded.positions:
+            return exact
+        folded = self._folded.matching(pattern, pattern.folded_required, True)
+        if not self._exact.positions:
+            return folded
+        return self._mixed(pattern)
+
+    def _mixed(self, pattern):
+        """positions() for a seeker holding both kinds of names. The candidates of
+        both groups are put in order first and each is matched as it comes, so a
+        first-hit search stops at its first usable name without matching every
+        candidate of the other group (merging the two groups' matches would)."""
+        groups = ((self._exact, False), (self._folded, True))
+        candidates = heapq.merge(
+            ((self._exact.positions[k], 0, k) for k in self._exact.slots(pattern.required)),
+            ((self._folded.positions[k], 1, k)
+             for k in self._folded.slots(pattern.folded_required)))
+        for position, which, k in candidates:
+            group, folds = groups[which]
+            if pattern.matches(group.target(k), folds):
+                yield position
+
+
 # A damaged or unsupported member of an otherwise readable zip (bad CRC-32,
 # truncated deflate stream, unsupported compression or encryption).
 _ZIP_MEMBER_ERRORS = (BadZipFile, zlib.error, RuntimeError, NotImplementedError)
+
+# Deflate64 (zip method 9), which KAPE triage zips use for every file. Python's
+# zipfile has no decoder for it, so one from inflate64 is handed to zipfile for
+# that method only. zipfile decodes any method other than stored and deflate
+# with decompress(data) and the eof flag, and still checks each member's CRC-32.
+_ZIP_DEFLATE64 = 9
+try:
+    import inflate64
+except ImportError:
+    inflate64 = None
+
+
+class _Deflate64Decompressor:
+    def __init__(self):
+        self._inflater = inflate64.Inflater()
+        self.eof = False
+
+    def decompress(self, data):
+        # inflate64 raises ValueError on some damaged streams; report it the way
+        # zipfile reports a bad CRC-32, so the member is skipped, not the run.
+        try:
+            out = self._inflater.inflate(data)
+        except ValueError as ex:
+            raise BadZipFile(f'Damaged Deflate64 stream: {ex}') from ex
+        self.eof = self._inflater.eof
+        return out
+
+
+def _add_deflate64_to_zipfile():
+    get_decompressor = zipfile._get_decompressor  # pylint: disable=protected-access
+    if inflate64 is None or getattr(get_decompressor, 'deflate64', False):
+        return
+
+    def _get_decompressor(compress_type):
+        if compress_type == _ZIP_DEFLATE64:
+            return _Deflate64Decompressor()
+        return get_decompressor(compress_type)
+
+    _get_decompressor.deflate64 = True
+    zipfile._get_decompressor = _get_decompressor  # pylint: disable=protected-access
+
+
+_add_deflate64_to_zipfile()
+
+
+def _zip_member_skip_reason(ex):
+    """Say why a member was skipped, without calling an unsupported feature damage.
+
+    zipfile raises NotImplementedError for an unknown compression method, strong
+    encryption, patched data and a newer zip version; the exception text that follows
+    in the log line says which.
+    """
+    if isinstance(ex, NotImplementedError):
+        return 'Could not extract zip member, unsupported zip feature, skipped'
+    return 'Could not extract corrupt zip member, skipped'
 
 
 def _remove_partial(path):
@@ -111,6 +374,22 @@ def _probe_volume_case_insensitive(folder):
                 os.remove(probe_b)
             except OSError:
                 pass
+
+
+def _path_inside(data_folder, clean_name, folder=False):
+    """Where a stored name is staged, always under data_folder.
+
+    Empty, '.' and '..' parts are left out, as the zip seeker does, so a name with
+    parent steps or an absolute one cannot place a file outside the data folder. A
+    backslash separates parts only on Windows; elsewhere a name can hold one. When no
+    part is left, a folder is data_folder itself and a file is staged as _unnamed in it.
+    """
+    if os.sep == '\\':
+        clean_name = clean_name.replace('\\', '/')
+    parts = [part for part in clean_name.split('/') if part not in ('', '.', '..')]
+    if not parts:
+        return data_folder if folder else os.path.join(data_folder, '_unnamed')
+    return os.path.join(data_folder, *parts)
 
 
 def _dest_claim_key(data_path, folds_case):
@@ -411,6 +690,17 @@ class FileSeekerBase:
         self._dest_claims = {}
         self._data_folder_folds_case = False
 
+    # The Windows volume roots of an archive input (windows_volume_roots), set by the
+    # tar and zip seekers once they have listed their members.
+    _fold_roots = ()
+
+    def _member_target(self, name):
+        '''The match target of the archive member ``name``, and whether it is matched
+        whatever its case, as it is when it sits under a Windows volume root.'''
+        form = match_form(name)
+        folds = bool(self._fold_roots) and form.lstrip('/').startswith(self._fold_roots)
+        return 'root/' + form, folds
+
     def cleanup(self):
         '''close any open handles'''
 
@@ -425,7 +715,25 @@ class FileSeekerBase:
         )
 
 
-class FileSeekerDir(FileSeekerBase):
+class _IndexedNames:
+    """search() and peek() through a _NameIndex of the seeker's names."""
+
+    _name_index = None
+
+    def _match_entries(self):
+        '''(target, folds) for each name search() and peek() walk, in their order, or
+        None for a name they never match.'''
+        raise NotImplementedError
+
+    def _matching_positions(self, pattern):
+        '''The positions, in the seeker's own list, of the names pattern matches.
+        The index is built on first use, after the seeker has listed its input.'''
+        if self._name_index is None:
+            self._name_index = _NameIndex(self._match_entries())
+        return self._name_index.positions(pattern)
+
+
+class FileSeekerDir(_IndexedNames, FileSeekerBase):
     """
     This class extends FileSeekerBase to provide functionality for searching files
     within a directory structure, copying matched files to a destination folder,
@@ -465,10 +773,21 @@ class FileSeekerDir(FileSeekerBase):
         logfunc('Building files listing...')
         self.build_files_list(directory)
         logfunc(f'File listing complete - {len(self._all_files)} files')
+        prefix_length = len(os.path.join(directory, ''))
+        relative = [item[prefix_length:] for item in self._all_files]
+        roots = windows_volume_roots(relative)
+        log_windows_volume_roots(roots)
+        self._folded_items = frozenset(
+            item for item, rel in zip(self._all_files, relative)
+            if roots and match_form(rel).startswith(roots))
         self.searched = {}
         self.copied = {}
         self.file_infos = {}
         self._init_dest_guard(self.data_folder)
+
+    def _match_entries(self):
+        return (('root/' + match_form(item), item in self._folded_items)
+                for item in self._all_files)
 
     def build_files_list(self, directory):
         '''Populates all paths in directory into _all_files'''
@@ -517,10 +836,10 @@ class FileSeekerDir(FileSeekerBase):
         """Each file filepattern matches, as search() matches it, read from the input
         folder only as far as its first size bytes; nothing is copied."""
         found = []
-        pat = _compile_pattern(normcase(filepattern))
-        root = normcase("root/")
-        for item in self._all_files:
-            if pat(root + normcase(item)) is None or self._leaves_input(item) or not os.path.isfile(item):
+        pattern = _PathPattern(filepattern)
+        for position in self._matching_positions(pattern):
+            item = self._all_files[position]
+            if self._leaves_input(item) or not os.path.isfile(item):
                 continue
             source_path = os.path.relpath(item, self.directory).replace('\\', '/')
             try:
@@ -541,49 +860,48 @@ class FileSeekerDir(FileSeekerBase):
             pathlist = self.searched[filepattern]
             return self.searched[filepattern][0] if return_on_first_hit and pathlist else pathlist
         pathlist = []
-        pat = _compile_pattern(normcase(filepattern))
-        root = normcase("root/")
-        for item in self._all_files:
-            if pat(root + normcase(item)) is not None:
-                # Relative to the input root, so the staged tree and the recorded
-                # source path do not depend on where the extraction sits on the
-                # examiner's machine, on a trailing separator in the input path or
-                # on the \\?\ prefix the entry points add on Windows. The former
-                # prefix slice dropped the first character of every staged path
-                # after a trailing separator, and every dot when the input was '.'.
-                item_rel_path = os.path.relpath(item, self.directory)
-                source_path = item_rel_path.replace('\\', '/')
-                data_path = os.path.join(self.data_folder, item_rel_path)
-                if self._leaves_input(item):
-                    data_path = self._outside_link_path(item, data_path, source_path)
-                elif item not in self.copied or force:
-                    try:
-                        if os.path.isdir(item):
-                            pass
-                        elif os.path.isfile(item):
-                            data_path = self._unique_data_path(
-                                data_path, item, hash_source=source_path)
-                            os.makedirs(os.path.dirname(data_path), exist_ok=True)
-                            copy2(item, data_path)
-                            self.copied[item] = data_path
-                            creation_date = Path(item).stat().st_ctime
-                            modification_date = Path(item).stat().st_mtime
-                            # a link inside the input is copied as its target, as a tar
-                            # or zip link now is; its kind says it was a link
-                            file_info = FileInfo(source_path, creation_date, modification_date,
-                                                 kind='link' if os.path.islink(item) else 'file')
-                            self.file_infos[data_path] = file_info
-                        else:
-                            logfunc(f"INFO: Item '{item}' is neither a file nor a directory "
-                                    "(e.g. symlink not followed, or broken). Skipped.")
-                    except OSError as ex:
-                        logfunc(f'Could not copy {item} to {data_path} ' + str(ex))
-                else:
-                    data_path = self.copied[item]
-                pathlist.append(data_path)
-                if return_on_first_hit:
-                    self.searched[filepattern] = pathlist
-                    return data_path
+        pattern = _PathPattern(filepattern)
+        for position in self._matching_positions(pattern):
+            item = self._all_files[position]
+            # Relative to the input root, so the staged tree and the recorded
+            # source path do not depend on where the extraction sits on the
+            # examiner's machine, on a trailing separator in the input path or
+            # on the \\?\ prefix the entry points add on Windows. The former
+            # prefix slice dropped the first character of every staged path
+            # after a trailing separator, and every dot when the input was '.'.
+            item_rel_path = os.path.relpath(item, self.directory)
+            source_path = item_rel_path.replace('\\', '/')
+            data_path = os.path.join(self.data_folder, item_rel_path)
+            if self._leaves_input(item):
+                data_path = self._outside_link_path(item, data_path, source_path)
+            elif item not in self.copied or force:
+                try:
+                    if os.path.isdir(item):
+                        pass
+                    elif os.path.isfile(item):
+                        data_path = self._unique_data_path(
+                            data_path, item, hash_source=source_path)
+                        os.makedirs(os.path.dirname(data_path), exist_ok=True)
+                        copy2(item, data_path)
+                        self.copied[item] = data_path
+                        creation_date = Path(item).stat().st_ctime
+                        modification_date = Path(item).stat().st_mtime
+                        # a link inside the input is copied as its target, as a tar
+                        # or zip link now is; its kind says it was a link
+                        file_info = FileInfo(source_path, creation_date, modification_date,
+                                             kind='link' if os.path.islink(item) else 'file')
+                        self.file_infos[data_path] = file_info
+                    else:
+                        logfunc(f"INFO: Item '{item}' is neither a file nor a directory "
+                                "(e.g. symlink not followed, or broken). Skipped.")
+                except OSError as ex:
+                    logfunc(f'Could not copy {item} to {data_path} ' + str(ex))
+            else:
+                data_path = self.copied[item]
+            pathlist.append(data_path)
+            if return_on_first_hit:
+                self.searched[filepattern] = pathlist
+                return data_path
         self.searched[filepattern] = pathlist
         return pathlist
 
@@ -739,14 +1057,14 @@ def tar_member_times(member):
                         zero_is_unset=False)
 
 
-class FileSeekerTar(FileSeekerBase):
+class FileSeekerTar(_IndexedNames, FileSeekerBase):
     """
     This is a class that extends FileSeekerBase to facilitate searching and extracting files
     from a tar archive. It supports both gzip and regular tar files.
     Attributes:
         tar_file_path (str): The path to the tar file.
         data_folder (str): The directory where extracted files will be stored.
-        is_gzip (bool): Indicates if the tar file is gzipped.
+        is_gzip (bool): Indicates if the tar file is gzipped (read from its bytes, not its name).
         tar_file (tarfile.TarFile): The opened tar file object.
         searched (dict): A dictionary to keep track of searched file patterns and their results.
         copied (dict): A dictionary to keep track of files that have been copied.
@@ -772,9 +1090,11 @@ class FileSeekerTar(FileSeekerBase):
 
     def __init__(self, tar_file_path, data_folder):
         FileSeekerBase.__init__(self)
-        self.is_gzip = tar_file_path.lower().endswith('gz')
-        mode = 'r:gz' if self.is_gzip else 'r'
+        # 'r' lets tarfile tell the compression from the archive's own bytes, so a plain
+        # tar named .tar.gz, or an xz tar named .tgz, opens as what it is.
+        mode = 'r'
         self.tar_file = tarfile.open(tar_file_path, mode, tarinfo=_GnuTimesTarInfo)
+        self.is_gzip = isinstance(self.tar_file.fileobj, gzip.GzipFile)
         self.data_folder = data_folder
         self._spool_path = None
         if isinstance(self.tar_file.fileobj, _compressed_tar_streams()):
@@ -784,6 +1104,12 @@ class FileSeekerTar(FileSeekerBase):
         self.file_infos = {}
         self._init_dest_guard(self.data_folder)
         self._search_members, self._other_versions = self._index_member_names()
+        roots = windows_volume_roots(member.name for member in self._search_members)
+        log_windows_volume_roots(roots)
+        self._fold_roots = roots
+
+    def _match_entries(self):
+        return (self._member_target(member.name) for member in self._search_members)
 
     def _read_from_a_decompressed_copy(self, tar_file_path, mode):
         """Decompress a compressed tar once and read the plain copy instead.
@@ -898,11 +1224,9 @@ class FileSeekerTar(FileSeekerBase):
         as its first size bytes; nothing is written. A compressed tar is read in member
         order, so peek() reads forward through it as search() does."""
         found = []
-        pat = _compile_pattern(normcase(filepattern))
-        root = normcase("root/")
-        for member in self._search_members:
-            if pat(root + normcase(member.name)) is None:
-                continue
+        pattern = _PathPattern(filepattern)
+        for position in self._matching_positions(pattern):
+            member = self._search_members[position]
             try:
                 content = self._member_content(member)
                 if content is None or content is _NOT_IN_ARCHIVE:
@@ -924,57 +1248,56 @@ class FileSeekerTar(FileSeekerBase):
             pathlist = self.searched[filepattern]
             return self.searched[filepattern][0] if return_on_first_hit and pathlist else pathlist
         pathlist = []
-        pat = _compile_pattern(normcase(filepattern))
-        root = normcase("root/")
-        for member in self._search_members:
-            if pat(root + normcase(member.name)) is not None:
-                clean_name = sanitize_file_path(member.name)
-                full_path = os.path.join(self.data_folder, Path(clean_name))
-                if member.name not in self.copied or force:
-                    try:
-                        content = self._member_content(member)
-                        if content is _NOT_IN_ARCHIVE:
-                            # nothing is written; the path is returned, as the folder
-                            # seeker returns a link that resolves outside the input
-                            full_path = self._unique_data_path(str(full_path), member.name)
-                            self.file_infos[full_path] = FileInfo(
-                                member.name, 0, member.mtime, kind='link outside the input',
-                                times=tar_member_times(member))
-                            self.copied[member.name] = full_path
-                        elif content is None:
-                            # a folder, or a link to one: no file to hand over
-                            os.makedirs(full_path, exist_ok=True)
-                        else:
-                            full_path = self._unique_data_path(str(full_path), member.name)
-                            parent_dir = os.path.dirname(full_path)
-                            if not os.path.exists(parent_dir):
-                                os.makedirs(parent_dir)
-                            with content, open(full_path, "wb") as fout:
-                                copyfileobj(content, fout, 1 << 20)
-                            file_info = FileInfo(member.name, 0, member.mtime,
-                                                 kind='link' if member.issym() or member.islnk()
-                                                 else 'file', times=tar_member_times(member))
-                            self.file_infos[full_path] = file_info
-                            self.copied[member.name] = full_path
-                            os.utime(full_path, (member.mtime, member.mtime))
-                            self._stage_other_versions(member.name)
-                    except OSError as ex:
-                        logfunc(f'Could not write file to filesystem, path was {member.name} ' + str(ex))
-                        if member.name not in self.copied:
-                            continue  # nothing was written, so there is no file to hand back
-                else:
-                    full_path = self.copied[member.name]
-                pathlist.append(full_path)
-                if return_on_first_hit:
-                    self.searched[filepattern] = pathlist
-                    return full_path
+        pattern = _PathPattern(filepattern)
+        for position in self._matching_positions(pattern):
+            member = self._search_members[position]
+            clean_name = sanitize_file_path(member.name)
+            full_path = _path_inside(self.data_folder, clean_name, folder=member.isdir())
+            if member.name not in self.copied or force:
+                try:
+                    content = self._member_content(member)
+                    if content is _NOT_IN_ARCHIVE:
+                        # nothing is written; the path is returned, as the folder
+                        # seeker returns a link that resolves outside the input
+                        full_path = self._unique_data_path(str(full_path), member.name)
+                        self.file_infos[full_path] = FileInfo(
+                            member.name, 0, member.mtime, kind='link outside the input',
+                            times=tar_member_times(member))
+                        self.copied[member.name] = full_path
+                    elif content is None:
+                        # a folder, or a link to one: no file to hand over
+                        os.makedirs(full_path, exist_ok=True)
+                    else:
+                        full_path = self._unique_data_path(str(full_path), member.name)
+                        parent_dir = os.path.dirname(full_path)
+                        if not os.path.exists(parent_dir):
+                            os.makedirs(parent_dir)
+                        with content, open(full_path, "wb") as fout:
+                            copyfileobj(content, fout, 1 << 20)
+                        file_info = FileInfo(member.name, 0, member.mtime,
+                                             kind='link' if member.issym() or member.islnk()
+                                             else 'file', times=tar_member_times(member))
+                        self.file_infos[full_path] = file_info
+                        self.copied[member.name] = full_path
+                        os.utime(full_path, (member.mtime, member.mtime))
+                        self._stage_other_versions(member.name)
+                except OSError as ex:
+                    logfunc(f'Could not write file to filesystem, path was {member.name} ' + str(ex))
+                    if member.name not in self.copied:
+                        continue  # nothing was written, so there is no file to hand back
+            else:
+                full_path = self.copied[member.name]
+            pathlist.append(full_path)
+            if return_on_first_hit:
+                self.searched[filepattern] = pathlist
+                return full_path
         self.searched[filepattern] = pathlist
         return pathlist
 
     def _stage_other_versions(self, name):
         """Stage each other version of a name whose entries hold different content."""
         for index, member in self._other_versions.get(name, ()):
-            base, ext = os.path.splitext(os.path.join(self.data_folder, Path(sanitize_file_path(name))))
+            base, ext = os.path.splitext(_path_inside(self.data_folder, sanitize_file_path(name)))
             dest_path = self._unique_data_path(
                 f'{base}~tar-entry-{index}{ext}', (name, index),
                 hash_source=f'{name}~tar-entry-{index}')
@@ -1230,6 +1553,67 @@ def zip_member_times(info):
     return created, modified, staged, problems
 
 
+_ZIP_UTF8_FLAG = 0x800
+
+
+def _zip_utf8_member_name(info):
+    """The name of a zip member whose name is UTF-8 stored without the UTF-8 flag, else None.
+
+    A member without the UTF-8 flag (general purpose bit 11) has its name read by
+    zipfile as cp437, as the zip specification says. Some writers store UTF-8 names
+    without setting the flag, so a name such as an iOS attachment's CJK file name
+    comes out garbled and an artifact asking for the name its database stores never
+    finds it. When the flag is not set, the name zipfile read is the cp437 one (no
+    Unicode Path extra field replaced it), and its bytes are valid UTF-8 holding a
+    character outside ASCII, the UTF-8 name is returned. A name that is not valid
+    UTF-8 keeps its cp437 reading. A real cp437 name whose bytes also form valid
+    UTF-8 would be read as UTF-8.
+    """
+    if info.flag_bits & _ZIP_UTF8_FLAG:
+        return None
+    orig = info.orig_filename
+    if not isinstance(orig, str) or orig.isascii():
+        return None
+    # zipfile cuts the name at a NUL and turns os.sep into '/'; the same is done here.
+    def normalised(name):
+        name = name.split('\x00', 1)[0]
+        return name.replace(os.sep, '/') if os.sep != '/' else name
+    if info.filename != normalised(orig):
+        return None
+    try:
+        name = orig.encode('cp437').decode('utf-8')
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return None
+    if name.isascii():
+        return None
+    return normalised(name)
+
+
+def read_zip_utf8_member_names(zip_file):
+    """Give each member with a UTF-8 name stored without the UTF-8 flag its UTF-8 name.
+
+    Only ZipInfo.filename changes, so each member still opens by its ZipInfo:
+    zipfile checks the local header against orig_filename, which is left as read.
+    NameToInfo is rebuilt from the member list as zipfile builds it (a later entry
+    of a name wins), so a member also opens by its new name. Returns how many names
+    changed. The member list is read in place (filelist, the list infolist()
+    returns) and nothing is kept per member, so this pass adds no memory on an
+    archive where no name changes.
+    """
+    members = getattr(zip_file, 'filelist', None)
+    if members is None:
+        members = zip_file.infolist()
+    changed = 0
+    for info in members:
+        name = _zip_utf8_member_name(info)
+        if name is not None and name != info.filename:
+            info.filename = name
+            changed += 1
+    if changed:
+        zip_file.NameToInfo = {info.filename: info for info in members}
+    return changed
+
+
 def clbx_metadata_members(zip_file):
     """{filesystem<suffix>/: metadata<suffix>/metadata.msgpack} for a CLBX zip, else None.
 
@@ -1322,7 +1706,7 @@ def _clbx_seconds(nanoseconds):
     return seconds
 
 
-class FileSeekerZip(FileSeekerBase):
+class FileSeekerZip(_IndexedNames, FileSeekerBase):
     """
     This is a class that extends FileSeekerBase to facilitate searching and extracting files from a ZIP archive.
     Attributes:
@@ -1361,6 +1745,10 @@ class FileSeekerZip(FileSeekerBase):
     def __init__(self, zip_file_path, data_folder):
         FileSeekerBase.__init__(self)
         self.zip_file = ZipFile(zip_file_path)
+        renamed = read_zip_utf8_member_names(self.zip_file)
+        if renamed:
+            logfunc(f'INFO: {renamed:,} member name(s) are UTF-8 stored without the UTF-8 flag; '
+                    f'they are read as UTF-8, not cp437.')
         self.name_list = self.zip_file.namelist()
         self.data_folder = data_folder
         self.searched = {}
@@ -1374,7 +1762,17 @@ class FileSeekerZip(FileSeekerBase):
             logfunc(f'INFO: CLBX zip: file times are read from {", ".join(sorted(self._clbx.values()))}, '
                     f'not from the zip extra fields.')
         self._search_names, self._chosen, self._other_versions = self._index_member_names()
+        # __MACOSX holds Finder metadata, which search and peek skip
+        roots = windows_volume_roots(name for name in self._search_names
+                                     if not name.startswith("__MACOSX"))
+        log_windows_volume_roots(roots)
+        self._fold_roots = roots
         self._time_problems = 0
+
+    def _match_entries(self):
+        # __MACOSX holds Finder metadata, which search and peek skip
+        return (None if name.startswith('__MACOSX') else self._member_target(name)
+                for name in self._search_names)
 
     def _index_member_names(self):
         """Distinct member names, and how to stage a name stored more than once.
@@ -1546,10 +1944,10 @@ class FileSeekerZip(FileSeekerBase):
         """Each file member filepattern matches, as search() matches it, read only as far
         as its first size bytes; nothing is extracted."""
         found = []
-        pat = _compile_pattern(normcase(filepattern))
-        root = normcase("root/")
-        for member in self._search_names:
-            if member.startswith("__MACOSX") or member.endswith('/') or pat(root + normcase(member)) is None:
+        pattern = _PathPattern(filepattern)
+        for position in self._matching_positions(pattern):
+            member = self._search_names[position]
+            if member.startswith("__MACOSX") or member.endswith('/'):
                 continue
             source = self._chosen.get(member, member)
             entry = self.zip_file.getinfo(member) if source is member else source
@@ -1571,56 +1969,50 @@ class FileSeekerZip(FileSeekerBase):
             pathlist = self.searched[filepattern]
             return self.searched[filepattern][0] if return_on_first_hit and pathlist else pathlist
         pathlist = []
-        pattern = normcase(filepattern)
-        pat = _compile_pattern(pattern)
-        required = _required_literal(pattern)
-        root = normcase("root/")
-        for member in self._search_names:
+        pattern = _PathPattern(filepattern)
+        for position in self._matching_positions(pattern):
+            member = self._search_names[position]
             if member.startswith("__MACOSX"):
                 continue
-            match_name = root + normcase(member)
-            if required and required not in match_name:
-                continue
-            if pat(match_name) is not None:
-                if member not in self.copied or force:
-                    source = self._chosen.get(member, member)
-                    dest_path = None
-                    try:
-                        if member.endswith('/'):
-                            # Case-variant directories fold into one on a
-                            # case-insensitive volume; their files disambiguate
-                            # individually, so directory members take no guard.
-                            extracted_path = self._extract_member(member, source=source)
-                        else:
-                            intended = self._intended_extract_path(member)
-                            dest_path = self._unique_data_path(intended, member)
-                            extracted_path = self._extract_member(
-                                member, dest_path=dest_path, source=source)
-                        f = self.zip_file.getinfo(member) if source is member else source
-                        creation_date, modification_date, staged, times = self._member_times(member, f)
-                        # a zip keeps a symbolic link as a member holding its target's name
-                        kind = ('folder' if member.endswith('/') else
-                                'link' if stat.S_ISLNK(f.external_attr >> 16) else 'file')
-                        file_info = FileInfo(member, creation_date, modification_date, kind,
-                                             times=times)
-                        self.file_infos[extracted_path] = file_info
-                        self._set_staged_time(extracted_path, staged, f)
-                        self.copied[member] = extracted_path
-                    except OSError as ex:
-                        logfunc(f'Could not write file to filesystem, path was {member} ' + str(ex))
-                        continue
-                    except _ZIP_MEMBER_ERRORS as ex:
-                        # One corrupt member must not abort the whole run.
-                        _remove_partial(dest_path)
-                        logfunc(f'Could not extract corrupt zip member, skipped: {member} ({ex})')
-                        continue
-                    self._stage_other_versions(member)
-                else:
-                    extracted_path = self.copied[member]
-                pathlist.append(extracted_path)
-                if return_on_first_hit:
-                    self.searched[filepattern] = pathlist
-                    return extracted_path
+            if member not in self.copied or force:
+                source = self._chosen.get(member, member)
+                dest_path = None
+                try:
+                    if member.endswith('/'):
+                        # Case-variant directories fold into one on a
+                        # case-insensitive volume; their files disambiguate
+                        # individually, so directory members take no guard.
+                        extracted_path = self._extract_member(member, source=source)
+                    else:
+                        intended = self._intended_extract_path(member)
+                        dest_path = self._unique_data_path(intended, member)
+                        extracted_path = self._extract_member(
+                            member, dest_path=dest_path, source=source)
+                    f = self.zip_file.getinfo(member) if source is member else source
+                    creation_date, modification_date, staged, times = self._member_times(member, f)
+                    # a zip keeps a symbolic link as a member holding its target's name
+                    kind = ('folder' if member.endswith('/') else
+                            'link' if stat.S_ISLNK(f.external_attr >> 16) else 'file')
+                    file_info = FileInfo(member, creation_date, modification_date, kind,
+                                         times=times)
+                    self.file_infos[extracted_path] = file_info
+                    self._set_staged_time(extracted_path, staged, f)
+                    self.copied[member] = extracted_path
+                except OSError as ex:
+                    logfunc(f'Could not write file to filesystem, path was {member} ' + str(ex))
+                    continue
+                except _ZIP_MEMBER_ERRORS as ex:
+                    # One corrupt member must not abort the whole run.
+                    _remove_partial(dest_path)
+                    logfunc(f'{_zip_member_skip_reason(ex)}: {member} ({ex})')
+                    continue
+                self._stage_other_versions(member)
+            else:
+                extracted_path = self.copied[member]
+            pathlist.append(extracted_path)
+            if return_on_first_hit:
+                self.searched[filepattern] = pathlist
+                return extracted_path
         self.searched[filepattern] = pathlist
         return pathlist
 
@@ -1644,7 +2036,7 @@ class FileSeekerZip(FileSeekerBase):
                 logfunc(f'Could not write file to filesystem, path was {member} (entry {index}) ' + str(ex))
             except _ZIP_MEMBER_ERRORS as ex:
                 _remove_partial(dest_path)
-                logfunc(f'Could not extract corrupt zip member, skipped: {member} (entry {index}) ({ex})')
+                logfunc(f'{_zip_member_skip_reason(ex)}: {member} (entry {index}) ({ex})')
 
     def _intended_extract_path(self, member):
         clean_member = sanitize_file_path(member)
@@ -1767,14 +2159,16 @@ class FileSeekerFile(FileSeekerBase):
             self.searched[filepattern] = []
             return []
 
-        pat = _compile_pattern(normcase(pattern_to_match_filename_against))
+        # One file the examiner chose: its name is matched whatever its case, on every
+        # host, since nothing else in the input can be picked up in its place.
+        pat = _compile_pattern(match_form(pattern_to_match_filename_against).lower())
         found_data_paths = []
 
         # logfunc("FileSeekerFile: Attempting to match effective filename pattern "
         #         f"'{pattern_to_match_filename_against}' (derived from artifact pattern "
         #         f"'{filepattern}') against actual file basename '{self.single_file_basename}'")
 
-        if pat(normcase(self.single_file_basename)) is not None:
+        if pat(match_form(self.single_file_basename).lower()) is not None:
             # Match successful, proceed to copy
             dest_data_path = os.path.join(self.data_folder, self.single_file_basename)
             if is_platform_windows():

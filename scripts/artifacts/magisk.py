@@ -63,7 +63,7 @@ __artifacts_v2__ = {
                  "files each row came from.",
         "paths": ('*/com.topjohnwu.magisk/shared_prefs/com.topjohnwu.magisk_preferences.xml',
                   '*/com.topjohnwu.magisk/shared_prefs/su_timeout.xml'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "pixel3_a12": "Android 12 | com.topjohnwu.magisk | 9 rows",

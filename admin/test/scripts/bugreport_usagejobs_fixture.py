@@ -576,8 +576,7 @@ def _zip_on_device():
 
 
 MODULE = 'bugreportUsageJobs'
-ARTIFACTS = ('bugreport_usage_intervals', 'bugreport_usage_interval_events', 'bugreport_standby_buckets',
-             'bugreport_scheduled_jobs', 'bugreport_pending_alarms', 'bugreport_alarm_history',
+ARTIFACTS = ('bugreport_usage_intervals', 'bugreport_usage_interval_events', 'bugreport_pending_alarms',
              'bugreport_notification_records', 'bugreport_notification_listeners', 'bugreport_notification_channels')
 PATTERNS = ('*/dumpstate.txt', '*/bugreport-*.txt', '*/bugreport-*.zip')
 DESCRIPTIONS = {

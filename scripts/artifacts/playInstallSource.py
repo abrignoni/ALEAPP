@@ -39,7 +39,7 @@ __artifacts_v2__ = {
                  "second users on cookbook_a11 and samsungs20_a13 (150) and russell_a14 and "
                  "russell_pixel6a_a13 (10) were reported separately.",
         "paths": ('*/com.android.vending/databases/install_source.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "package",
         "sample_data": {
             "adams_ss135dl_a13": "Android 13 | 60 rows",

@@ -1,8 +1,9 @@
 """Context class"""
 
+import os
 import re
 from os.path import basename
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from leapp_functions.app.artifact_result import ArtifactResult
 from leapp_functions.app.platform import sanitize_file_path
@@ -28,6 +29,7 @@ class Context:
     _artifact_result = None
     _files_found = []
     _filename_lookup_map = {}
+    _evidence_lookup_map = None
     _data_folder = None
     _output_folder_base = None
 
@@ -85,6 +87,7 @@ class Context:
         """
 
         Context._seeker = seeker
+        Context._evidence_lookup_map = None
 
     @staticmethod
     def set_artifact_info(artifact_info):
@@ -153,6 +156,8 @@ class Context:
         """
 
         Context._files_found = files_found
+        Context._filename_lookup_map = {}
+        Context._evidence_lookup_map = None
 
     @staticmethod
     def _build_lookup_map():
@@ -354,6 +359,14 @@ class Context:
         It first finds candidate paths based on the filename and then verifies
         the match using the full partial path provided.
 
+        A partial path that starts with a slash, such as '/private/var/...', is
+        compared as a suffix of the staged path without its leading slashes.
+        A single staged name can still hide another file with the same
+        original name. Check the recorded paths on a miss or when the
+        staged hit's original path does not match the requested suffix.
+        Prefer a matching folder and filename (recorded, then staged)
+        before falling back to a unique name in the same order.
+
         Args:
             partial_path (str): The partial or relative path of the file
                                  to find.
@@ -369,28 +382,100 @@ class Context:
         if lookup_map is None:
             return None
 
-        filename = basename(partial_path)
+        # A module can supply Windows separators even on a POSIX host.
+        # Leave the original spelling intact for literal archive names.
+        request = os.fspath(partial_path).replace('\\', '/')
+        candidates = lookup_map.get(basename(request), ())
+        single = candidates[0] if len(candidates) == 1 else None
+        staged = single or Context._match_staged_path(request, candidates)
 
-        if filename in lookup_map:
-            candidate_paths = lookup_map[filename]
-            # The filename map already keyed on the exact basename, so a single
-            # candidate is unambiguous — return it without a pattern match.
-            if len(candidate_paths) == 1:
-                return candidate_paths[0]
-            # Multiple files share this basename; disambiguate by the fuller
-            # path. Path.match treats glob metacharacters ('[', ']', '*', '?')
-            # in the pattern as wildcards, so it fails for real filenames that
-            # contain them (e.g. "IMG_0347[1].jpg"). Try it first for backward
-            # compatibility, then fall back to an exact path-suffix comparison.
-            for candidate in candidate_paths:
-                if Path(candidate).match(partial_path):
-                    return candidate
-            norm = partial_path.replace('\\', '/')
-            for candidate in candidate_paths:
-                cand_norm = candidate.replace('\\', '/')
-                if cand_norm == norm or cand_norm.endswith('/' + norm):
-                    return candidate
+        # Avoid indexing all the recorded names for an ordinary suffix hit.
+        if staged is not None:
+            info = Context._staged_file_info(staged)
+            source = getattr(info, 'source_path', None)
+            if source:
+                path = os.fspath(source)
+                suffix = os.fspath(partial_path).lstrip('/').removeprefix('*/')
+                if path == suffix or path.endswith('/' + suffix):
+                    return staged
 
+        recorded, unique_name = Context._match_evidence_path(partial_path)
+        if recorded is not None:
+            return recorded
+        # A lone staged file may match only by name. Check its folder before
+        # choosing between it and a unique recorded name in another folder.
+        if single is not None and unique_name is not None:
+            staged = Context._match_staged_path(request, candidates)
+        return staged or unique_name or single or Context._match_staged_folder(request)
+
+    @staticmethod
+    def _match_staged_folder(request):
+        """A module can combine a staged directory with the original filename."""
+        folder, _, name = request.lstrip('/').removeprefix('*/').rpartition('/')
+        if not folder or name not in Context._evidence_lookup_map:
+            return None
+        staged_name = sanitize_file_path(name)
+        if staged_name == name:
+            return None
+
+        # Only consider files recorded with this name. Sanitizing the whole
+        # request could select an unrelated file in a different directory.
+        suffix = folder + '/' + staged_name
+        match = None
+        for _, staged in Context._evidence_lookup_map[name]:
+            path = staged.replace('\\', '/')
+            if path == suffix or path.endswith('/' + suffix):
+                if match is not None:
+                    return None
+                match = staged
+        return match
+
+    @staticmethod
+    def _match_evidence_path(partial_path):
+        """Return the matching recorded path and a name-only fallback."""
+        if Context._evidence_lookup_map is None:
+            # A collision can put the file in a different staged-name bucket.
+            by_name = {}
+            for staged in Context._files_found:
+                info = Context._staged_file_info(staged)
+                source = getattr(info, 'source_path', None)
+                if source:
+                    # In archive names a backslash can be part of the name.
+                    path = os.fspath(source)
+                    by_name.setdefault(path.rsplit('/', 1)[-1], []).append((path, staged))
+            Context._evidence_lookup_map = by_name
+
+        unique_name = None
+        # Try the request as written before interpreting Windows separators.
+        request = os.fspath(partial_path)
+        for spelling in dict.fromkeys((request, request.replace('\\', '/'))):
+            given = spelling.lstrip('/').removeprefix('*/')
+            candidates = Context._evidence_lookup_map.get(given.rsplit('/', 1)[-1], ())
+            if len(candidates) == 1 and unique_name is None:
+                unique_name = candidates[0][1]
+            # Only '*' is a wildcard. '?' and brackets are evidence characters.
+            pattern = given.replace('[', '[[]').replace('?', '[?]')
+            for source, staged in candidates:
+                if PurePosixPath(source).match(pattern):
+                    return staged, unique_name
+        return None, unique_name
+
+    @staticmethod
+    def _match_staged_path(partial_path, candidate_paths):
+        """Match the requested path without falling back to the name alone."""
+        if not candidate_paths:
+            return None
+        # Check literal suffixes first. Otherwise a staged folder called
+        # '[1]' can match a different folder called '1' through Path.match.
+        norm = os.fspath(partial_path).replace('\\', '/').lstrip('/').removeprefix('*/')
+        for candidate in candidate_paths:
+            cand_norm = candidate.replace('\\', '/')
+            if cand_norm == norm or cand_norm.endswith('/' + norm):
+                return candidate
+        # Keep glob support for callers that pass patterns.
+        for candidate in candidate_paths:
+            if Path(candidate).match(partial_path):
+                return candidate
         return None
 
     @staticmethod
@@ -598,3 +683,4 @@ class Context:
         Context._artifact_result = None
         Context._files_found = []
         Context._filename_lookup_map = {}
+        Context._evidence_lookup_map = None

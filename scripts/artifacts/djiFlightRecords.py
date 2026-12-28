@@ -8,7 +8,7 @@ __artifacts_v2__ = {
                        "and longitude.",
         "author": "@riasramadan, @AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-10",
-        "last_update_date": "2026-08-10",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Source files: */DJI/<app>/FlightRecord/MCDatFlightRecords/*.DAT, DAT files "
@@ -163,19 +163,17 @@ def djiFlightRecordDatGps(context):
             logfunc(f'DJI flight record - could not read {file_found}: {exc}')
             continue
 
-        relative = context.get_relative_path(file_found)
         name = os.path.basename(file_found)
         for gps_date, gps_time, lon, lat in _iter_gps_records(data):
             # A record with no fix stores zeroes; drop it rather than plot 0,0.
             if not lat and not lon:
                 continue
-            data_list.append((_to_utc(gps_date, gps_time), lat, lon, name, relative))
+            data_list.append((_to_utc(gps_date, gps_time), lat, lon, name))
 
     data_headers = (
         ('Timestamp', 'datetime'),
-        'Latitude',
-        'Longitude',
+        ('Latitude', 'latitude'),
+        ('Longitude', 'longitude'),
         'Flight File',
-        'Source File',
     )
     return data_headers, data_list, '\n'.join(source_paths)

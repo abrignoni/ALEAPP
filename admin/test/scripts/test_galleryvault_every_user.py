@@ -100,11 +100,12 @@ class GalleryVaultEveryUserTest(unittest.TestCase):
                  self._file_action_sql(['/both/a', '/both/b', '/app/c', '/app/d']))
         self._file_action_log(0, ['/tmp/x'], suffix='.tmp')
         _headers, rows, source_path = self._run(galleryVault.galleryvault_file_actions)
-        # Every row from both stores is kept, labelled with its store; the .tmp is not read.
+        # A row held identically by both stores is listed once with both store names; a row in
+        # only one store keeps that store. The .tmp is not read.
         stores = sorted((r[2], r[4]) for r in rows)
         self.assertEqual(stores, [('App database', '/app/c'), ('App database', '/app/d'),
-                                  ('App database', '/both/a'), ('App database', '/both/b'),
-                                  ('Vault backup', '/both/a'), ('Vault backup', '/both/b')])
+                                  ('App database; Vault backup', '/both/a'),
+                                  ('App database; Vault backup', '/both/b')])
         self.assertEqual({r[1] for r in rows}, {'0'})
         self.assertEqual(len(source_path.split('\n')), 2)
 

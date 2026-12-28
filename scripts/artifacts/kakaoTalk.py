@@ -203,7 +203,7 @@ __artifacts_v2__ = {
             '*/Android/data/com.kakao.talk/contents/*',
             '*/com.kakao.talk/app_contents/*',
         ),
-        "output_types": ["standard"],
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "image",
         "sample_data": {},
     },

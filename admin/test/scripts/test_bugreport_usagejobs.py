@@ -1,4 +1,4 @@
-"""Android bug report text: usage intervals, standby buckets, scheduled jobs, alarms and notifications."""
+"""Android bug report text: usage intervals, alarm clocks and notifications."""
 # pylint: disable=protected-access,unbalanced-tuple-unpacking
 import io
 import os
@@ -48,16 +48,6 @@ def service_text(name, body, banner=True):
 
 
 class HelperTests(unittest.TestCase):
-    def test_durations(self):
-        self.assertEqual(usagejobs.duration_ms('+22m30s0ms'), 1350000)
-        self.assertEqual(usagejobs.duration_ms('-1h7m31s759ms'), -4051759)
-        self.assertEqual(usagejobs.duration_ms('+1d0h0m0s0ms'), 86400000)
-        self.assertEqual(usagejobs.duration_ms('-9m47s378ms'), -587378)
-        self.assertEqual(usagejobs.duration_ms('+100ms'), 100)
-        self.assertEqual(usagejobs.duration_ms('+5m'), 300000)
-        self.assertEqual(usagejobs.duration_ms('0'), 0)
-        for text in ('--', '', 'x', '+', '<uninitialized>', '+1x', '5 m'):
-            self.assertIsNone(usagejobs.duration_ms(text), text)
 
     def test_clock_texts_and_amounts(self):
         self.assertEqual(usagejobs.clock_text_ms('01:20'), 80000)
@@ -83,7 +73,8 @@ class HelperTests(unittest.TestCase):
         usagejobs.register()
         for cls in usagejobs.READERS:
             self.assertEqual(reader.READERS.count(cls), 1, cls)
-        self.assertEqual(reader.READ_BY[('service', 'jobscheduler')], 'Scheduled Jobs')
+        self.assertEqual(reader.READ_BY[('service', 'alarm')], 'Alarm Clocks')
+        self.assertNotIn(('service', 'jobscheduler'), reader.READ_BY)
         self.assertIn(usagejobs.UsageIntervalCheckinReader, reader.readers_by_section()[('command', 'CHECKIN USAGESTATS')])
         self.assertIn(reader.UsageCheckinReader, reader.readers_by_section()[('command', 'CHECKIN USAGESTATS')])
 
@@ -134,29 +125,6 @@ class UsageTests(unittest.TestCase):
         first = [row for row in usagejobs.table(plain, 'uj_interval_events') if row.section.startswith('DUMP')][0]
         self.assertEqual((first.event, first.total), ('screen-interactive', '02:30'))
 
-    def test_standby_states_both_layouts(self):
-        report = scan_text(fixture.build_report('a16'))
-        rows = [row for row in usagejobs.table(report, 'uj_standby') if row.user == 0]
-        self.assertEqual([row.package for row in rows], [item[0] for item in fixture.STANDBY])
-        chat = rows[0]
-        self.assertEqual((chat.bucket, chat.reason, chat.used, chat.used_scr, chat.expiry, chat.last_informed, chat.next_launch,
-                          chat.idle, chat.other),
-                         ('10', 'u-si', '+1m5s0ms', '+3d0h0m0s0ms', '(10:+1h0m0s0ms,20:+1d0h0m0s0ms)', '10', '+2d1h0m0s0ms', 'n', ''))
-        self.assertEqual(rows[1].used, '<uninitialized>')
-        self.assertEqual({row.user for row in usagejobs.table(report, 'uj_standby')}, {0, 10})
-        old = scan_text(fixture.build_report('a10'))
-        old_rows = [row for row in usagejobs.table(old, 'uj_standby') if row.section.startswith('DUMP') and row.user == 0]
-        self.assertEqual(len(old_rows), len(fixture.STANDBY))
-        self.assertEqual(old_rows[0].other, 'activeLeft=-386d10h41m19s637ms wsLeft=-386d10h41m19s637ms')
-        self.assertEqual((old_rows[0].used_by_user, old_rows[0].expiry, old_rows[0].last_informed), ('', '', ''))
-        copy = [row for row in usagejobs.table(old, 'uj_standby') if row.section == 'CHECKIN USAGESTATS' and row.user == 0]
-        self.assertEqual([row.package for row in copy], [row.package for row in old_rows])
-
-    def test_lines_after_the_standby_list_are_not_standby_rows(self):
-        report = scan_text(fixture.build_report('a16'))
-        self.assertEqual(len(usagejobs.table(report, 'uj_standby')), 2 * len(fixture.STANDBY))             # two users, no totals lines
-        self.assertFalse([row for row in usagejobs.table(report, 'uj_standby') if row.package == ''])
-
     def test_existing_usage_events_are_unchanged(self):
         report = scan_text(fixture.build_report('a16'))
         self.assertEqual(len(report.usage_events), len(base.USAGE_EVENTS) + len(base.USAGE_EVENTS[:1]))
@@ -169,144 +137,35 @@ class UsageTests(unittest.TestCase):
     def test_nonnumeric_user_does_not_stop_the_pass(self):
         text = fixture.build_report('a16').replace('user=0 ', 'user=² ', 1)
         report = scan_text(text)
-        self.assertTrue(usagejobs.table(report, 'uj_jobs'))
+        self.assertTrue(usagejobs.table(report, 'uj_intervals'))
 
 
-class JobTests(unittest.TestCase):
-    def test_registered_and_completed_jobs(self):
-        report = scan_text(fixture.build_report('a16'))
-        jobs = usagejobs.table(report, 'uj_jobs')
-        self.assertEqual([job.listing for job in jobs], ['Registered'] * len(fixture.JOBS) + ['Recently completed'] * 2)
-        chat, sync, plain, work = jobs[:4]
-        self.assertEqual((chat.package, chat.user, chat.uid_label, chat.job_id, chat.namespace), ('com.example.user.chat', 0, 'u0a300', 11, ''))
-        self.assertEqual(chat.service, 'com.example.user.chat/.sync.SyncJob')
-        self.assertEqual((chat.persisted, chat.min_latency, chat.max_delay, chat.extras),
-                         ('yes', '+1h0m0s0ms', '+2h0m0s0ms', '{sync_key=example-value-1}'))
-        self.assertIn('Capabilities: INTERNET', chat.network)
-        self.assertEqual((chat.required, chat.satisfied, chat.unsatisfied), (
-            'TIMING_DELAY DEADLINE IDLE', 'BATTERY_NOT_LOW DEVICE_NOT_DOZING', 'IDLE'))
-        self.assertEqual((chat.bucket, chat.enqueue, chat.run_earliest, chat.run_latest),
-                         ('WORKING_SET', '-9h26m40s0ms', '-7h46m40s0ms', '+2h0m0s0ms'))
-        self.assertEqual((chat.last_success, chat.last_failure, chat.restricted), ('2026-11-02 08:30:00', '2026-10-30 01:02:03', 'none.'))
-        self.assertEqual((sync.namespace, sync.uid_label, sync.package, sync.job_type), (
-            'SyncManager', '1000', 'com.example.sync', 'PERIODIC: interval=+1d0h0m0s0ms flex=+2h0m0s0ms'))
-        self.assertEqual((sync.priority, sync.last_success), ('300 [DEFAULT]', '1970-01-01 00:00:00'))
-        self.assertEqual((plain.requires, plain.package), ('charging=false batteryNotLow=false deviceIdle=true', 'android'))
-        self.assertEqual((work.namespace, work.user, work.job_id, work.restricted), (
-            'androidx.work.systemjobscheduler', 10, -4, 'background restricted.'))
-        done = jobs[len(fixture.JOBS):]
-        self.assertEqual([(job.completed, job.package, job.job_id, job.bucket) for job in done],
-                         [('-38s227ms', 'com.example.user.chat', 11, 'ACTIVE'),
-                          ('-50m12s500ms', 'com.example.user.notes', 8802, 'FREQUENT')])
-        self.assertEqual(done[1].namespace, 'androidx.work.systemjobscheduler')
-        self.assertEqual(done[1].ready, '')
-        self.assertEqual(report.warnings, [])
+# an invented pending alarm set as an alarm clock, in the layout Alarm.java prints
+CLOCK_ALARM = ("    RTC_WAKEUP #4: Alarm{1e2d3c9 type 0 origWhen 1 whenElapsed 1 com.example.user.clock}\n"
+               "      tag=*walarm*:com.example.user.clock.ALERT\n      type=RTC_WAKEUP origWhen=2026-11-03 07:00:00.000 window=0\n"
+               "      Alarm clock:\n        triggerTime=2026-11-03 07:00:00.000\n        showIntent=PendingIntent{1 example}\n"
+               "      operation=PendingIntent{2 example}\n")
 
-    def test_android_10_layout(self):
-        report = scan_text(fixture.build_report('a10'))
-        self.assertEqual([job.listing for job in usagejobs.table(report, 'uj_jobs')], ['Registered', 'Registered'])
-        self.assertEqual({job.namespace for job in usagejobs.table(report, 'uj_jobs')}, {''})
-        self.assertEqual({job.restricted for job in usagejobs.table(report, 'uj_jobs')}, {''})
-        self.assertEqual(usagejobs.table(report, 'uj_jobs')[0].job_id, 11)
 
-    def test_entry_count_mismatch_is_warned_about(self):
-        text = fixture.build_report('a16').replace('Registered 4 jobs:', 'Registered 9 jobs:')
-        self.assertTrue([w for w in scan_text(text).warnings if 'the dump says 9 registered jobs, 4 were read' in w])
-
-    def test_long_extras_are_cut(self):
-        body = ('Registered 1 jobs:\n  JOB #u0a1/5: abc123 com.example/.J\n    1000 tag=*job*/com.example/.J\n'
-                '    Source: uid=u0a1 user=0 pkg=com.example\n    JobInfo:\n      Service: com.example/.J\n'
-                '      Extras: ' + 'x' * 5000 + '\n')
-        job = usagejobs.table(scan_text(service_text('jobscheduler', body)), 'uj_jobs')[0]
-        self.assertEqual(len(job.extras), usagejobs.MAX_TEXT)
-
-    def test_cut_dump_is_marked(self):
-        report = scan_text(fixture.build_report('a16', cut=True))
-        section = [s for s in report.sections if s.name == 'jobscheduler'][0]
-        self.assertEqual(section.timeout_ms, 10000)
-        self.assertEqual(usagejobs.table(report, 'uj_jobs'), [])
+def with_clock_alarm(layout='a16', **kwargs):
+    text = fixture.build_report(layout, **kwargs)
+    head = next(line for line in text.split('\n') if 'ELAPSED #' in line) + '\n'
+    return text.replace(head, CLOCK_ALARM + head, 1)
 
 
 class AlarmTests(unittest.TestCase):
-    def test_pending_alarms_android_16(self):
-        report = scan_text(fixture.build_report('a16'))
-        alarms = [row for row in usagejobs.table(report, 'uj_alarms') if row.listing == 'Pending alarms']
-        self.assertEqual(usagejobs.anchor(report), (fixture.NOW_MS, fixture.wall_at(0, True)))
-        self.assertEqual([(a.alarm_type, a.package, a.index) for a in alarms],
-                         [('ELAPSED', 'android', 1), ('ELAPSED_WAKEUP', 'com.example.user.chat', 2), ('RTC_WAKEUP', 'com.example.user.clock', 3)])
-        first, second, third = alarms
-        self.assertEqual((first.tag, first.when, first.max_when, first.window, first.repeat, first.count, first.flags, first.exact_reason),
-                         ('*alarm*:TIME_TICK', '+39s940ms', '+39s940ms', '0', '0', 0, '0x9', 'allow-listed'))
-        self.assertEqual(first.listener, 'com.android.server.alarm.Demo$2@6f0c1d4')
-        self.assertEqual(second.tag, '*walarm*:com.example.user.chat.action.SYNC TICK')                      # a tag with a space
-        self.assertEqual((second.window, second.repeat), ('+22m30s0ms', '1800000'))
-        self.assertTrue(second.operation.startswith('PendingIntent{3c1a2b9'))
-        self.assertEqual(third.orig_when, '2026-11-02 15:48:40.000')
-        self.assertEqual(first.anchor_ms, fixture.NOW_MS)
-        self.assertEqual(usagejobs.duration_ms(second.when), 600500)
-
-    def test_alarm_with_an_original_type_is_read(self):
-        report = scan_text(fixture.build_report('a16'))
-        self.assertIn(2, [a.index for a in usagejobs.table(report, 'uj_alarms') if a.listing == 'Pending alarms'])
+    def test_only_an_alarm_set_as_a_clock_is_a_row(self):
+        self.assertNotIn('Pending alarms', {row.listing for row in usagejobs.table(scan_text(fixture.build_report('a16')), 'uj_alarms')})
+        alarms = [row for row in usagejobs.table(scan_text(with_clock_alarm()), 'uj_alarms') if row.listing == 'Pending alarms']
+        self.assertEqual([(a.package, a.tag, a.operation, a.clock_ms, a.trigger_text) for a in alarms],
+                         [('com.example.user.clock', '*walarm*:com.example.user.clock.ALERT', 'PendingIntent{2 example}', None,
+                           '2026-11-03 07:00:00.000')])
 
     def test_next_alarm_clock(self):
-        report = scan_text(fixture.build_report('a16'))
-        clock = [row for row in usagejobs.table(report, 'uj_alarms') if row.listing == 'Next alarm clock']
-        self.assertEqual(len(clock), 1)
-        self.assertEqual((clock[0].clock_ms, clock[0].when, clock[0].clock_text, clock[0].alarm_type),
-                         (fixture.ms_at(20000), str(fixture.ms_at(20000)), fixture.wall_at(20000, True), 'user 0'))
-        self.assertEqual(usagejobs.table(scan_text(fixture.build_report('a10')), 'uj_alarms')[0].listing, 'Pending alarms')
-
-    def test_android_10_batches(self):
-        report = scan_text(fixture.build_report('a10'))
-        self.assertEqual([(a.batch, a.index, a.alarm_type, a.when) for a in usagejobs.table(report, 'uj_alarms')],
-                         [('7a1b3c0', 0, 'ELAPSED', '+39s940ms'), ('7a1b3c1', 1, 'ELAPSED_WAKEUP', '+10m0s500ms'),
-                          ('7a1b3c2', 2, 'RTC_WAKEUP', '+5h33m20s0ms')])
-        self.assertEqual(usagejobs.table(report, 'uj_alarms')[1].max_when, '+40m0s250ms')
-        self.assertEqual(usagejobs.table(report, 'uj_alarms')[0].window, '0')
-
-    def test_histories_android_16(self):
-        report = scan_text(fixture.build_report('a16'))
-        history = usagejobs.table(report, 'uj_alarm_history')
-        by_list = {}
-        for row in history:
-            by_list.setdefault(row.history, []).append(row)
-        self.assertEqual({key: len(rows) for key, rows in by_list.items()},
-                         {'App alarm history': 5, 'Allow while idle': 1, 'Removal': 3, 'Addition': 2, 'Delivery': 1,
-                          'Wakeup (screen off)': 2})
-        removal = by_list['Removal']
-        self.assertEqual((removal[0].uid_label, removal[0].alarm_type, removal[0].tag, removal[0].reason, removal[0].user),
-                         ('1000', 'ELAPSED_WAKEUP', '*walarm*:Demo Scan Timeout', 'alarm_cancelled', 0))
-        self.assertEqual((removal[0].rtc_text, removal[0].offset), (fixture.wall_at(-178.016, True), '-2m58s16ms'))
-        self.assertEqual((removal[2].uid_label, removal[2].reason), ('u0a300', 'alarm_expired'))
-        addition = by_list['Addition']
-        self.assertEqual(addition[0].tag, '*walarm*:Demo Added Alarm')
-        self.assertTrue(addition[0].detail.startswith('T=2 F=0 AC=false H=L:b6c7d80 OW='))
-        self.assertNotIn('rtc=', addition[0].detail)
-        self.assertEqual(addition[1].tag, '*alarm*:com.example.user.chat.action.SYNC')
-        self.assertEqual(by_list['Delivery'][0].tag, '*alarm*:TIME_TICK')
-        app = by_list['App alarm history']
-        self.assertEqual([(row.package, row.user, row.offset) for row in app],
-                         [('com.example.user.chat', 0, '-6m12s603ms'), ('com.example.user.chat', 0, '-12m36s636ms'),
-                          ('com.example.user.chat', 0, '-16m48s707ms'), ('com.example.user.clock', 0, '-1h13m20s0ms'),
-                          ('com.example.user.chat', 10, '-30s500ms')])
-        self.assertEqual([row.user for row in by_list['Wakeup (screen off)']], [0, 0])
-        self.assertEqual(by_list['Wakeup (screen off)'][0].uid_label, '10077')
-
-    def test_android_10_has_only_the_per_app_history(self):
-        history = usagejobs.table(scan_text(fixture.build_report('a10')), 'uj_alarm_history')
-        self.assertEqual({row.history for row in history}, {'App alarm history'})
-        self.assertEqual(len(history), 5)
-
-    def test_expiration_and_stats_lists_are_not_rows(self):
-        report = scan_text(fixture.build_report('a16'))
-        self.assertFalse([row for row in usagejobs.table(report, 'uj_alarm_history') if row.history.startswith(('Expiration', 'Top', 'Alarm'))])
-        self.assertEqual(len([row for row in usagejobs.table(report, 'uj_alarms') if row.listing == 'Pending alarms']), len(fixture.ALARMS))
-
-    def test_a_dump_without_nowrtc_has_no_anchor(self):
-        text = fixture.build_report('a16').replace('nowRTC=', 'nowXYZ=')
-        report = scan_text(text)
-        self.assertIsNone(usagejobs.table(report, 'uj_alarms')[0].anchor_ms)
+        clock = usagejobs.table(scan_text(fixture.build_report('a16')), 'uj_alarms')
+        self.assertEqual([(c.listing, c.user, c.clock_ms, c.trigger_text) for c in clock],
+                         [('Next alarm clock', 0, fixture.ms_at(20000), fixture.wall_at(20000, True))])
+        self.assertEqual(usagejobs.table(scan_text(fixture.build_report('a10')), 'uj_alarms'), [])
 
 
 class NotificationTests(unittest.TestCase):
@@ -409,14 +268,13 @@ class BoundedAndOddTextTests(unittest.TestCase):
     def test_row_cap_is_reported(self):
         with mock.patch.object(reader, 'MAX_ROWS', 3):
             report = scan_text(fixture.build_report('a16'))
-        self.assertEqual(len(usagejobs.table(report, 'uj_standby')), 3)
-        self.assertTrue([w for w in report.warnings if 'uj_standby: more than 3 rows' in w])
+        self.assertEqual(len(usagejobs.table(report, 'uj_channels')), 3)
+        self.assertTrue([w for w in report.warnings if 'uj_channels: more than 3 rows' in w])
 
     def test_sections_without_rows(self):
-        for name in ('jobscheduler', 'alarm', 'notification', 'usagestats'):
+        for name in ('alarm', 'notification', 'usagestats'):
             report = scan_text(service_text(name, '  nothing here\n'))
-            for table in ('uj_intervals', 'uj_standby', 'uj_jobs', 'uj_alarms', 'uj_alarm_history', 'uj_notifications',
-                          'uj_listeners', 'uj_channels'):
+            for table in ('uj_intervals', 'uj_interval_events', 'uj_alarms', 'uj_notifications', 'uj_listeners', 'uj_channels'):
                 self.assertEqual(getattr(report, table), [], (name, table))
 
     def test_random_lines_do_not_stop_the_pass(self):
@@ -425,7 +283,7 @@ class BoundedAndOddTextTests(unittest.TestCase):
                   'AppSettings: ', 'NotificationChannel{', 'ELAPSED #1: ', 'Batch{', '(user: ', 'ComponentInfo{', '[tag=', 'rtc=',
                   'In-memory daily stats', 'App Standby States:', 'Registered 3 jobs:', 'Recently completed jobs:',
                   'mArchive=Archive (', 'Notification List:', '\x00', '\xe9', '=', ':', '"', '}', ')']
-        for name in ('usagestats', 'jobscheduler', 'alarm', 'notification'):
+        for name in ('usagestats', 'alarm', 'notification'):
             lines = []
             for _ in range(400):
                 lines.append(''.join(rng.choice(pieces) for _ in range(rng.randint(1, 6))))
@@ -447,8 +305,8 @@ class BoundedAndOddTextTests(unittest.TestCase):
         self.assertTrue([w for w in report.warnings if 'unreadable archive entry' in w])
         header = '  Notification List:\n    NotificationRecord(0x1: pkg=a user=UserHandle{0} id=1 tag=x\n' + 'y\n' * 20000
         self.assertTrue([w for w in scan_text(service_text('notification', header)).warnings if 'unreadable record header' in w])
-        lines = ['  Pending alarm batches: 1', 'Batch{abc num=1 start=1 end=1}:',
-                 '    ELAPSED #0: Alarm{abc type 3 when 1 android}'] + ['      key%d=v' % number for number in range(1000)]
+        lines = ['  1 pending alarms:', '    ELAPSED #0: Alarm{abc type 3 origWhen 1 whenElapsed 1 android}', '      Alarm clock:',
+                 '        triggerTime=2026-11-03 07:00:00.000'] + ['      key%d=v' % number for number in range(1000)]
         alarm = usagejobs.table(scan_text(service_text('alarm', 'Current Alarm Manager state:\n' + '\n'.join(lines) + '\n')), 'uj_alarms')
         self.assertEqual(len(alarm), 1)
 
@@ -476,15 +334,14 @@ class ArtifactTests(unittest.TestCase):
     def run_artifact(self, function, *paths):
         return function.__wrapped__(Context(self.work, paths))
 
-    FUNCTIONS = (artifacts.bugreport_usage_intervals, artifacts.bugreport_usage_interval_events, artifacts.bugreport_standby_buckets,
-                 artifacts.bugreport_scheduled_jobs, artifacts.bugreport_pending_alarms, artifacts.bugreport_alarm_history,
+    FUNCTIONS = (artifacts.bugreport_usage_intervals, artifacts.bugreport_usage_interval_events, artifacts.bugreport_pending_alarms,
                  artifacts.bugreport_notification_records, artifacts.bugreport_notification_listeners,
                  artifacts.bugreport_notification_channels)
 
     def test_row_width_matches_the_headers_for_both_layouts(self):
         for layout in ('a16', 'a10'):
             reader.clear_cache()
-            path = self.stage('Dump/dumpstate_%s.txt' % layout, fixture.build_report(layout))
+            path = self.stage('Dump/dumpstate_%s.txt' % layout, with_clock_alarm(layout))
             for function in self.FUNCTIONS:
                 headers, rows, source_path = self.run_artifact(function, path)
                 self.assertTrue(rows, (layout, function.__name__))
@@ -553,70 +410,18 @@ class ArtifactTests(unittest.TestCase):
                          ('screen-interactive', 12, 150000))
         self.assertEqual(row[names.index('Interval End (UTC)')], utc(2026, 11, 2, 9, 15, 20))
 
-    def test_standby_rows(self):
-        path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16'))
-        headers, rows, _source = self.run_artifact(artifacts.bugreport_standby_buckets, path)
-        names = [h if isinstance(h, str) else h[0] for h in headers]
-        self.assertEqual([r[names.index('Bucket Name')] for r in rows if r[names.index('User')] == 0],
-                         ['ACTIVE', 'NEVER', 'EXEMPTED', 'RARE'])
-        self.assertEqual(artifacts.BUCKET_NAMES['20'], 'WORKING_SET')
-        unknown = scan_text(fixture.build_report('a16').replace('bucket=10 reason=u-si', 'bucket=33 reason=u-si', 1))
-        self.assertEqual(usagejobs.table(unknown, 'uj_standby')[0].bucket, '33')
-
-    def test_job_rows(self):
-        path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16', zone='Europe/Paris'))
-        headers, rows, _source = self.run_artifact(artifacts.bugreport_scheduled_jobs, path)
-        names = [h if isinstance(h, str) else h[0] for h in headers]
-        chat = rows[0]
-        self.assertEqual(chat[names.index('Last Successful Run (UTC)')], utc(2026, 11, 2, 7, 30, 0))
-        self.assertEqual(chat[names.index('Last Successful Run As Printed')], '2026-11-02 08:30:00')
-        self.assertEqual(chat[names.index('Last Failed Run (UTC)')], utc(2026, 10, 30, 0, 2, 3))
-        sync = rows[1]
-        self.assertIsNone(sync[names.index('Last Successful Run (UTC)')])
-        self.assertEqual(sync[names.index('Time Note')], reader.NOTE_UNSET)
-        self.assertEqual(len(rows), 6)
-        reader.clear_cache()
-        path = self.stage('Dump/dumpstate_nozone.txt', fixture.build_report('a16', zone=''))
-        rows = self.run_artifact(artifacts.bugreport_scheduled_jobs, path)[1]
-        self.assertEqual(rows[0][names.index('Time Note')], reader.NOTE_NO_ZONE)
-        self.assertIsNone(rows[0][names.index('Last Successful Run (UTC)')])
-
-    def test_pending_alarm_times_come_from_the_anchor_not_the_zone(self):
-        for zone in ('Europe/Paris', 'Asia/Kolkata', ''):
+    def test_alarm_clock_times(self):
+        for zone, moment, note in (('Europe/Paris', utc(2026, 11, 3, 6, 0), ''), ('Asia/Kolkata', utc(2026, 11, 3, 1, 30), ''),
+                                   ('', None, reader.NOTE_NO_ZONE)):
             reader.clear_cache()
-            path = self.stage('Dump/dumpstate_%s.txt' % (zone.replace('/', '_') or 'none'), fixture.build_report('a16', zone=zone))
+            path = self.stage('Dump/dumpstate_%s.txt' % (zone.replace('/', '_') or 'none'), with_clock_alarm(zone=zone))
             headers, rows, _source = self.run_artifact(artifacts.bugreport_pending_alarms, path)
             names = [h if isinstance(h, str) else h[0] for h in headers]
-            pending = [r for r in rows if r[names.index('List')] == 'Pending alarms']
-            self.assertEqual(pending[0][names.index('Trigger Time (UTC)')], utc(2026, 11, 2, 9, 15, 59, 940000), zone)
-            self.assertEqual(pending[0][names.index('Time Note')], '')
-            self.assertEqual(pending[1][names.index('Latest Trigger Time (UTC)')], utc(2026, 11, 2, 9, 55, 20, 250000))
-            clock = [r for r in rows if r[names.index('List')] == 'Next alarm clock'][0]
-            self.assertEqual(clock[names.index('Trigger Time (UTC)')], utc(2026, 11, 2, 14, 48, 40))
-            self.assertIn(fixture.wall_at(20000, True), clock[names.index('Trigger As Printed')])
-
-    def test_pending_alarm_without_an_anchor_is_noted(self):
-        path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16').replace('nowRTC=', 'nowXYZ='))
-        headers, rows, _source = self.run_artifact(artifacts.bugreport_pending_alarms, path)
-        names = [h if isinstance(h, str) else h[0] for h in headers]
-        pending = [r for r in rows if r[names.index('List')] == 'Pending alarms']
-        self.assertIsNone(pending[0][names.index('Trigger Time (UTC)')])
-        self.assertEqual(pending[0][names.index('Time Note')], artifacts.NOTE_NO_ANCHOR)
-
-    def test_alarm_history_times(self):
-        path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16', zone='Europe/Paris'))
-        headers, rows, _source = self.run_artifact(artifacts.bugreport_alarm_history, path)
-        names = [h if isinstance(h, str) else h[0] for h in headers]
-        removal = [r for r in rows if r[names.index('History')] == 'Removal'][0]
-        self.assertEqual(removal[names.index('Time (UTC)')], utc(2026, 11, 2, 9, 12, 21, 984000))
-        per_app = [r for r in rows if r[names.index('History')] == 'App alarm history'][0]
-        self.assertEqual(per_app[names.index('Time (UTC)')], utc(2026, 11, 2, 9, 9, 7, 397000))
-        self.assertEqual(per_app[names.index('Time As Printed')], '')
-        reader.clear_cache()
-        path = self.stage('Dump/dumpstate_nozone.txt', fixture.build_report('a16', zone=''))
-        rows = self.run_artifact(artifacts.bugreport_alarm_history, path)[1]
-        removal = [r for r in rows if r[names.index('History')] == 'Removal'][0]
-        self.assertEqual(removal[names.index('Time (UTC)')], utc(2026, 11, 2, 9, 12, 21, 984000))      # from nowRTC plus the offset
+            by_list = {row[names.index('List')]: row for row in rows}
+            pending, clock = by_list['Pending alarms'], by_list['Next alarm clock']
+            self.assertEqual((pending[0], pending[names.index('Time Note')]), (moment, note), zone)
+            self.assertEqual((clock[0], clock[names.index('Time Note')]), (utc(2026, 11, 2, 14, 48, 40), ''), zone)   # epoch time
+            self.assertEqual(clock[names.index('Trigger As Printed')], fixture.wall_at(20000, True))
 
     def test_notification_record_times(self):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16'))
@@ -645,14 +450,12 @@ class ArtifactTests(unittest.TestCase):
         path = self.stage('Dump/dumpstate.txt', fixture.build_report('a16', cut=True))
         messages = []
         with mock.patch.object(artifacts, 'logfunc', messages.append):
-            self.run_artifact(artifacts.bugreport_scheduled_jobs, path)
             self.run_artifact(artifacts.bugreport_pending_alarms, path)
-            self.run_artifact(artifacts.bugreport_alarm_history, path)
             self.run_artifact(artifacts.bugreport_notification_records, path)
             self.run_artifact(artifacts.bugreport_notification_listeners, path)
             self.run_artifact(artifacts.bugreport_usage_intervals, path)
             self.run_artifact(artifacts.bugreport_usage_interval_events, path)
-        for service in ('jobscheduler', 'alarm', 'notification'):
+        for service in ('alarm', 'notification'):
             cut = [m for m in messages if 'the %s service dump was cut by a 10000 ms timeout' % service in m]
             self.assertEqual(len(cut), 1, service)
         self.assertEqual(len([m for m in messages if 'CHECKIN USAGESTATS output carries a dump timeout marker' in m]), 1)
@@ -673,7 +476,7 @@ class ArtifactTests(unittest.TestCase):
 
     def test_two_reports_give_both_sets_of_rows(self):
         first = self.stage('Dump1/dumpstate.txt', fixture.build_report('a16'))
-        second = self.stage('Dump2/bugreport-example.txt', fixture.build_report('a10'))
+        second = self.stage('Dump2/bugreport-example.txt', with_clock_alarm('a10'))
         for function in self.FUNCTIONS:
             reader.clear_cache()
             alone = len(self.run_artifact(function, first)[1])

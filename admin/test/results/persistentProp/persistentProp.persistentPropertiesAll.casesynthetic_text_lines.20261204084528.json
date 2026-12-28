@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "module_name": "persistentProp",
+    "artifact_name": "Persistent Properties - Store Records",
+    "function_name": "persistentPropertiesAll",
+    "case_number": "casesynthetic_text_lines",
+    "number_of_columns": 3,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/persistentProp/testdata.persistentProp.persistentPropertiesAll.casesynthetic_text_lines.zip",
+    "start_time": "2026-12-04T08:45:28.172762+00:00",
+    "end_time": "2026-12-04T08:45:28.200121+00:00",
+    "run_time_seconds": 0.003858804702758789,
+    "last_commit": null
+  },
+  "headers": [
+    "Property",
+    "Value",
+    "Record Order"
+  ],
+  "data": []
+}

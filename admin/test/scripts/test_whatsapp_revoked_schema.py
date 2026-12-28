@@ -48,7 +48,7 @@ class TestRevokedSchema(unittest.TestCase):
         self.assertEqual(rows[0][0], '')
         self.assertIsNone(rows[0][6])
         self.assertEqual(rows[0][5], 'Contact')
-        self.assertEqual(rows[0][-1], 'retained text')
+        self.assertEqual(rows[0][-2], 'retained text')
 
     def test_modern_schema_preserves_revoke_time_and_admin(self):
         _, rows, _ = self.parse(True)

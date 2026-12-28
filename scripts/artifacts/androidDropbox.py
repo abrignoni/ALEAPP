@@ -356,7 +356,7 @@ __artifacts_v2__ = {
                        "time as stored, the subject line and the process each was taken for.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-05",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Logs & Diagnostics",
         "notes": "Read from the anr_<date>-<time>-<ms> and trace_<n> files under the platform's "
@@ -942,7 +942,6 @@ def android_anr_traces(context):
         'Processes Dumped',
         'Build Fingerprint',
         'Size Bytes',
-        'Source File',
     )
     data_list = []
     sources = []
@@ -972,7 +971,6 @@ def android_anr_traces(context):
             len({pid for pid, _ in dumps}),
             build.group(1).strip() if build else '',
             os.path.getsize(file_found),
-            context.get_relative_path(file_found),
         ))
         sources.append(file_found)
     return data_headers, data_list, '\n'.join(sources)

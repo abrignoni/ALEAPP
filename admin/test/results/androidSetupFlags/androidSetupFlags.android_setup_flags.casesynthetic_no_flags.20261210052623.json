@@ -1,0 +1,38 @@
+{
+  "metadata": {
+    "module_name": "androidSetupFlags",
+    "artifact_name": "Setup Flags",
+    "function_name": "android_setup_flags",
+    "case_number": "casesynthetic_no_flags",
+    "number_of_columns": 11,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/androidSetupFlags/testdata.androidSetupFlags.android_setup_flags.casesynthetic_no_flags.zip",
+    "start_time": "2026-12-10T05:26:23.078049+00:00",
+    "end_time": "2026-12-10T05:26:23.101970+00:00",
+    "run_time_seconds": 0.0002338886260986328,
+    "last_commit": {
+      "hash": "27226dc92a448685891b3b4369374fcaab9d1e57",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-04T01:14:47-05:00",
+      "message": "settingsSecure: read a settings file that does not parse one setting at a time"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Stored",
+    "Setting",
+    "Value",
+    "Written By",
+    "Record",
+    "Old Value",
+    "Default Value",
+    "Namespace",
+    "User",
+    "Location"
+  ],
+  "data": []
+}

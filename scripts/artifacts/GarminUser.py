@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Reports selected keys from the first matched gcm_user_preferences file in the Garmin Connect shared preferences",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-02-24",
-        "last_update_date": "2023-02-24",
+        "last_update_date": "2026-12-23",
         "requirements": "Python 3.7 or higher and ElementTree",
         "category": "Health & Fitness",
         "notes": "",
@@ -12,7 +12,9 @@ __artifacts_v2__ = {
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
-            "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 23 rows",
+            "hickman_a13": "Android 13 | com.garmin.android.apps.connectmobile vc 6998 | 24 rows",
+            "pixel3_a11": "Android 11 | com.garmin.android.apps.connectmobile vc 5598 | 19 rows",
+            "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 22 rows",
         },
     }
 }
@@ -66,7 +68,7 @@ def get_garminUP(context):
     # Dictionary to store the user information
     user_info = {}
     # Attributes to be extracted from the xml file
-    attribute = ["keyUserHasCurrentPregnancy", "userSleepStartTime", "keyUserTimezone", "transactionKey", "userHeight",
+    attribute = ["keyUserHasCurrentPregnancy", "userSleepStartTime", "keyUserTimezone", "userHeight",
                  "key_primary_activity_tracker_id", "userLocation", "keyUserCyclingVO2Max", "keyUserLocale", "userGarminGUID",
                  "keyRegisteredRealTimeHeartRateDeviceId", "key_ghs_ecg_enabled", "key_user_location_country_code",
                  "keyPulseOxSleepCardSupported", "userIconURL", "userSleepStopTime", "userSettingsUserID", "userLevel", "keyUserRunningVO2Max",

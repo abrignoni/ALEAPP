@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "time of the location fix.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-18",
-        "last_update_date": "2026-11-26",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from com.snapchat.android/files/MixerLocationStore.proto, a single "
@@ -37,9 +37,7 @@ __artifacts_v2__ = {
                  "that gives the same 32-bit float. That is often shorter than the decimal "
                  "form of the stored double. "
                  "A stored value that is not a widened 32-bit float is shown as the double. "
-                 "'Fix Time' is field 4 shown in UTC, and 'Fix Time (as stored)' keeps the "
-                 "integer; LAVA keeps Fix Time in whole seconds, so the milliseconds are only"
-                 " in the stored column there. The app reads a record whose time is 0 or less"
+                 "'Fix Time' is field 4 shown in UTC, and 'Fix Time (as stored)' keeps the integer. The app reads a record whose time is 0 or less"
                  " as no location, and such a file gives no row here. What makes the app save"
                  " a location (which feature or screen) was not traced. A row shows the "
                  "location the app last saved; it does not establish that the user shared it "

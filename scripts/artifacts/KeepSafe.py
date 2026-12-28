@@ -184,7 +184,7 @@ __artifacts_v2__ = {
             "*/com.kii.safe/databases/com.amplitude.api*",
             "*/com.kii.safe/app_webview/Default/Local Storage/leveldb/*",
         ),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
     },
 }

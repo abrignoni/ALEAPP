@@ -117,7 +117,7 @@ __artifacts_v2__ = {
                  "as stored. last_used_time is a small integer (observed -1 to 3), not a "
                  "timestamp, and is reported as stored; its meaning is not established.",
         "paths": ('*/com.sec.android.app.myfiles/databases/HomeItem.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "home",
         "sample_data": {
             "samsungs20_a13": "Android 13 | com.sec.android.app.myfiles | 48 rows (two user containers, 24 each)",
@@ -137,7 +137,7 @@ __artifacts_v2__ = {
                  "was empty on the registered corpora. Empty on "
                  "the registered corpora; the layout was mapped against a private Android 16 sample.",
         "paths": ('*/com.sec.android.app.myfiles/databases/TrashAppInfo.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "trash-2",
         "sample_data": {
             "sharon_a14": "Android 14 | com.sec.android.app.myfiles | 0 rows",

@@ -26,7 +26,7 @@ class TestRuntimeRequirements(unittest.TestCase):
         self.assertNotIn("'3.10'", workflow)
         self.assertIn("'3.11'", workflow)
         self.assertIn("python -m pip install -r requirements.txt", workflow)
-        self.assertIn("test_*.py", workflow)
+        self.assertIn("run: python admin/test/scripts/run_unit_tests.py", workflow)
 
 
 if __name__ == "__main__":

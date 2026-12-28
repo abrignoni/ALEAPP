@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "module_name": "bugreportSensorsMedia",
+    "artifact_name": "Bug Report - Accessibility Services",
+    "function_name": "bugreport_accessibility_services",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 7,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 167,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSensorsMedia/testdata.bugreportSensorsMedia.bugreport_accessibility_services.casesynthetic_cut.zip",
+    "start_time": "2026-12-21T04:21:22.622688+00:00",
+    "end_time": "2026-12-21T04:21:22.661625+00:00",
+    "run_time_seconds": 0.002399921417236328,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "User",
+    "List",
+    "Index",
+    "Component",
+    "Label (as printed)",
+    "Tags (as printed)",
+    "Source Line"
+  ],
+  "data": [
+    [
+      0,
+      "installed",
+      0,
+      "com.example.access/.ExampleService",
+      "",
+      "(A11yTool)",
+      772
+    ],
+    [
+      0,
+      "installed",
+      1,
+      "com.example.other/com.example.other.SwitchService",
+      "",
+      "",
+      773
+    ],
+    [
+      0,
+      "enabled",
+      0,
+      "com.example.access/.ExampleService",
+      "",
+      "",
+      776
+    ]
+  ]
+}

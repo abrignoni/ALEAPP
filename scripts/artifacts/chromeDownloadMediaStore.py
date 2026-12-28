@@ -4,58 +4,53 @@ __artifacts_v2__ = {
     "get_chromeDownloadMediaStore": {
         "name": "Chromium Downloads - MediaStore Correlation",
         "description": "Links Chromium download records to MediaStore metadata by content URI and row ID, with the acquired file where its recorded shared-storage path resolves uniquely.",
-        "author": "@ForensikITGmbH, @AlexisBrignoni, Codex",
+        "author": "@ForensikITGmbH, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-10-12",
-        "last_update_date": "2026-11-19",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Browsers",
-        "notes": (
-            "Correlates content://media/<volume>/downloads/<id> with the MediaStore files table. "
-            "Extraction root and Android user are kept separate. An explicit user-qualified URI "
-            "takes precedence over the browser's user. Duplicate Android storage views are collapsed; "
-            "rollback snapshots and Magisk mirrors are excluded. Different provider databases are "
-            "retained as separate candidates. Ambiguous IDs are not resolved arbitrarily. "
-            "File metadata is the MediaStore record at acquisition, not proof of file existence or "
-            "unchanged content at download time. Size comparison is not a hash comparison. State "
-            "retains the stored Chromium value. Start/End Time are Chromium microseconds since "
-            "1601-01-01 UTC; MediaStore dates are Unix seconds. Only downloads whose target or "
-            "current path is a content://media/<volume>/downloads/<id> URI are reported. A URI "
-            "naming the internal volume is not reported, because the external database cannot "
-            "resolve it. The Downloads artifact reports every row of the downloads table in those "
-            "History files without this filter. A URI with no "
-            "matching MediaStore row is retained with its Correlation Status. "
-            "Media attaches the file currently acquired at that MediaStore row's full _data path, "
-            "using ALEAPP's seeker and check_in_media. Media Source Path names its evidence path. "
-            "Shared-storage views under data/media, userdata/media and storage/emulated are supported; "
-            "user-0 aliases sdcard, mnt/sdcard and storage/self/primary and removable storage under "
-            "storage/<volume> or mnt/media_rw/<volume> are also searched. Extraction root and user "
-            "must match. No filename-only lookup is used. Byte-identical storage views are attached "
-            "once; differing copies are ambiguous and are not attached. Missing files, unsupported "
-            "paths and unresolved or ambiguous MediaStore rows retain their metadata with a Media "
-            "Status and an empty Media cell. The attached file is the content at acquisition, not "
-            "proof that its bytes are unchanged since download. "
-            "A focused run on sharon_a14 attached all 105 files to their rows (images, PDFs and "
-            "Office documents); each exported file matched the acquired bytes. The additional "
-            "storage layouts, literal glob characters, missing files and ambiguous storage views "
-            "were exercised with synthetic files. "
-            "On the sample_data images 110 rows were reported. All 110 had one MediaStore row, with "
-            "File Size equal to Received Bytes and Owner Package equal to Browser Package. Current "
-            "Path, Target Path and MediaStore URI were identical on all 110 rows and every URI "
-            "named the external volume with no user qualifier. samsungs20_a13 stores app data "
-            "under userdata/data/<package> and userdata/user/<user>/<package>; its 2 rows, one "
-            "under Android user 0 and one under user 150, each had one row in the external.db "
-            "of the same user. No sample_data image produced a Correlation Status other than "
-            "'MediaStore row found'. User-qualified URIs and multiple candidates were exercised with synthetic "
-            "databases only, as was a named volume, and only where it does not match. The "
-            "external-<volume>.db file name is handled by code that no test or image has exercised. "
-            "References: "
-            "https://developer.android.com/reference/android/provider/MediaStore.Downloads; "
-            "https://developer.android.com/reference/android/provider/MediaStore.MediaColumns; "
-            "AOSP MediaProvider at tag android-14.0.0_r1, "
-            "apex/framework/java/android/provider/MediaStore.java (DATE_ADDED and DATE_MODIFIED "
-            "are annotated as seconds) and src/com/android/providers/media/DatabaseHelper.java "
-            "(the downloads view selects from files where is_download=1)"
-        ),
+        "notes": "Correlates content://media/<volume>/downloads/<id> with the MediaStore files table. "
+                 "Extraction root and Android user are kept separate. An explicit user-qualified URI takes "
+                 "precedence over the browser's user. Duplicate Android storage views are collapsed; rollback "
+                 "snapshots and Magisk mirrors are excluded. Different provider databases are kept as separate "
+                 "candidates and counted in Candidate Count; the row does not name them. Ambiguous IDs are not "
+                 "resolved arbitrarily. File metadata is the MediaStore record at acquisition, not proof of "
+                 "file existence or unchanged content at download time. Size comparison is not a hash "
+                 "comparison. State retains the stored Chromium value. Start/End Time are Chromium "
+                 "microseconds since 1601-01-01 UTC; MediaStore dates are Unix seconds. Only downloads whose "
+                 "target or current path is a content://media/<volume>/downloads/<id> URI are reported. A URI "
+                 "naming the internal volume is not reported, because the external database cannot resolve it. "
+                 "The Downloads artifact reports every row of the downloads table in those History files "
+                 "without this filter. A URI with no matching MediaStore row is retained with its Correlation "
+                 "Status. Media attaches the file currently acquired at that MediaStore row's full _data path, "
+                 "using ALEAPP's seeker and check_in_media. Shared-storage views under data/media, "
+                 "userdata/media and storage/emulated are supported; user-0 aliases sdcard, mnt/sdcard and "
+                 "storage/self/primary and removable storage under storage/<volume> or mnt/media_rw/<volume> "
+                 "are also searched. Extraction root and user must match. No filename-only lookup is used. "
+                 "Byte-identical storage views are attached once; differing copies are ambiguous and are not "
+                 "attached. Missing files, unsupported paths and unresolved or ambiguous MediaStore rows "
+                 "retain their metadata with a Media Status and an empty Media cell. The attached file is the "
+                 "content at acquisition, not proof that its bytes are unchanged since download. A focused run "
+                 "on sharon_a14 attached all 105 files to their rows (images, PDFs and Office documents). The "
+                 "additional storage layouts, literal glob characters, missing files and ambiguous storage "
+                 "views were exercised with synthetic files. On the sample_data images 225 rows were reported. "
+                 "209 had one MediaStore row, with File Size equal to Received Bytes and Owner Package equal "
+                 "to Browser Package; the acquired file was attached on 208 of them and not found in the "
+                 "acquisition on one. The other 16, all Samsung Internet downloads on cookbook_a11, had the "
+                 "status 'MediaStore row not found for this volume'. Current Path, Target Path and MediaStore "
+                 "URI were identical on all 225 rows and every URI named the external volume with no user "
+                 "qualifier. samsungs20_a13 stores app data under userdata/data/<package> and "
+                 "userdata/user/<user>/<package>; its 2 rows, one under Android user 0 and one under user 150, "
+                 "each had one row in the external.db of the same user. User-qualified URIs and multiple "
+                 "candidates were exercised with synthetic databases only, as was a named volume, and only "
+                 "where it does not match. The external-<volume>.db file name is handled by code that no test "
+                 "or image has exercised. References: "
+                 "https://developer.android.com/reference/android/provider/MediaStore.Downloads; "
+                 "https://developer.android.com/reference/android/provider/MediaStore.MediaColumns; AOSP "
+                 "MediaProvider at tag android-14.0.0_r1, apex/framework/java/android/provider/MediaStore.java "
+                 "(DATE_ADDED and DATE_MODIFIED are annotated as seconds) and "
+                 "src/com/android/providers/media/DatabaseHelper.java (the downloads view selects from files "
+                 "where is_download=1)",
         "paths": (
             "*/app_chrome/Default/History*",
             "*/app_sbrowser/Default/History*",
@@ -74,6 +69,20 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.android.chrome | 1 row",
             "russell_pixel6a_a13": "Android 13 | com.brave.browser, Android user 10 | 1 row",
             "userb2_a13": "Android 13 | com.android.chrome | 1 row",
+            "anne_a15": "Android 15 | 0 rows",
+            "cookbook_a11": "Android 11 | 17 rows",
+            "dragna_pixel9a_a16": "Android 16 | 0 rows",
+            "galaxys10_a10": "Android 10 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | 1 row",
+            "hickman_a13": "Android 13 | 1 row",
+            "kevin_pocox7_a15": "Android 15 | 0 rows",
+            "pixel3_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 1 row",
+            "russell_a14": "Android 14 | 1 row",
+            "s20fe_a13": "Android 13 | 4 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows",
+            "samsunga53_a14": "Android 14 | 0 rows",
+            "sharon_a13": "Android 13 | 90 rows",
         },
     }
 }
@@ -110,10 +119,10 @@ _HEADERS = (
     "Referrer", "Download URL Chain", "Current Path", "Target Path", "URI Field",
     "MediaStore URI", "MediaStore Volume", "MediaStore ID", "MediaStore User ID",
     "Correlation Status", "Candidate Count", "File Name", "File Path",
-    "Media Status", "Media Source Path", "File Size",
+    "Media Status", "File Size",
     "Size Comparison", "Owner Package", "MediaStore MIME Type",
     "State (as stored)", "Received Bytes", "Total Bytes", "Download MIME Type",
-    "History DB Path", "MediaStore DB Path", "Notes",
+    "Notes",
 )
 
 
@@ -229,7 +238,6 @@ def _read_media(path, source, record_ids):
             sql = f'SELECT {_projection(_MEDIA_COLUMNS, columns)} FROM "{table}" WHERE _id IN ({marks}) ORDER BY _id'
             for row in db.execute(sql, batch):
                 record = dict(row)
-                record["source"] = source
                 basename = os.path.basename(path)
                 record["legacy_volume"] = basename[len("external-"):-len(".db")] if basename.startswith("external-") else ""
                 records.append(record)
@@ -294,7 +302,7 @@ def _acquired_media(context, record, root, user):
     """Attach a uniquely identified acquired file; never fall back to its basename."""
     paths, status = _acquisition_paths(record['_data'], root, user)
     if not paths:
-        return '', status, ''
+        return '', status
     seeker = context.get_seeker()
     # Another artifact (or the case harness) may already have staged the file.
     found = {info.source_path.lstrip('/'): str(staged)
@@ -313,22 +321,22 @@ def _acquired_media(context, record, root, user):
             if info and info.source_path.lstrip('/') == source and os.path.isfile(staged):
                 found[source] = staged
     if not found:
-        return '', 'File not found in acquisition', ''
+        return '', 'File not found in acquisition'
     copies = sorted(found.items())
     source, staged = copies[0]
     try:
         if any(not filecmp.cmp(staged, other, shallow=False) for _, other in copies[1:]):
-            return '', 'Ambiguous acquired files at storage views', ''
+            return '', 'Ambiguous acquired files at storage views'
         reference = check_in_media(staged, os.path.basename(record['_data']))
     except OSError as error:
         logfunc(f'Unable to attach Chromium download at {source}: {error}')
-        return '', 'Acquired file could not be attached', source
+        return '', 'Acquired file could not be attached'
     if not reference:
-        return '', 'Acquired file could not be attached', source
-    return reference, 'Acquired file attached', source
+        return '', 'Acquired file could not be attached'
+    return reference, 'Acquired file attached'
 
 
-def _output(download, chain, source, scope, ref, candidates, status, attachment):
+def _output(download, chain, scope, ref, candidates, status, attachment):
     parsed, uri, field = ref
     volume, record_id, explicit_user = parsed
     user = scope[1] if scope else ""
@@ -354,11 +362,10 @@ def _output(download, chain, source, scope, ref, candidates, status, attachment)
         scope[2] if scope else "", attachment[0], user, download["id"], download["guid"], download["tab_url"],
         download["referrer"], chain, download["current_path"], download["target_path"], field,
         uri, volume, record_id, media_user, status, len(candidates),
-        media.get("_display_name", ""), media.get("_data", ""), *attachment[1:], media.get("_size", ""),
+        media.get("_display_name", ""), media.get("_data", ""), attachment[1], media.get("_size", ""),
         _size_comparison(download, record), media.get("owner_package_name", ""), media.get("mime_type", ""),
         download["state"],
-        download["received_bytes"], download["total_bytes"], download["mime_type"], source,
-        "\n".join(sorted({candidate["source"] for candidate in candidates})), "; ".join(notes),
+        download["received_bytes"], download["total_bytes"], download["mime_type"], "; ".join(notes),
     )
 
 
@@ -381,7 +388,7 @@ def get_chromeDownloadMediaStore(context):
                 if not refs:
                     # No MediaStore URI to resolve; the Downloads artifact reports the row.
                     continue
-                entries.append((download, chain, source, scope, refs))
+                entries.append((download, chain, scope, refs))
                 if scope:
                     for parsed, _, _ in refs:
                         _, record_id, explicit_user = parsed
@@ -406,7 +413,7 @@ def get_chromeDownloadMediaStore(context):
 
     data = []
     attachments = {}
-    for download, chain, source, scope, refs in entries:
+    for download, chain, scope, refs in entries:
         for ref in refs:
             (volume, record_id, explicit_user), _, _ = ref
             candidates = []
@@ -424,11 +431,11 @@ def get_chromeDownloadMediaStore(context):
                     status = "Ambiguous MediaStore rows"
                 else:
                     status = "MediaStore row found"
-            attachment = ('', 'MediaStore row not uniquely resolved', '')
+            attachment = ('', 'MediaStore row not uniquely resolved')
             if len(candidates) == 1:
                 cache_key = (scope[0], user, candidates[0]['_data'])
                 if cache_key not in attachments:
                     attachments[cache_key] = _acquired_media(context, candidates[0], scope[0], user)
                 attachment = attachments[cache_key]
-            data.append(_output(download, chain, source, scope, ref, candidates, status, attachment))
+            data.append(_output(download, chain, scope, ref, candidates, status, attachment))
     return _HEADERS, data, "\n".join(dict.fromkeys(sources))

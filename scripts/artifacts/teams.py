@@ -2,18 +2,53 @@
 __artifacts_v2__ = {
     "get_teams": {
         "name": "Teams - Messages",
-        "description": "Parses Microsoft Teams messages (timestamp, user, content, topic, delete time and conversation) from SkypeTeams.db.",
-        "author": "@abrignoni",
+        "description": "Parses Microsoft Teams messages (timestamp, sender, direction, content, topic, delete time "
+                       "and conversation) from SkypeTeams.db.",
+        "author": "@abrignoni, Claude",
         "creation_date": "2021-04-29",
-        "last_update_date": "2021-04-29",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "",
-        "paths": ('*/com.microsoft.teams/databases/SkypeTeams.db*',),
+        "notes": "Direction is Outgoing when the message's from value is the mri of the active account and Incoming "
+                 "when it is not. The active account is the User row whose objectId is the Active_User_global value "
+                 "of shared_prefs/com.microsoft.teams_app_preferences.xml in the same app folder. Direction is blank"
+                 " on rows whose messageType starts with ThreadActivity/ (AddMember, TopicUpdate, PictureUpdate and "
+                 "JoiningEnabledUpdate on the tested images), and on every row when no active account is found. "
+                 "Messages sent from another account used on the device read as Incoming. On pixel3_a12 and "
+                 "pixel7a_a14 it was compared with the image creator's published log of sent and received items: 46 "
+                 "of the 55 log entries had messages of one direction in the same minute, and all 46 agreed. In 2 "
+                 "the minute held both directions. 7 had no message in that minute, 6 of them calls. LAVA's "
+                 "conversation view puts every row that is not Outgoing on the received side, so rows with a blank "
+                 "Direction show there. "
+                 "User Display Name is the name stored on the message and is blank on some rows. Sender Name is "
+                 "that name or, where it is blank, the displayName of the User row with the message's from value. "
+                 "Conversation is the topic name or, where there is none, the names of the people whose messages "
+                 "read as Incoming in it. It is the Conversation ID when there are none: every message in it "
+                 "reads as Outgoing, the conversation holds only ThreadActivity rows, or no active account was "
+                 "found. Conversation Key is the Android User, a colon and the Conversation ID, so two users' "
+                 "chats with the same ID stay apart in LAVA's conversation view. Topic Name "
+                 "was empty on the tested images. Each Android user's database is read, and Android User names the "
+                 "user. Android User was 0 on every row of the tested images.",
+        "paths": ('*/com.microsoft.teams/databases/SkypeTeams.db*',
+                  '*/com.microsoft.teams/shared_prefs/com.microsoft.teams_app_preferences.xml'),
         "output_types": "standard",
         "artifact_icon": "message",
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Conversation",
+                "textColumn": "Content",
+                "directionColumn": "Direction",
+                "directionSentValue": "Outgoing",
+                "timeColumn": "Timestamp",
+                "senderColumn": "Sender Name",
+                "sentMessageStaticLabel": "Account Owner",
+            }
+        },
         "sample_data": {
             "pixel7a_a14": "Android 14 | com.microsoft.teams vc 2024132725 | 32 rows",
+            "pixel3_a12": "Android 12 | com.microsoft.teams | 51 rows",
+            "hickman_a13": "Android 13 | com.microsoft.teams | 83 rows",
         },
     },
     "get_teams_users": {
@@ -92,7 +127,10 @@ __artifacts_v2__ = {
 }
 
 import datetime
+import os
+import xml.etree.ElementTree as ET
 
+from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
 
@@ -114,6 +152,8 @@ def _run(source_path, sql):
     if not source_path:
         return []
     db = open_sqlite_db_readonly(source_path)
+    if db is None:
+        return []
     cursor = db.cursor()
     try:
         cursor.execute(sql)
@@ -125,20 +165,74 @@ def _run(source_path, sql):
     return rows
 
 
+def _app_folder(context, path):
+    """The app data folder a file sits in, the same for every storage view of it."""
+    return canonical_path(context.get_relative_path(path))[0].split('/com.microsoft.teams/')[0]
+
+
+def _active_accounts(context, files):
+    """{app folder: (objectId of the active account, preference file)}."""
+    accounts = {}
+    for path in files:
+        if os.path.basename(path) != 'com.microsoft.teams_app_preferences.xml':
+            continue
+        try:
+            root = ET.parse(path).getroot()
+        except (ET.ParseError, OSError) as ex:
+            logfunc(f'Teams - Messages: {context.get_relative_path(path)} not read: {type(ex).__name__}')
+            continue
+        active = next((entry.text for entry in root if entry.get('name') == 'Active_User_global'), None)
+        if active:
+            accounts[_app_folder(context, path)] = (active, path)
+    return accounts
+
+
 @artifact_processor
 def get_teams(context):
-    files_found = context.get_files_found()
-    source_path = _teams_db(files_found)
-    rows = _run(source_path, '''
-        SELECT arrivalTime, userDisplayName, content, displayName, deleteTime,
-        Message.conversationId, messageId
-        FROM Message
-        left join Conversation on Message.conversationId = Conversation.conversationId
-        ORDER BY Message.conversationId, arrivalTime, Message.rowid, Conversation.rowid
-    ''')
-    data_list = [(_ms_to_utc(r[0]), r[1], r[2], r[3], _ms_to_utc(r[4]), r[5], r[6]) for r in rows]
-    data_headers = (('Timestamp', 'datetime'), 'User Display Name', 'Content', 'Topic Name', ('Delete Time', 'datetime'), 'Conversation ID', 'Message ID')
-    return data_headers, data_list, source_path
+    data_list = []
+    source_paths = []
+    files = unique_files(context)
+    accounts = _active_accounts(context, files)
+    for source_path in files:
+        if os.path.basename(source_path) != 'SkypeTeams.db':
+            continue
+        active, prefs_path = accounts.get(_app_folder(context, source_path), (None, None))
+        source_paths.extend(path for path in (source_path, prefs_path) if path)
+        user = android_user(context.get_relative_path(source_path))
+        names = {}
+        own = set()
+        for mri, object_id, name in _run(source_path, 'SELECT mri, objectId, displayName FROM User'):
+            names[mri] = names.get(mri) or name
+            if active and object_id == active:
+                own.add(mri)
+        rows = _run(source_path, '''
+            SELECT arrivalTime, userDisplayName, content, displayName, deleteTime,
+            Message.conversationId, messageId, "from", messageType
+            FROM Message
+            left join Conversation on Message.conversationId = Conversation.conversationId
+            ORDER BY Message.conversationId, arrivalTime, Message.rowid, Conversation.rowid
+        ''')
+        parsed = []
+        others = {}
+        topics = {}
+        for row in rows:
+            sender = row[1] or names.get(row[7]) or ''
+            direction = ''
+            if own and not str(row[8]).startswith('ThreadActivity/'):
+                direction = 'Outgoing' if row[7] in own else 'Incoming'
+            if direction == 'Incoming' and sender:
+                # Named by sender ID, so a person whose name changed is listed once
+                others.setdefault(row[5], {}).setdefault(row[7], names.get(row[7]) or sender)
+            topics[row[5]] = topics.get(row[5]) or row[3]
+            parsed.append((row, sender, direction))
+        for row, sender, direction in parsed:
+            label = topics[row[5]] or ', '.join(others.get(row[5], {}).values()) or row[5]
+            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[4]), direction, sender, label, row[2], row[1], row[3],
+                              f'{user}:{row[5]}', row[5], row[6], user))
+    data_headers = (('Timestamp', 'datetime'), ('Delete Time', 'datetime'), 'Direction', 'Sender Name', 'Conversation',
+                    'Content', 'User Display Name', 'Topic Name', 'Conversation Key',
+                    'Conversation ID', 'Message ID', 'Android User')
+    return data_headers, data_list, '\n'.join(source_paths)
 
 
 @artifact_processor

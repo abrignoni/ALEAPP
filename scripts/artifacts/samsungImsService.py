@@ -23,7 +23,7 @@ __artifacts_v2__ = {
                  "all, one image carrying two. This file records no time. What Samsung uses the saved "
                  "value for was not sourced; it is reported as stored.",
         "paths": ('*/com.sec.imsservice/shared_prefs/saved_impu.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "adams_ss135dl_a13": "Android 13 | 1 rows",

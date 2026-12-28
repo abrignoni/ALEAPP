@@ -71,7 +71,7 @@ __artifacts_v2__ = {
                  "stored and no date is derived from it. Store names the file each row came "
                  "from.",
         "paths": ('*/com.silentcircle.silentphone/shared_prefs/*.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "user",
         "sample_data": {
             "pixel3_a12": "Android 12 | com.silentcircle.silentphone | 63 rows",
@@ -111,7 +111,7 @@ __artifacts_v2__ = {
                  "in one conversation were present on one corpus and two in one conversation on "
                  "the other.",
         "paths": ('*/com.silentcircle.silentphone/cache/objects/*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "paperclip",
         "sample_data": {
             "pixel3_a12": "Android 12 | com.silentcircle.silentphone | 3 rows",

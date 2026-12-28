@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "module_name": "contentQuery",
+    "artifact_name": "Contact Phone Numbers (content query)",
+    "function_name": "content_query_contact_phones",
+    "case_number": "casesynthetic_alex",
+    "number_of_columns": 13,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 175,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/contentQuery/testdata.contentQuery.content_query_contact_phones.casesynthetic_alex.zip",
+    "start_time": "2026-12-22T15:58:30.633591+00:00",
+    "end_time": "2026-12-22T15:58:30.660467+00:00",
+    "run_time_seconds": 0.0005052089691162109,
+    "last_commit": {
+      "hash": "020491d89d66c82a305e13ce973f2b4bf508b82f",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-22T10:50:18-05:00",
+      "message": "DeepSeek, DHL and content query: name the Android user and tie messages to their chat"
+    }
+  },
+  "headers": [
+    "Contact Last Updated (UTC)",
+    "Display Name",
+    "Number",
+    "Phone Type",
+    "Label",
+    "Normalized Number",
+    "Account Type",
+    "Account Name",
+    "Contact ID",
+    "Raw Contact ID",
+    "Data ID",
+    "Parse Note",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1767200000,
+      "Test Contact",
+      "+1 555-010-0001",
+      "2",
+      "NULL",
+      "+15550100001",
+      "com.example.account",
+      "test.user@example.com",
+      "1",
+      "1",
+      "10",
+      "",
+      1
+    ],
+    [
+      1767200100,
+      "Second, Example",
+      "+1 555-010-0002",
+      "0",
+      "Work, desk",
+      "+15550100002",
+      "NULL",
+      "NULL",
+      "2",
+      "2",
+      "11",
+      "",
+      3
+    ]
+  ]
+}

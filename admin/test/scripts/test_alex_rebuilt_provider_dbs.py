@@ -125,7 +125,7 @@ class AlexRebuiltArtifactsTest(unittest.TestCase):
         pdu_null_id = (None, '1', '1767225600', '0', '1', '1')
         path = self._mmssms(True, [], [('0', '0', '0', '0', '0', '0'), pdu_real, pdu_null_id])
         _, rows, _ = run(self.root, [path], get_sms_mms_mms)
-        self.assertEqual(sorted(r[2] for r in rows), ['Received', 'Sent'])
+        self.assertEqual(sorted(r[6] for r in rows), ['Received', 'Sent'])
 
     def test_broken_split_rows_left_out(self):
         # ALEX ed3d41eb: a body with a line break before "Row: <n> read=" leaves row text in _id.
@@ -133,7 +133,7 @@ class AlexRebuiltArtifactsTest(unittest.TestCase):
                   '0, status=-1, type=1', '0', None, None, '-1')
         path = self._mmssms(True, [SMS_REAL, broken, SMS_DEFAULT], [])
         _, rows, _ = run(self.root, [path], get_sms_mms)
-        self.assertEqual([r[5] for r in rows], ['1'])
+        self.assertEqual([r[6] for r in rows], ['1'])
 
     def test_device_database_untouched(self):
         device_default = (0,) + SMS_DEFAULT[1:]
@@ -146,7 +146,8 @@ class AlexRebuiltArtifactsTest(unittest.TestCase):
         make_db(path, {'calls': (CALL_COLS, [CALL_DEFAULT, CALL_REAL])}, rebuilt=True)
         _, rows, _ = run(self.root, [path], get_calllog)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0][4], '+15550100002')
+        self.assertEqual(rows[0][5], '+15550100002')  # Partner, after Android User
+        self.assertEqual(rows[0][1], '0')
         _, accounts, _ = run(self.root, [path], get_calllog_phone_accounts)
         self.assertEqual([a[-1] for a in accounts], [1])
         self.assertEqual(accounts[0][0].year, 2026)

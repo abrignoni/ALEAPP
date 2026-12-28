@@ -1,0 +1,70 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Device Policies",
+    "function_name": "bugreport_device_policies",
+    "case_number": "casesynthetic_cut",
+    "number_of_columns": 9,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 292,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_device_policies.casesynthetic_cut.zip",
+    "start_time": "2026-12-21T04:21:23.129496+00:00",
+    "end_time": "2026-12-21T04:21:23.168058+00:00",
+    "run_time_seconds": 0.0050318241119384766,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Scope",
+    "User",
+    "Policy Key",
+    "Admin Package",
+    "Admin Authorities",
+    "Admin Value",
+    "Resolved Mechanism",
+    "Resolved Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "Local",
+      0,
+      "UserRestrictionPolicyKey userRestriction_no_factory_reset",
+      "",
+      "",
+      "",
+      "MostRestrictive",
+      "",
+      1490
+    ],
+    [
+      "Global",
+      null,
+      "DefaultPolicyKey exampleSetAllowMode",
+      "com.example.guard",
+      "device_admin",
+      "IntegerPolicyValue { mValue= 2 }",
+      "MostRecent",
+      "IntegerPolicyValue { mValue= 2 }",
+      1498
+    ],
+    [
+      "Global",
+      null,
+      "BooleanPolicyKey exampleBlockAll",
+      "",
+      "",
+      "",
+      "TopPriority",
+      "",
+      1505
+    ]
+  ]
+}

@@ -6,14 +6,17 @@ __artifacts_v2__ = {
         "description": "Account settings from the preferences_storage table of each matched Thunderbird preferences database, one row per account UUID. Username and Password are those of the incoming server settings.",
         "author": "Marco Neumann {kalinko@be-binary.de}, @AlexisBrignoni, Codex",
         "creation_date": "2025-11-18",
-        "last_update_date": "2026-10-31",
+        "last_update_date": "2026-12-17",
         "requirements": "re, json",
         "category": "Email",
         "notes": "Every matched preferences_storage file is read. A copy of the same Android "
                  "user's file under another storage path (data/data, data/user/<n> or "
                  "data_mirror/data_ce/<volume>/<n>) is read once. When more than one file gives "
                  "rows, a Source File column names the file of each row. An account is a UUID that has an email.0 key. Last "
-                 "Sync Time is the stored lastSyncTime value read as Unix milliseconds. Username, Password"
+                 "Sync Time is the stored lastSyncTime value read as Unix milliseconds: the app sets it from "
+                 "System.currentTimeMillis() "
+                 "(https://github.com/thunderbird/thunderbird-android/blob/e22ff4c6b75759ea959b4cfa05e2fc32187bc92c/legacy/core/src/main/java/com/fsck/k9/controller/MessagingController.kt#L2481-L2484). "
+                 "A missing or 0 value is blank. Username, Password"
                  " and Incoming Server come from incomingServerSettings, and Outgoing Server from "
                  "outgoingServerSettings. A column is blank for an account that lacks the key it is read "
                  "from. No registered corpus holds this app (20 zip listings and 24 tar indexes checked on"
@@ -30,7 +33,7 @@ __artifacts_v2__ = {
         "description": "Messages from each Thunderbird account database: the date and internal_date columns read as Unix milliseconds and shown in UTC, addresses, subject, preview, full text and flags as stored. Rows flagged empty are not included.",
         "author": "Marco Neumann {kalinko@be-binary.de}, @AlexisBrignoni, Codex",
         "creation_date": "2025-11-20",
-        "last_update_date": "2026-11-22",
+        "last_update_date": "2026-12-17",
         "requirements": "re, json",
         "category": "Email",
         "notes": "Date is the messages table's date column and Internal Date is its internal_date column, "
@@ -170,7 +173,7 @@ def thunderbird_accounts(context):
 
         for uuid in uuids:
 
-            last_sync_time = ''
+            last_sync_time = None
             account_name = ''
             address = ''
             name = ''
@@ -181,7 +184,8 @@ def thunderbird_accounts(context):
 
             for row in db_records:
                 if uuid + '.lastSyncTime' == row[0]:
-                    last_sync_time = convert_unix_ts_to_utc(int(row[1])/1000)
+                    stored_sync = int(row[1])
+                    last_sync_time = convert_unix_ts_to_utc(stored_sync / 1000) if stored_sync else None
                 if uuid + '.description' == row[0]:
                     account_name = row[1]
                 if uuid + '.email.0' == row[0]:
@@ -199,7 +203,7 @@ def thunderbird_accounts(context):
             origins.append(Context.get_relative_path(str(file_found)))
             data_list.append(( last_sync_time, account_name, address, name, username, password, incoming_server, outgoing_server))
 
-    data_headers = ( 'Last Sync Time', 'Account Name', 'Mail Address', 'Shown Name', 'Username', 'Password', 'Incoming Server', 'Outgoing Server')
+    data_headers = (('Last Sync Time', 'datetime'), 'Account Name', 'Mail Address', 'Shown Name', 'Username', 'Password', 'Incoming Server', 'Outgoing Server')
 
     if len(sources) > 1:
         data_headers += ('Source File',)
@@ -282,6 +286,6 @@ def thunderbird_messages(context):
 
             data_list.append((date, internal_date, account, sender, receiver, cc, bcc, subject, preview, content, attachments, read, flagged, answered, forwarded, folder, Context.get_relative_path(str(file))))
 
-    data_headers = ( 'Date', 'Internal Date', 'Account', 'Sender', 'Receiver', 'CC', 'BCC', 'Subject', 'Preview', 'Content', 'Attachments', 'Read?', 'Flagged?', 'Answered?', 'Forwarded?', 'Folder Name', 'Source File')
+    data_headers = (('Date', 'datetime'), ('Internal Date', 'datetime'), 'Account', 'Sender', 'Receiver', 'CC', 'BCC', 'Subject', 'Preview', 'Content', 'Attachments', 'Read?', 'Flagged?', 'Answered?', 'Forwarded?', 'Folder Name', 'Source File')
 
     return data_headers, data_list, '\n'.join(sorted(source_paths))

@@ -7,7 +7,7 @@ __artifacts_v2__ = {
         ),
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -21,6 +21,9 @@ __artifacts_v2__ = {
             "Android User is the number in the system_ce path. A row here shows that the "
             "platform kept an entry for the package; it does not show that the app wrote or "
             "read any record, which the record artifacts and the access log artifacts show. "
+            "The preference_table in the same database is the framework's own key/value store "
+            "(keys such as migration_state and onboarding_state_0, as stored). The meaning of "
+            "these keys is not established, and the table is not reported. "
             "Verified on Android 16 full file system extractions of two Samsung phones (Health "
             "Connect database schema versions 20 and 23), on which the table held two "
             "platform packages and no fitness app, and on two further Samsung phones (schema "
@@ -29,44 +32,12 @@ __artifacts_v2__ = {
             " On the contributor's four extractions Record Types Used was empty on every row and Android User held one value (0) on every row."
         ),
         "paths": ('*/system_ce/*/healthconnect/healthconnect.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "heart",
         "sample_data": {
             "kevin_pocox7_a15": "Android 15 | Health Connect schema version 20 | 2 rows",
             "pixel7a_a14": "Android 14 | Health Connect schema version 12 | 3 rows",
             "hc_pixel8pro_a16": "Android 16 | Health Connect schema version 26 | 3 rows",
-        },
-    },
-    "healthconnect_preferences": {
-        "name": "Health Connect - Preferences",
-        "description": (
-            "Key and value pairs of the preference_table of healthconnect.db."
-        ),
-        "author": "@danjethh, Claude",
-        "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
-        "requirements": "none",
-        "category": "Health & Fitness",
-        "notes": (
-            "Keys and values are reported as stored; the meaning of a key is not established "
-            "here, and a key the store does not contain is not evidence about the setting it "
-            "would hold. On the two Android 16 extractions tested first the table held seven keys "
-            "(for example inactive_apps_added, migration_state, onboarding_state_0), one of "
-            "them a UTC time written as text (current_state_start_time), which is shown as "
-            "stored; on two further extractions (schema version 26) it held those seven and "
-            "two more, app_icons_resize_completed_key and synthetic_package_name_salt. Android "
-            "User is the number in the system_ce path."
-            " On the contributor's four extractions Android User held one value (0) on every row."
-        ),
-        "paths": ('*/system_ce/*/healthconnect/healthconnect.db*',),
-        "output_types": "standard",
-        "artifact_icon": "settings",
-        "sample_data": {
-            "kevin_pocox7_a15": "Android 15 | Health Connect schema version 20 | 5 rows",
-            "pixel7a_a14": "Android 14 | Health Connect schema version 12 | 3 rows",
-            "hc_pixel8pro_a16": "Android 16 | Health Connect schema version 26 | 6 rows",
-            "russell_a14": "Android 14 | Health Connect schema versions 13 and 12 (two users) | 9 rows",
-            "anne_a15": "Android 15 | Health Connect schema version 20 | 4 rows",
         },
     },
     "healthconnect_first_grants": {
@@ -106,7 +77,7 @@ __artifacts_v2__ = {
         ),
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -129,7 +100,7 @@ __artifacts_v2__ = {
             "out with Recording Method, the app and the device columns. Calories burned and "
             "distance totals may overlap between apps. Evidence tier: data-proven on two corpus stores, source-verified for the units. The table and column names were checked against the database schema of two Android "
             "16 extractions and the units against the AOSP HealthFitness module (commit "
-            "45168a88ae2a7e1abafe1cc81001d97ff00194e2), and the output was exercised on a synthetic database of the same schema. On two corpus stores, kevin_pocox7_a15 (schema version 20) and pixel7a_a14 (schema version 12), the artifact reported 68,617 and 79,052 rows, equal to the rows of the tables it reads, and for every steps row the start time (to the second in LAVA, to the millisecond in the TSV) and the count equalled the values in the store; the contributor's four Android 16 extractions held no record. On both corpus stores Device Manufacturer and Device Model were empty on every row because device_info_table stores no manufacturer or model there. Speed records (speed_record_table, 1,784 rows on pixel7a_a14) and skin temperature records (skin_temperature_record_table, 65 rows, with 9 rows in skin_temperature_delta_table, on kevin_pocox7_a15) are not read by any Health Connect artifact. Reproductive "
+            "45168a88ae2a7e1abafe1cc81001d97ff00194e2), and the output was exercised on a synthetic database of the same schema. On two corpus stores, kevin_pocox7_a15 (schema version 20) and pixel7a_a14 (schema version 12), the artifact reported 68,617 and 79,052 rows, equal to the rows of the tables it reads, and for every steps row the start time (to the millisecond in the TSV) and the count equalled the values in the store; the contributor's four Android 16 extractions held no record. On both corpus stores Device Manufacturer and Device Model were empty on every row because device_info_table stores no manufacturer or model there. Speed records (speed_record_table, 1,784 rows on pixel7a_a14) and skin temperature records (skin_temperature_record_table, 65 rows, with 9 rows in skin_temperature_delta_table, on kevin_pocox7_a15) are not read by any Health Connect artifact. Reproductive "
             "health, medical record and other record tables are not read."
         ),
         "paths": ('*/system_ce/*/healthconnect/healthconnect.db*',),
@@ -189,7 +160,7 @@ __artifacts_v2__ = {
         ),
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -197,7 +168,7 @@ __artifacts_v2__ = {
             "epoch_millis) and its parent_key names the row of heart_rate_record_table, which "
             "carries the record's start and end time, app, device and recording method. "
             "Sample Time is epoch milliseconds shown as UTC. The other columns work as in the "
-            "Activity Records artifact. Evidence tier: data-proven: on kevin_pocox7_a15 and pixel7a_a14 the artifact reported 169,098 and 35,166 samples, and every sample's time (to the second in LAVA, to the millisecond in the TSV) and beats per minute equalled the stored series values; the contributor's Android 16 extractions held none. "
+            "Activity Records artifact. Evidence tier: data-proven: on kevin_pocox7_a15 and pixel7a_a14 the artifact reported 169,098 and 35,166 samples, and every sample's time (to the millisecond in the TSV) and beats per minute equalled the stored series values; the contributor's Android 16 extractions held none. "
             "Resting heart rate records are in the Measurements artifact."
         ),
         "paths": ('*/system_ce/*/healthconnect/healthconnect.db*',),
@@ -294,7 +265,7 @@ __artifacts_v2__ = {
         ),
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-25",
-        "last_update_date": "2026-10-25",
+        "last_update_date": "2026-12-20",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -303,7 +274,7 @@ __artifacts_v2__ = {
             "supplied, with the parent session's type, start and end. The units of altitude "
             "and accuracy are not read from the database; the AOSP Location class they are "
             "copied from uses metres. A point is a position the writing app reported for the "
-            "session; it does not by itself show where the device was. Evidence tier: data-proven: 64,533 route points on kevin_pocox7_a15, and every point's time (to the second in LAVA, to the millisecond in the TSV), latitude and longitude equalled the values in the store; pixel7a_a14 held no route point."
+            "session; it does not by itself show where the device was. Evidence tier: data-proven: 64,533 route points on kevin_pocox7_a15, and every point's time (to the millisecond in the TSV), latitude and longitude equalled the values in the store; pixel7a_a14 held no route point."
         ),
         "paths": ('*/system_ce/*/healthconnect/healthconnect.db*',),
         "output_types": "all",
@@ -684,18 +655,6 @@ def healthconnect_apps(context):
     headers = ('Android User', 'Row ID', 'Package', 'App Name', ('App Icon', 'media'),
                'Record Types Used')
     return _time_first(headers, data_list) + (_source(stores),)
-
-
-@artifact_processor
-def healthconnect_preferences(context):
-    stores = _stores(context)
-    data_list = []
-    for path, user in stores:
-        if 'preference_table' not in _schema(path):
-            continue
-        for key, value in _run(path, 'SELECT key, value FROM preference_table ORDER BY key'):
-            data_list.append((user, key, value))
-    return ('Android User', 'Key', 'Value'), data_list, _source(stores)
 
 
 @artifact_processor

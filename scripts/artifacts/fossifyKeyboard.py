@@ -20,7 +20,7 @@ __artifacts_v2__ = {
                  "clip store was not available to verify here, so the path targets the tested "
                  "org.fossify.keyboard only.",
         "paths": ('*/org.fossify.keyboard/databases/clips.db*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "clipboard",
     }
 }

@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses subscribed RSS and Atom feeds from the Feeder Android app.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-01",
-        "last_update_date": "2026-09-01",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Music, Video & News",
         "sample_data": {
@@ -29,7 +29,7 @@ __artifacts_v2__ = {
         "description": "Parses downloaded feed articles and their read state from the Feeder Android app.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-01",
-        "last_update_date": "2026-09-01",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Music, Video & News",
         "sample_data": {
@@ -64,7 +64,7 @@ __artifacts_v2__ = {
 }
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 DB_SUFFIX = 'databases/rssDatabase'
 
@@ -103,13 +103,13 @@ def feeder_feeds(context):
         for r in records:
             data_list.append((_ms(r[4]), r[0] or '', r[1] or '', r[2] or '', r[3] or '',
                               _ms(r[5]), _ms(r[6]), _yesno(r[7]), r[8],
-                              context.get_relative_path(db_path)))
+                              android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (('Last Sync', 'datetime'), 'Title', 'Custom Title', 'Feed URL', 'Tag',
                     ('When Modified', 'datetime'), ('Site Fetched', 'datetime'), 'Notify',
-                    'Feed ID', 'Source File')
+                    'Feed ID', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -129,11 +129,11 @@ def feeder_articles(context):
             data_list.append((_ms(r[0]), r[1] or '', r[9] or '', r[2] or '', r[3] or '',
                               _yesno(r[6]), _yesno(r[5]), _ms(r[7]), r[8], r[4] or '',
                               r[10] or '', r[11] or '', r[12],
-                              context.get_relative_path(db_path)))
+                              android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (('Read Time', 'datetime'), 'Title', 'Feed', 'Author', 'Published',
                     'Bookmarked', 'Unread Flag', ('First Synced', 'datetime'), 'Word Count',
-                    'Article URL', 'Feed URL', 'Snippet', 'Article ID', 'Source File')
+                    'Article URL', 'Feed URL', 'Snippet', 'Article ID', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

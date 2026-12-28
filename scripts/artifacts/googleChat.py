@@ -5,14 +5,20 @@ __artifacts_v2__ = {
         "description": "Rows of topic_messages in dynamite.db joined to Groups and users; a message whose group or creator is not in those tables is not reported. Messages and earlier message text another state in the write-ahead log holds and the current state does not are reported too. Direction is derived, not stored: Outgoing when the creator id equals the user id of the account e-mail named in the database path, Incoming otherwise, and blank when that account cannot be resolved.",
         "author": "Josh Hickman & Alexis Brignoni",
         "creation_date": "2021-02-05",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-24",
         "requirements": "blackboxprotobuf",
         "category": "Messaging",
         "notes": "Record Origin. Live rows come from a normal read of the query. A message is the unique index of topic_messages on (group_id, topic_id, id), not row_id: on hickman_a13 12 of 39 messages held a different row_id in different states. A Recovered row is a message another state in the database's write-ahead log holds and the current topic_messages table does not. An Earlier version row is a non-empty text_body another state held for a message whose current text_body differs, one row per distinct text. A row whose message and text the current state still holds is not reported again. The whole query is run in each state, so a Recovered or Earlier version row's sender and conversation come from the same state as its text. Recovery Method and Recovery Location are filled in only on those rows. Why a message is absent or its text changed is not established here. States are read by scripts/sqlite_wal.py: each readable earlier committed state of the log's current generation (state n is the database after the first n committed transactions, and state 0 the database file without its log; states the reader cannot rebuild exactly are skipped and counted in the run log), the previous generation's left-over frames where its checks pass, and frames after the last commit where SQLite's quick_check passes. Each row is reported as the newest committed state holding it stored it, else the previous generation's newest left-over commit, else the frames after the last commit. Recovery Location names the committed states the row was read in, with their first and last numbers, and the previous log generation with the first and last numbers of its left-over commits; for a row read only after the last commit it names the log's frames after the last commit. Recovery Method is WAL committed states, or WAL uncommitted frames for a row read only after the last commit. On pixel7a_a14 the reader read 4 of the previous generation's 17 left-over commits and no row came from them. No row on the tested images or in the unit test went through the previous-generation or uncommitted-frame wording of Recovery Method and Recovery Location. "
                  "On the tested images no Recovered or Earlier version row was returned, so Record "
                  "Origin held Live on every row and Recovery Method and Recovery Location were empty "
                  "on every row. The Recovered and Earlier version paths are exercised by a unit test "
-                 "and by the same code in iLEAPP's Google Chat artifact, not by these images.",
+                 "(admin/test/scripts/test_wal_recovery_paths.py) and by the same code in iLEAPP's Google Chat artifact, not by these images. "
+                 "Source File names the dynamite.db a row came from. The Gmail "
+                 "(com.google.android.gm) and Google Chat (com.google.android.apps.dynamite) "
+                 "packages can each hold a store for one account. The located-at line names "
+                 "every dynamite.db the artifact opened, including one that gave no rows. "
+                 "On hickman_a13, pixel7a_a14 and samsunga53_a14 both packages' stores are "
+                 "listed and every row came from the Google Chat package's store.",
         "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
@@ -43,12 +49,68 @@ __artifacts_v2__ = {
             }
         },
     },
+    "get_googleChat_reactions": {
+        "name": "Google Chat - Reactions",
+        "description": "Reactions to Google Chat messages from the topic_messages table of "
+                       "dynamite.db, with the time stored for each emoji",
+        "author": "@AlexisBrignoni, Claude",
+        "creation_date": "2026-12-22",
+        "last_update_date": "2026-12-22",
+        "requirements": "blackboxprotobuf",
+        "category": "Messaging",
+        "notes": "Which emoji is stored on which message, the time stored with it, and the "
+                 "user ID stored beside it when there is one. One row is one emoji on one "
+                 "message, as the reactions column of topic_messages holds it. Reaction, "
+                 "Count, Current User Participated and Reaction Timestamp are read from fields "
+                 "1 to 4 of each stored entry. They are named after the Reaction message "
+                 "(emoji, count, current_user_participated, create_timestamp) in the "
+                 "reverse-engineered googlechat.proto of the purple-googlechat project "
+                 "(https://github.com/EionRobb/purple-googlechat/blob/ed160654c8f3d57cc88d65fd62ae1fd1e8cda91a/googlechat.proto#L1023-L1028), "
+                 "which is not a definition published by Google. That the database stores that "
+                 "message is taken from the matching layout. Reaction Timestamp is read as "
+                 "Unix microseconds; the proto does not name its unit, and on every tested row "
+                 "it falls 39 to 539 seconds after Message Timestamp, which reads create_time "
+                 "as Unix microseconds as the purple-googlechat client does "
+                 "(https://github.com/EionRobb/purple-googlechat/blob/ed160654c8f3d57cc88d65fd62ae1fd1e8cda91a/googlechat_events.c#L639). "
+                 "Where Count is above 1, which of the reactions it dates is not established. "
+                 "Reaction User ID is the user ID stored beside the Reaction. That position is "
+                 "not in the cited proto; it was read from the data. iphone11_ios17 and "
+                 "pixel7a_a14 hold the same reaction with the same time: the ID beside it on "
+                 "the first is the pixel7a_a14 account's, and on pixel7a_a14 Current User "
+                 "Participated is Yes. On the tested images all 5 stored IDs fit that flag: "
+                 "the account's own ID where it is Yes, another user's where it is not. That "
+                 "the ID is the person who reacted is not sourced. The ID is often not stored, "
+                 "so a blank does not mean that nobody is known to have reacted. Reaction User "
+                 "is that ID's name in the users table. A blank Current User Participated "
+                 "means the field is not stored. For a custom emoji Reaction is the field the "
+                 "same proto names shortcode (lines 163 to 183); none was seen on the tested "
+                 "images, so that path ran only in the unit test. No tested message held more "
+                 "than one emoji. Rows held only by the write-ahead log's earlier states are "
+                 "not read here. Account is the name of the folder holding the database; for a "
+                 "database directly under databases it holds the word databases. Count held 1 "
+                 "on every row of the tested images. App is the package of the app whose store "
+                 "the row is from: Gmail (com.google.android.gm) and Google Chat "
+                 "(com.google.android.apps.dynamite) can each hold a store for one account. "
+                 "App held com.google.android.apps.dynamite on every row of the tested images, "
+                 "though three of them hold both stores for one account.",
+        "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
+                  '*/com.google.android.apps.dynamite/databases/dynamite.db*',
+                  '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
+        "output_types": "standard",
+        "artifact_icon": "smile",
+        "sample_data": {
+            "hickman_a13": "Android 13 | 2 rows",
+            "pixel7a_a14": "Android 14 | com.google.android.apps.dynamite vc 5349480, com.google.android.gm vc 64361093 | 2 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.apps.dynamite vc 6281014, com.google.android.gm vc 65429598 | 1 row",
+            "userb2_a13": "Android 13 | com.google.android.gm vc 64855928 | 0 rows",
+        },
+    },
     "get_googleChat_groups": {
         "name": "Google Chat - Groups",
         "description": "Rows of the Groups table in dynamite.db with the creator's name from the users table. A group whose creator is not in users is not reported.",
         "author": "Josh Hickman & Alexis Brignoni",
         "creation_date": "2021-02-05",
-        "last_update_date": "2021-02-05",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "",
@@ -75,14 +137,14 @@ __artifacts_v2__ = {
         "description": "Google Chat draft messages (dynamite.db)",
         "author": "Josh Hickman & Alexis Brignoni",
         "creation_date": "2021-02-05",
-        "last_update_date": "2021-02-05",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "",
         "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "edit",
         "sample_data": {
             "anne_a15": "Android 15 | com.google.android.gm vc 65346694 | 0 rows",
@@ -102,7 +164,7 @@ __artifacts_v2__ = {
         "description": "Google Chat users (dynamite.db)",
         "author": "Josh Hickman & Alexis Brignoni",
         "creation_date": "2021-02-05",
-        "last_update_date": "2021-02-05",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "",
@@ -130,14 +192,67 @@ import datetime
 import os
 import re
 import sqlite3
+import struct
 
+from google.protobuf.message import DecodeError
+
+from scripts import blackboxprotobuf
 from scripts.ilapfuncs import decode_protobuf
-
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 from scripts.context import Context
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.sqlite_wal import (KIND_COMMITTED, KIND_EARLIER, KIND_UNCOMMITTED,
                                 rows_not_in_current)
+
+_DECODE_ERRORS = (DecodeError, KeyError, ValueError, TypeError, IndexError, AttributeError,
+                  struct.error)
+
+# Both apps keep a Chat store, and one phone can hold the same account in each.
+_APPS = ('com.google.android.gm', 'com.google.android.apps.dynamite')
+
+# The reactions column: field 1 repeats, one entry per emoji. In an entry, field 1 is the
+# Reaction message of googlechat.proto (see the notes) and field 2 a message whose field 1 is
+# a user ID. Naming the types stops the decoder guessing them value by value.
+_REACTIONS_TYPE = {'1': {'type': 'message', 'name': '', 'message_typedef': {
+    '1': {'type': 'message', 'name': '', 'message_typedef': {
+        '1': {'type': 'message', 'name': '', 'message_typedef': {
+            '1': {'type': 'bytes', 'name': ''},
+            '2': {'type': 'message', 'name': '', 'message_typedef': {
+                '3': {'type': 'bytes', 'name': ''}}}}},
+        '2': {'type': 'int', 'name': ''},
+        '3': {'type': 'int', 'name': ''},
+        '4': {'type': 'int', 'name': ''}}},
+    '2': {'type': 'message', 'name': '', 'message_typedef': {
+        '1': {'type': 'bytes', 'name': ''}}}}}}
+
+
+def _as_list(value):
+    """A decoded field as a list: the decoder returns a list only when the field repeats."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def _reactions(blob):
+    """[(emoji, count, current user participated, Unix microseconds, [user IDs])] in stored order.
+
+    A field that is not stored comes back as None. Raises one of _DECODE_ERRORS when the value
+    is not the message described above.
+    """
+    if not blob or blob[:3] == b'\xfe\xff\x00':
+        return []
+    decoded, _types = blackboxprotobuf.decode_message(blob, _REACTIONS_TYPE)
+    found = []
+    for entry in _as_list(decoded.get('1')):
+        reaction = entry.get('1', {})
+        emoji = reaction.get('1', {})
+        text = emoji.get('1') or emoji.get('2', {}).get('3') or b''
+        found.append((text.decode('utf-8', 'replace'), reaction.get('2'), reaction.get('3'),
+                      reaction.get('4'),
+                      [user['1'].decode('utf-8', 'replace') for user in _as_list(entry.get('2'))
+                       if user.get('1')]))
+    return found
+
 
 
 def _us_to_utc(value):
@@ -297,8 +412,8 @@ def _rows_in_log(db_file, query, text_index, live_texts):
 def get_googleChat(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
-    for source_path in _dbs(files_found):
+    sources = _dbs(files_found)
+    for source_path in sources:
         query = '''
             SELECT topic_messages.create_time, Groups.name, users.name, topic_messages.text_body,
                    topic_messages.annotation, topic_messages.group_id, topic_messages.creator_id,
@@ -333,15 +448,15 @@ def get_googleChat(context):
                     'Record Origin', 'Meeting Code', 'Meeting URL', 'Meeting Sender',
                     'Meeting Sender Profile Pic URL', 'Filename', 'File Type', 'Width', 'Height',
                     'Source File', 'Group ID', 'Recovery Method', 'Recovery Location')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def get_googleChat_groups(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
-    for source_path in _dbs(files_found):
+    sources = _dbs(files_found)
+    for source_path in sources:
         rows = _run(source_path, '''
             SELECT Groups.create_time, Groups.name, users.name, Groups.last_view_time
             FROM Groups
@@ -353,15 +468,15 @@ def get_googleChat_groups(context):
 
     data_headers = (('Group Created Time', 'datetime'), 'Group Name', 'Group Creator',
                     ('Group Last Viewed', 'datetime'), 'Source File')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def get_googleChat_drafts(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
-    for source_path in _dbs(files_found):
+    sources = _dbs(files_found)
+    for source_path in sources:
         rows = _run(source_path, '''
             SELECT drafts.group_id, drafts.topic_id, drafts.text, Groups.name, drafts.group_type
             FROM drafts
@@ -371,15 +486,15 @@ def get_googleChat_drafts(context):
             data_list.append((r[0], r[1], r[2], r[3], r[4], Context.get_relative_path(source_path)))
 
     data_headers = ('Group ID', 'Topic ID', 'Message', 'Group Name', 'Group Type', 'Source File')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def get_googleChat_users(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
-    for source_path in _dbs(files_found):
+    sources = _dbs(files_found)
+    for source_path in sources:
         rows = _run(source_path, '''
             SELECT last_updated_time_micros, user_id, name, email, avatar_url, dasher_customer_id
             FROM users
@@ -389,4 +504,76 @@ def get_googleChat_users(context):
 
     data_headers = (('Last Updated Time', 'datetime'), 'User ID', 'Name', 'Email', 'Avatar URL',
                     'Dasher Customer ID', 'Source File')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
+
+
+@artifact_processor
+def get_googleChat_reactions(context):
+    data_headers = (
+        ('Reaction Timestamp', 'datetime'),
+        ('Message Timestamp', 'datetime'),
+        'Reaction',
+        'Reaction User',
+        'Reaction User ID',
+        'Current User Participated',
+        'Count',
+        'Message Author',
+        'Message',
+        'Conversation Name',
+        'Group ID',
+        'Message ID',
+        'Account',
+        'App',
+    )
+    data_list = []
+    sources = []
+
+    for db_file in _dbs(unique_files(context)):
+        db = open_sqlite_db_readonly(db_file)
+        if db is None:
+            continue
+        try:
+            records = db.execute('''
+        SELECT topic_messages.reactions, topic_messages.create_time, creator.name,
+               topic_messages.text_body, Groups.name, topic_messages.group_id,
+               topic_messages.id
+        FROM topic_messages
+        LEFT JOIN Groups ON Groups.group_id = topic_messages.group_id
+        LEFT JOIN users AS creator ON creator.user_id = topic_messages.creator_id
+        ORDER BY topic_messages.create_time
+        ''').fetchall()
+            names = dict(db.execute('SELECT user_id, name FROM users'))
+        except sqlite3.Error as ex:
+            logfunc(f'Google Chat: reactions not read from {context.get_relative_path(db_file)}: {ex}')
+            continue
+        finally:
+            db.close()
+        sources.append(db_file)
+        account = os.path.basename(os.path.dirname(db_file))
+        parts = context.get_relative_path(db_file).replace('\\', '/').split('/')
+        app = next((part for part in parts if part in _APPS), '')
+        for blob, sent, author, text, group_name, group_id, message_id in records:
+            try:
+                found = _reactions(blob)
+            except _DECODE_ERRORS as ex:
+                logfunc(f'Google Chat: could not decode reactions for message {message_id}: {ex}')
+                continue
+            for emoji, count, participated, reacted, users in found:
+                data_list.append((
+                    _us_to_utc(reacted),
+                    _us_to_utc(sent),
+                    emoji,
+                    ', '.join(names.get(user) or '' for user in users),
+                    ', '.join(users),
+                    '' if participated is None else 'Yes' if participated else 'No',
+                    '' if count is None else count,
+                    author,
+                    text,
+                    group_name,
+                    group_id,
+                    message_id,
+                    account,
+                    app,
+                ))
+
+    return data_headers, data_list, '\n'.join(sources)

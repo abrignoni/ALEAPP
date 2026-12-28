@@ -8,8 +8,7 @@ from types import SimpleNamespace
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from scripts.artifacts.dropbox import dropbox_files  # pylint: disable=wrong-import-position
-from scripts.ilapfuncs import convert_unix_ts_to_utc  # pylint: disable=wrong-import-position
+from scripts.artifacts.dropbox import _ms_to_utc as unix_ms, dropbox_files  # pylint: disable=wrong-import-position
 
 FLAGS = [None, 0, 1, -1, 2, '', '0', '1', 'false', 'unknown', 0.0, 1.0, -1.5,
          '<b>unknown</b>']
@@ -59,15 +58,15 @@ class DropboxStoredFlagsTest(unittest.TestCase):
                                   'typeof(read_only),typeof(is_vault_folder) FROM dropbox').fetchall()
             con.close()
             self.assertEqual(len(rows), len(inputs))
-            self.assertEqual(len(headers), 15)
+            self.assertEqual(len(headers), 16)
             self.assertEqual(source, str(path))
             self.assertEqual(headers[:4], (('Server Modified', 'datetime'), ('Modified', 'datetime'),
                                           ('Local Modified', 'datetime'), ('Accessed', 'datetime')))
             self.assertEqual(tuple(headers[i] for i in FLAG_INDICES), RAW_HEADERS)
-            self.assertEqual(headers[-1], 'Source File')
+            self.assertEqual(headers[-2:], ('Account Number', 'Android User'))
             for actual, record in zip(rows, selected):
-                expected = (tuple(convert_unix_ts_to_utc(v) if v else '' for v in record[:4]) + record[4:]
-                            + (str(path),))
+                expected = (tuple(unix_ms(v) for v in record[:4]) + record[4:]
+                            + ('one', '0'))
                 self.assertEqual(actual, expected)
                 for index in FLAG_INDICES:
                     self.assertIs(type(actual[index]), type(record[index]))
@@ -81,9 +80,8 @@ class DropboxStoredFlagsTest(unittest.TestCase):
             second, _ = make_database(root, 'two-db.db')
             sidecars = [str(first) + suffix for suffix in ('-wal', '-shm', '-journal')]
             for mains in ([first, second], [second, first]):
-                headers, rows, source = dropbox_files.__wrapped__(
+                _, rows, source = dropbox_files.__wrapped__(
                     SimpleNamespace(get_relative_path=str, get_files_found=lambda mains=mains: sidecars + list(map(str, mains))))
                 self.assertEqual(sorted(source.split('\n')), sorted(map(str, mains)))
                 self.assertEqual(len(rows), 2 * len(inputs))
-                self.assertEqual({row[-1] for row in rows}, set(map(str, mains)))
-                self.assertEqual(headers[-1], 'Source File')
+                self.assertEqual({row[-2:] for row in rows}, {('one', '0'), ('two', '0')})

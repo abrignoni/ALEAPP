@@ -2,17 +2,16 @@ __artifacts_v2__ = {
     "claudeAccountInfo": {
         "name": "Claude Account Information",
         "description": "Account information from each cache.json matched for the Claude app, one row per file",
-        "author": "Brandon Baye",
+        "author": "Brandon Baye, @AlexisBrignoni, Claude",
         "creation_date": "2026-07-23",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": "Timestamps stored as ISO 8601 combined date-time format. "
                  "Display Name is reported as stored. An XML file in the app container also "
                  "holds the email address; that file is not read by this artifact. Every "
-                 "matched cache.json is read and Source File names the file a row came from. "
-                 "The two recorded samples each returned one row; reading more than one file "
-                 "was exercised with constructed input only.",
+                 "matched cache.json is read, and Android User is the user whose storage holds it. "
+                 "The two recorded samples each returned one row for user 0.",
         "paths": ('*/com.anthropic.claude/cache/app_start/acc_*/org_*/cache.json'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
@@ -24,19 +23,20 @@ __artifacts_v2__ = {
 
     "claudeConversations": {
         "name": "Claude Conversations",
-        "description": "Parses Claude Conversations",
-        "author": "Brandon Baye, @AlexisBrignoni, Codex",
+        "description": "Conversations in the Claude app's cache, with their stored summary and project",
+        "author": "Brandon Baye, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-07-22",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "AI Assistants",
-        "notes": "Each cachedConversations row holds a JSON object. Conversation Start Time is "
-                 "its created_at value, is_temporary (existing rendering) reports its is_temporary value and "
-                 "Conversation Starred its is_starred value; a value other than 0 or 1 is shown "
-                 "as Unknown. What the app does with is_temporary is not established here. "
-                 "Timestamps stored as ISO 8601 combined date-time format and converted for LAVA. "
-                 "Every matched cache database is read and Source File names the database a "
-                 "row came from.",
+        "notes": "Each cachedConversations row holds a JSON object. Conversation Start Time is its created_at "
+                 "value, Summary its summary and Project Name its project.name. Summary is text stored with "
+                 "the conversation; who or what wrote it is not established here. It was filled on 12 of 14 "
+                 "conversations on s20fe_a13 and on none on hc_pixel8pro_a17. Temporary is the is_temporary "
+                 "value and Conversation Starred the is_starred value; a value other than 0 or 1 is shown as "
+                 "Unknown. What the app does with is_temporary is not established here. Timestamps are ISO "
+                 "8601 text, ending in Z on both samples, shown in UTC. Android User is the user whose storage "
+                 "holds the database.",
         "paths": ('*/com.anthropic.claude/databases/acc_*_claude_cache.db*'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
@@ -48,39 +48,34 @@ __artifacts_v2__ = {
 
     "claudeMessages": {
         "name": "Claude Messages",
-        "description": "Parses Claude Messages with some Conversation info",
-        "author": "Brandon Baye, @AlexisBrignoni, Codex",
+        "description": "Messages in the Claude app's cache, with the tool calls each one holds",
+        "author": "Brandon Baye, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-07-21",
-        "last_update_date": "2026-12-01",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "AI Assistants",
-        "notes": ("Each message is joined to its conversation on the conversation uuid so the "
-                 "conversation name appears on the row. In the cache database, timestamps are stored "
-                 "as ISO 8601 combined date-time format and converted for LAVA. For cache rows, First "
-                 "Stored File Name is the first file name in the message's files list, whatever its "
-                 "type, as stored; later files are not reported. The module does not look for the file"
-                 " itself, so whether it is in the extraction is not established. For cache rows, "
-                 "Message is the text of the content items of type text, joined with spaces; json_each"
-                 " is used to read them and no reference URL is reported. Every matched cache database"
-                 " is read and Source File names the database a row came from. Claude 1.261124.19 "
-                 "(versionCode 26112419, decompiled) also keeps messages in "
-                 "acc_<account>_org_<org>_conversation_snapshots.db, and each snapshot_messages row "
-                 "whose body is a JSON object gives one row, with Source File naming that database; a "
-                 "body that is not JSON is logged and skipped. For those rows Message Created Time is "
-                 "the body's created_at in Unix milliseconds, blank where the body has none or the "
-                 "value is not a positive integer. Message joins, with spaces, the text of the "
-                 "message's blocks in index order: the block's own text for a text item, or block.text"
-                 " for a rest item whose block.type is text (the app's serializer names five content "
-                 "kinds: artifact, rest, text, thinking and tool; only text and rest are read for "
-                 "words). Other Blocks counts every other block as type and count: a rest item under "
-                 "its block.type (such as thinking, tool_use and tool_result) and any other content "
-                 "kind under its own name; their content is not shown. Conversation Name comes from "
-                 "cachedConversations in the claude_cache.db beside the snapshots database. First "
-                 "Stored File Name is empty on snapshot rows: the snapshot record has attachments and "
-                 "files keys and they are not read. Other Blocks is not computed for cache rows and is"
-                 " empty there. A message held in both stores gives one row per store. Neither "
-                 "recorded sample holds a conversation_snapshots.db; the snapshot path is covered by a"
-                 " unit test on constructed input."),
+        "notes": "Each message is joined to its conversation on the conversation uuid so the conversation name "
+                 "appears on the row. Message is the text of the message's text blocks, joined with spaces. "
+                 "Tool Calls lists each tool_use block as the tool's name and its input, one per line. On "
+                 "s20fe_a13 every input is text and is shown as stored; any other input is written as JSON. A "
+                 "web or image search shows its query and a memory tool what it was given. What the tool "
+                 "returned is not shown. s20fe_a13 has a tool call on 9 of 78 rows. Other Blocks counts the "
+                 "remaining block types, such as thinking and tool_result, whose content is not shown. In the "
+                 "cache database timestamps are ISO 8601 text, ending in Z on both samples, shown in UTC, and "
+                 "First Stored File Name is the first file name in the message's files list, whatever its "
+                 "type; later files are not reported, and the module does not look for the file itself. Claude "
+                 "1.261124.19 (versionCode 26112419, decompiled) also keeps messages in "
+                 "acc_<account>_org_<org>_conversation_snapshots.db, and each snapshot_messages row whose body "
+                 "is a JSON object gives one row; a body that is not JSON is logged and skipped. For those "
+                 "rows Message Created Time is the body's created_at in Unix milliseconds, blank where the "
+                 "body has none or the value is not a positive integer, blocks are taken in index order, and "
+                 "First Stored File Name is empty because the record's attachments and files keys are not "
+                 "read. The app's serializer names five content kinds (artifact, rest, text, thinking and "
+                 "tool); text and rest are read, and the others are only counted. Conversation Name then comes "
+                 "from cachedConversations in the claude_cache.db beside the snapshots database. A message "
+                 "held in both stores gives one row per store. Neither recorded sample holds a "
+                 "conversation_snapshots.db; that path is covered by a unit test on constructed input. Android "
+                 "User is the user whose storage holds the database.",
         "paths": ('*/com.anthropic.claude/databases/acc_*_claude_cache.db*',
                   '*/com.anthropic.claude/databases/acc_*_conversation_snapshots.db*'),
         "output_types": "standard",
@@ -105,15 +100,15 @@ __artifacts_v2__ = {
     "claudeProjects": {
         "name": "Claude Projects",
         "description": "Parses the project records held in the Claude app's cache database",
-        "author": "Brandon Baye",
+        "author": "Brandon Baye, @AlexisBrignoni, Claude",
         "creation_date": "2026-07-24",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "AI Assistants",
         "notes": "Project Creator is the creator.full_name value of the project record, as "
                  "stored. "
                  "Timestamps are ISO 8601 combined date-time format. Every matched cache "
-                 "database is read and Source File names the database a row came from.",
+                 "database is read, and Android User is the user whose storage holds it.",
         "paths": ('*/com.anthropic.claude/databases/acc_*_claude_cache.db*'),
         "output_types": "standard",
         "artifact_icon": "message-circle",
@@ -134,7 +129,7 @@ from scripts.ilapfuncs import (
     logfunc,
     convert_human_ts_to_utc
 )
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 
 def _cache_files(context, wanted):
@@ -167,34 +162,58 @@ def _snapshot_time(value):
         return None
 
 
-def _snapshot_text(blocks):
-    '''(text, other block types) of a snapshot message's blocks, in index order.
+def _content_blocks(content):
+    '''The content items of a cached message, from the JSON array json_extract returns.'''
+    try:
+        blocks = json.loads(content or '[]')
+    except ValueError:
+        return []
+    return [block for block in blocks if isinstance(block, dict)] if isinstance(blocks, list) else []
+
+
+def _snapshot_blocks(blocks):
+    '''The blocks of a snapshot message, in index order and in the shape of a cached content item.
 
     A block's content is a "text" item, whose words are the block's own text value, or a
-    "rest" item wrapping a server block under "block", whose words are block.text when
-    block.type is text. Every other block type is counted, not shown.'''
-    texts = []
-    others = {}
+    "rest" item wrapping a server block under "block". Any other kind keeps only its name.'''
+    found = []
     if not isinstance(blocks, list):
-        return '', ''
+        return found
     for block in sorted((b for b in blocks if isinstance(b, dict)),
                         key=lambda b: b.get('index') if isinstance(b.get('index'), int) else 0):
         content = block.get('content')
         if not isinstance(content, dict):
             continue
         if content.get('type') == 'text':
-            text = block.get('text')
-            if isinstance(text, str) and text:
-                texts.append(text)
-            continue
-        inner = content.get('block') if content.get('type') == 'rest' else None
-        kind = inner.get('type') if isinstance(inner, dict) else content.get('type')
-        if kind == 'text' and isinstance(inner.get('text'), str):
-            if inner['text']:
-                texts.append(inner['text'])
+            found.append({'type': 'text', 'text': block.get('text')})
+        elif content.get('type') == 'rest' and isinstance(content.get('block'), dict):
+            found.append(content['block'])
+        else:
+            found.append({'type': content.get('type')})
+    return found
+
+
+def _message_text(blocks):
+    '''(text, tool calls, count of the other block types) of a message's blocks.
+
+    A tool_use block is shown as its tool name and input, one per line. Every other block
+    type is counted, not shown.'''
+    texts = []
+    tools = []
+    others = {}
+    for block in blocks:
+        kind = block.get('type')
+        if kind == 'text':
+            if isinstance(block.get('text'), str) and block['text']:
+                texts.append(block['text'])
+        elif kind == 'tool_use':
+            tool_input = block.get('input')
+            if not isinstance(tool_input, str):
+                tool_input = '' if tool_input is None else json.dumps(tool_input, ensure_ascii=False)
+            tools.append(': '.join(part for part in (block.get('name') or 'tool_use', tool_input) if part))
         else:
             others[str(kind)] = others.get(str(kind), 0) + 1
-    return ' '.join(texts), '; '.join(f'{kind} {count}' for kind, count in others.items())
+    return ' '.join(texts), '\n'.join(tools), '; '.join(f'{kind} {count}' for kind, count in others.items())
 
 
 def _conversation_names(cache_path):
@@ -221,6 +240,7 @@ def claudeAccountInfo(context):
             logfunc(f'Claude account cache not read: {relative}: {error}')
             continue
         source_paths.append(relative)
+        user = android_user(relative)
 
         ts = account.get('created_at')
         created_at = convert_human_ts_to_utc(
@@ -236,7 +256,7 @@ def claudeAccountInfo(context):
             account.get('full_name'),
             account.get('display_name'),
             account.get('email_address'),
-            relative,
+            user,
         ))
 
     data_headers = (
@@ -245,7 +265,7 @@ def claudeAccountInfo(context):
         'Full Name',
         'Display Name',
         'Email Address',
-        'Source File',
+        'Android User',
     )
 
     return data_headers, data_list, '\n'.join(source_paths)
@@ -271,7 +291,9 @@ def claudeConversations(context):
             WHEN 0 THEN 'False'
             WHEN 1 THEN 'True'
             ELSE 'Unknown'
-            END AS 'Conversation Starred'
+            END AS 'Conversation Starred',
+        json_extract(cachedConversations.conversation_json, '$.summary') as 'Summary',
+        json_extract(cachedConversations.conversation_json, '$.project.name') as 'Project Name'
     FROM cachedConversations
     '''
     
@@ -279,8 +301,9 @@ def claudeConversations(context):
     for db_path in _cache_files(context, 'db'):
         relative = context.get_relative_path(db_path)
         source_paths.append(relative)
+        user = android_user(relative)
         for db_record in get_sqlite_db_records(db_path, query):
-            records.append((*db_record, relative))
+            records.append((*db_record, user))
     for record in records:
         created_at = convert_human_ts_to_utc(
             record[0].replace('T', ' ').replace('Z', '')
@@ -296,6 +319,8 @@ def claudeConversations(context):
             record[2],
             record[3],
             record[4],
+            record[7],
+            record[8],
             record[5],
             record[6],
             record[-1]
@@ -307,9 +332,11 @@ def claudeConversations(context):
         'Conversation ID',
         'Conversation Name',
         'Model',
-        'is_temporary (existing rendering)',
+        'Summary',
+        'Project Name',
+        'Temporary',
         'Conversation Starred',
-        'Source File'
+        'Android User'
     )
     
     return data_headers, data_list, '\n'.join(source_paths)
@@ -322,11 +349,7 @@ def claudeMessages(context):
     query = '''
 	SELECT
         json_extract(cachedMessages.message_json, '$.created_at') as 'Message Created Time',
-		(		
-			SELECT group_concat(json_extract(je.value, '$.text'), ' ')
-			FROM json_each(cachedMessages.message_json, '$.content') je
-			WHERE json_extract(je.value, '$.type') = 'text'
-		) as 'Message',
+        json_extract(cachedMessages.message_json, '$.content') as 'Content',
         json_extract(CachedMessages.message_json, '$.files[0].file_name') as 'First Stored File Name',
         json_extract(cachedMessages.message_json, '$.sender') as 'Sender',
         json_extract(cachedConversations.conversation_json, '$.name') as 'Conversation Name',
@@ -339,20 +362,23 @@ def claudeMessages(context):
     for db_path in _cache_files(context, 'db'):
         relative = context.get_relative_path(db_path)
         source_paths.append(relative)
+        user = android_user(relative)
         for db_record in get_sqlite_db_records(db_path, query):
-            records.append((*db_record, relative))
+            records.append((*db_record, user))
     for record in records:
         created_at = convert_human_ts_to_utc(
             record[0].replace('T', ' ').replace('Z', '')
         ) if record[0] else None
         
+        text, tools, others = _message_text(_content_blocks(record[1]))
         data_list.append((
             created_at,
             record[3],
             record[4],
-            record[1],
+            text,
+            tools,
             record[2],
-            '',
+            others,
             record[5],
             record[-1],
         ))
@@ -360,6 +386,7 @@ def claudeMessages(context):
     for snapshot_path in _cache_files(context, 'snapshots'):
         relative = context.get_relative_path(snapshot_path)
         source_paths.append(relative)
+        user = android_user(relative)
         cache_path = snapshot_path[:-len(_SNAPSHOTS)] + '_claude_cache.db'
         names = _conversation_names(cache_path)
         for conversation_id, message_id, body in get_sqlite_db_records(
@@ -371,16 +398,17 @@ def claudeMessages(context):
                 continue
             if not isinstance(message, dict):
                 continue
-            text, others = _snapshot_text(message.get('blocks'))
+            text, tools, others = _message_text(_snapshot_blocks(message.get('blocks')))
             data_list.append((
                 _snapshot_time(message.get('created_at')),
                 message.get('sender', ''),
                 names.get(conversation_id, ''),
                 text,
+                tools,
                 '',
                 others,
                 conversation_id,
-                relative,
+                user,
             ))
 
     data_headers = (
@@ -388,10 +416,11 @@ def claudeMessages(context):
         'Sender',
         'Conversation Name',
         'Message',
+        'Tool Calls',
         'First Stored File Name',
         'Other Blocks',
         'Conversation ID',
-        'Source File',
+        'Android User',
     )
     
     return data_headers, data_list, '\n'.join(source_paths)
@@ -422,8 +451,9 @@ def claudeProjects(context):
     for db_path in _cache_files(context, 'db'):
         relative = context.get_relative_path(db_path)
         source_paths.append(relative)
+        user = android_user(relative)
         for db_record in get_sqlite_db_records(db_path, query):
-            records.append((*db_record, relative))
+            records.append((*db_record, user))
     for record in records:
         created_at = convert_human_ts_to_utc(
             record[0].replace('T', ' ').replace('Z', '')
@@ -454,7 +484,7 @@ def claudeProjects(context):
         'Project Starred',
         'Number of Documents',
         'Number of Files',
-        'Source File'
+        'Android User'
     )
     
     return data_headers, data_list, '\n'.join(source_paths)

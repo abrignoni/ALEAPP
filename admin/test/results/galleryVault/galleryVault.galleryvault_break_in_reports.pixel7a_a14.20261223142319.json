@@ -1,0 +1,38 @@
+{
+  "metadata": {
+    "module_name": "galleryVault",
+    "artifact_name": "GalleryVault - Break-in Reports",
+    "function_name": "galleryvault_break_in_reports",
+    "case_number": "pixel7a_a14",
+    "number_of_columns": 11,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/galleryVault/testdata.galleryVault.galleryvault_break_in_reports.pixel7a_a14.zip",
+    "start_time": "2026-12-23T14:23:19.598633+00:00",
+    "end_time": "2026-12-23T14:23:19.627671+00:00",
+    "run_time_seconds": 0.000888824462890625,
+    "last_commit": {
+      "hash": "4b57ef2ab04da54a8fae0a2155806884a3ad5d95",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-08T00:14:31-05:00",
+      "message": "Drop timeline output where the first column is not an event time"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Android User",
+    "Store",
+    "wrongly_attempt_code (as stored)",
+    "Locking Type",
+    "Photo",
+    "Photo Path",
+    "Latitude",
+    "Longitude",
+    "Address",
+    "is_new (as stored)"
+  ],
+  "data": []
+}

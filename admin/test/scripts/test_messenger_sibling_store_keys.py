@@ -68,7 +68,7 @@ class TestSiblingStoreKeys(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]['Attachment'], 'media:' + str(found))
             self.assertEqual(rows[0]['Attachment Persisted Path'], PERSISTED)
-            self.assertIn('; ', rows[0]['Source File'])
+            self.assertIn('; ', rows[0]['App'])
 
     def test_katana_alone_links_the_orca_file(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -96,7 +96,7 @@ class TestSiblingStoreKeys(unittest.TestCase):
 
     def test_media_bank_names_the_other_app_store(self):
         with tempfile.TemporaryDirectory() as directory:
-            files, found = _fixture(directory)
+            files, _found = _fixture(directory)
             _headers, rows = _run(directory, files, 'facebook_messenger_media_bank')
             # three files, one each in orca user 0, orca user 10 and the decoy
             self.assertEqual(len(rows), 4)
@@ -104,10 +104,7 @@ class TestSiblingStoreKeys(unittest.TestCase):
             self.assertEqual(sorted(r['Linked By'] for r in linked), [
                 'advanced_crypto_transport_attachments plaintext_hash',
                 'store key persisted_path, other app sandbox'])
-            self.assertTrue(all(r['Source File'].startswith(
-                str(found.relative_to(directory))) for r in linked))
-            sibling = next(r for r in linked if 'other app' in r['Linked By'])
-            self.assertTrue(sibling['Source File'].endswith(f'{KATANA_DB}/msys_database_42'))
+            self.assertEqual({(r['App'], r['Android User']) for r in linked}, {('com.facebook.orca', '0')})
             self.assertEqual(sum(not r['Linked By'] for r in rows), 2)
 
     def test_media_bank_skips_the_sibling_when_its_own_container_has_the_file(self):
@@ -116,7 +113,7 @@ class TestSiblingStoreKeys(unittest.TestCase):
             own = _media(directory, 'A/data/data/com.facebook.katana')
             _headers, rows = _run(directory, files + [own], 'facebook_messenger_media_bank')
             self.assertFalse(any('other app' in r['Linked By'] for r in rows))
-            katana = next(r for r in rows if r['Source File'].startswith('A/data/data/com.facebook.katana/files'))
+            katana = next(r for r in rows if r['App'] == 'com.facebook.katana')
             self.assertEqual(katana['Linked By'], 'store key persisted_path')
 
 

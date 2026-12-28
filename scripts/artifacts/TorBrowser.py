@@ -1,13 +1,13 @@
 # pylint: disable=W0718
 __artifacts_v2__ = {
     "torbrowser_thumbnails": {
-        "name": "Tor Browser Tab Thumnails",
-        "description": "Files in the Tor Browser cache folder "
-                       "mozac_browser_thumbnails/private_thumbnails, with the modification time "
-                       "the tool reads from the input for each file.",
-        "author": "Damien Attoe {damien.attoe@spyderforensics.com}, @AlexisBrignoni, Codex",
+        "name": "Tor Browser Thumbnails (private_thumbnails)",
+        "description": "Files ending in .0 in the Tor Browser folder "
+                       "mozac_browser_thumbnails/private_thumbnails, under cache or no_backup, "
+                       "with the modification time the tool reads from the input for each file.",
+        "author": "Damien Attoe {damien.attoe@spyderforensics.com}, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2025-11-14",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-18",
         "requirements": "none",
         "category": "Browsers",
         "notes": "File Modified is the modification time the tool reads from the input for the "
@@ -22,11 +22,23 @@ __artifacts_v2__ = {
                  "system reports for that file on the examiner's machine, including any "
                  "conversion it applied, and whatever copied the file there may have set it. The "
                  "staged copy's own time is not reported. File Modified is not read from the "
-                 "file's content and depends on the acquisition having kept file times. No sample"
-                 " data is recorded for this artifact.",
-        "paths": ('*/org.torproject.torbrowser/cache/mozac_browser_thumbnails/private_thumbnails/*.0'),
+                 "file's content and depends on the acquisition having kept file times. The "
+                 "sibling thumbnails folder is read by TOR Thumbnails (torThumbs.py). Location is "
+                 "the folder that holds the file, so it tells a cache copy from a no_backup copy. "
+                 "On emu_a15_oss_v9 every file sat under cache, so Location held one value on all "
+                 "rows. The no_backup location comes from a user report (abrignoni/ALEAPP issue "
+                 "2488, Tor Browser 16.0.3 as reported) and was not reproduced here. None of the "
+                 "four images in sample_data has files there.",
+        "paths": ('*/org.torproject.torbrowser/cache/mozac_browser_thumbnails/private_thumbnails/*.0',
+                  '*/org.torproject.torbrowser/no_backup/mozac_browser_thumbnails/private_thumbnails/*.0'),
         "output_types": ["html", "tsv", "lava"],
-        "artifact_icon": "photo"
+        "artifact_icon": "photo",
+        "sample_data": {
+            "cookbook_a11": "Android 11 | 0 rows",
+            "pixel3_a12": "Android 12 | 0 rows",
+            "hickman_a13": "Android 13 | 0 rows",
+            "emu_a15_oss_v9": "Android 15 | org.torproject.torbrowser vc 2016179194 | 2 rows",
+        }
     },
     "torbrowser_bookmarks": {
         "name": "Tor Browser - Bookmarks",
@@ -160,7 +172,7 @@ def torbrowser_thumbnails(context):
         modifiedtime = _utc(modified_ts)
         modifiedtime = modifiedtime.strftime('%Y-%m-%d %H:%M:%S') if modifiedtime else ''
 
-        media_item = check_in_media(filename)
+        media_item = check_in_media(file_found)
 
         if media_item:
             data_list.append((modifiedtime, no_zone, media_item, filename, location))

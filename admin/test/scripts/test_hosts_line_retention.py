@@ -28,22 +28,22 @@ class HostsLineRetentionTest(unittest.TestCase):
                 ('lonely','',5,None), ('192.0.2.1','first',6,1), ('192.0.2.1','second\\',6,2),
                 ('continued','',7,None), ('192.0.2.2','invalid\ufffd',8,1), ('192.0.2.3','final',9,1)])
             for row in rows:
-                self.assertEqual(bytes.fromhex(row[-1]), physical[row[2]-1])
+                self.assertEqual(row[-1], 'system/etc/hosts')
                 self.assertEqual(row[-2], physical[row[2]-1].decode('utf-8', errors='replace').rstrip('\r\n'))
             self.assertEqual(rows[-2][4], 'Stored alias; replacement UTF-8 display')
             self.assertEqual(logger.call_count, 2)
 
-    def test_single_selected_input_repeats_and_literal_replacement_character(self):
+    def test_every_hosts_file_is_read_with_repeats_and_literal_replacement_character(self):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder)
             first = root/'first';second = root/'second'
             first.write_bytes('not-an-ip token token\nnot-an-ip \ufffd\n'.encode())
-            second.write_text('192.0.2.2 excluded\n')
+            second.write_text('192.0.2.2 blocked\n')
             _, rows, source = parser.get_etc_hosts.__wrapped__(context(root, [first, second]))
-            self.assertEqual(len(rows), 3)
-            self.assertEqual([r[1] for r in rows], ['token','token','\ufffd'])
-            self.assertEqual(rows[-1][4], 'Stored alias')
-            self.assertEqual(source, str(first))
+            self.assertEqual([r[1] for r in rows], ['token','token','\ufffd','blocked'])
+            self.assertEqual([r[-1] for r in rows], ['first'] * 3 + ['second'])
+            self.assertEqual(rows[2][4], 'Stored alias')
+            self.assertEqual(source, f'{first}\n{second}')
 
 
 if __name__ == '__main__':

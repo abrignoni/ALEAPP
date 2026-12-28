@@ -1,0 +1,51 @@
+{
+  "caseandroid_copilot": {
+    "description": "",
+    "maker": "",
+    "make_data": {
+      "input_data_path": "copilot_sanitized.zip",
+      "os": "macOS-27.0-arm64-arm-64bit",
+      "timestamp": "2026-12-07T10:52:19.131744",
+      "last_commit": {
+        "hash": "a53c7fb96bfefd4a3bc50c5dafb3906be83b8c64",
+        "author_name": "Dolly Aswin",
+        "author_email": "dolly.aswin@gmail.com",
+        "date": "2026-12-07T10:26:45+07:00",
+        "message": "Add test case based on CFTT Mobile Device Forensic Tool Specification v3.3"
+      }
+    },
+    "artifacts": {
+      "copilot_account": {
+        "search_patterns": [
+          "*/com.microsoft.copilot/shared_prefs/com.microsoft.oneauth.accounts.xml"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "copilot_sessions": {
+        "search_patterns": [
+          "*/com.microsoft.copilot/files/offline_cache/offline_sessions.json"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "copilot_sessions_conversation": {
+        "search_patterns": [
+          "*/com.microsoft.copilot/files/offline_cache/offline_conv_*.json",
+          "*/com.microsoft.copilot/files/offline_cache/offline_sessions.json"
+        ],
+        "file_count": 18,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

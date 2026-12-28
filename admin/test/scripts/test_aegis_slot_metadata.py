@@ -33,11 +33,10 @@ class AegisSlotMetadataTest(unittest.TestCase):
         vaults = [{'version': 1, 'db': 'opaque', 'header': header} for header in headers]
         vaults.insert(0, {'version': 1, 'db': 'opaque'})
         (columns, rows, sources), (_, entries, entry_sources) = self.project(vaults)
-        self.assertEqual(columns[-1], 'Source File')
+        self.assertNotIn('Source File', columns)
         self.assertEqual([row[2] for row in rows], ['Encrypted (slot count unknown)'] * 5 +
                          ['Encrypted (0 slots)', 'Encrypted (1 slots)', 'Encrypted (2 slots)'])
         self.assertTrue(all(row[:2] == (1, '') and row[3] == 'Unknown (encrypted)' for row in rows))
-        self.assertEqual([row[-1].split('/')[0] for row in rows], [str(index) for index in range(8)])
         self.assertEqual(len(sources.splitlines()), 8)
         self.assertEqual(entries, [])
         self.assertEqual(entry_sources, '')
@@ -62,9 +61,32 @@ class AegisSlotMetadataTest(unittest.TestCase):
         self.assertEqual(len(entries), 7)
         self.assertEqual(len(sources.splitlines()), 7)
         self.assertNotIn('Secret', columns)
+        self.assertNotIn('Source File', columns)
         self.assertTrue(all(row[:6] == ('totp', 'Issuer', 'Name', 'SHA1', 6, 30) for row in entries))
         self.assertTrue(all('not-reported' not in row for row in entries))
 
+
+    def test_android_user_separates_two_users_vaults(self):
+        entry = {'uuid': 'entry', 'type': 'totp', 'issuer': 'Issuer', 'name': 'Name',
+                 'info': {'algo': 'SHA1', 'digits': 6, 'period': 30}}
+        vault = {'version': 1, 'db': {'version': 2, 'entries': [entry]}}
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            paths = []
+            for prefix in ('data/data', 'data/user/10'):
+                path = root / prefix / 'com.beemdevelopment.aegis/files/aegis.json'
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps(vault), encoding='utf-8')
+                paths.append(str(path))
+            context = SimpleNamespace(get_files_found=lambda: paths,
+                                      get_relative_path=lambda path: str(pathlib.Path(path).relative_to(root)))
+            with patch('scripts.artifacts.aegis.logfunc'):
+                v_head, vaults, _ = aegis_vault.__wrapped__(context)
+                e_head, entries, _ = aegis_entries.__wrapped__(context)
+        self.assertEqual(v_head[-1], 'Android User')
+        self.assertEqual(e_head[-1], 'Android User')
+        self.assertEqual(sorted(row[-1] for row in vaults), ['0', '10'])
+        self.assertEqual(sorted(row[-1] for row in entries), ['0', '10'])
 
 if __name__ == '__main__':
     unittest.main()

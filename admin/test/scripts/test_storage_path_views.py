@@ -9,8 +9,9 @@ if str(ROOT_DIR) not in sys.path:
 import sqlite3
 import tempfile
 
-from scripts.artifacts.storagePathViews import (android_user, canonical_path, snapshot_key, union_view_rows,
-                                                unique_files, user_files, without_snapshot_repeats)
+from scripts.artifacts.storagePathViews import (android_user, canonical_path, snapshot_key, store_user,
+                                                union_view_rows, unique_files, user_files,
+                                                without_snapshot_repeats)
 
 
 class FakeContext:
@@ -25,8 +26,9 @@ class FakeContext:
         return list(self._files)
 
     def get_relative_path(self, full_path):
-        if self._data_folder in full_path:
-            return full_path.replace(self._data_folder + '/', '').lstrip('/')
+        prefix = self._data_folder.replace('\\', '/') + '/'
+        if full_path.replace('\\', '/').startswith(prefix):
+            return full_path[len(prefix):]
         return full_path
 
 
@@ -153,6 +155,50 @@ class TestUserdataPartitionRoot(unittest.TestCase):
             self.assertEqual(canonical_path(path), (path, 0))
 
 
+class TestRawPartitionRoot(unittest.TestCase):
+    def test_android_user_from_the_volume_root(self):
+        for path, user in (
+            ('lba0/data/com.foo/x.db', '0'),
+            ('lba0/user/10/com.foo/x.db', '10'),
+            (r'p1_lba2048\user_de\10\com.foo\x.db', '10'),
+            ('p3_lba239616_basic_data_partition/user/7/com.foo/x.db', '7'),
+            ('disk0_img_p1_lba2048/user/11/com.foo/x.db', '11'),
+            ('lba0/user/10/com.foo/cache/data/user/0/com.foo/y', '10'),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(android_user(path), user)
+
+    def test_only_the_same_volume_user_and_storage_share_a_key(self):
+        data, rank = canonical_path('lba0/data/com.foo/x.db')
+        user, user_rank = canonical_path('lba0/user/0/com.foo/x.db')
+        self.assertEqual(data, 'lba0/\x00ce:0\x00/com.foo/x.db')
+        self.assertEqual(data, user)
+        self.assertLess(rank, user_rank)
+        self.assertEqual(canonical_path('lba0/user_de/10/com.foo/x.db')[0],
+                         'lba0/\x00de:10\x00/com.foo/x.db')
+
+    def test_unique_files_keeps_other_volumes_users_and_storage(self):
+        files = extracted('lba0/user/0/com.foo/x.db', 'lba0/data/com.foo/x.db',
+                          'p1_lba2048/data/com.foo/x.db', 'lba0/user/10/com.foo/x.db',
+                          'lba0/user_de/0/com.foo/x.db')
+        self.assertEqual(list(unique_files(FakeContext(files))), files[1:])
+
+    def test_other_layouts_keep_their_user(self):
+        for path, user in (
+            ('lba0/data/user/10/com.foo/x.db', '10'),
+            ('lba0/data/user_de/10/com.foo/x.db', '10'),
+            ('lba0/media/0/Android/data/com.foo/x.db', ''),
+            ('lba0/data/media/10/Android/data/com.foo/x.db', ''),
+            ('lba0/data/system_ce/10/accounts_ce.db', ''),
+            ('lba0/data/misc_ce/10/rollback/9/com.foo/x.db', ''),
+            ('dump/lba0/user/10/com.foo/x.db', ''),
+            ('lba0extra/user/10/com.foo/x.db', ''),
+            ('user/10/com.foo/x.db', ''),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(android_user(path), user)
+
+
 class TestUniqueFiles(unittest.TestCase):
     def test_three_views_collapse_to_the_data_data_copy(self):
         files = extracted(
@@ -258,6 +304,14 @@ class TestRollbackSnapshots(unittest.TestCase):
         live = self.write(self.LIVE, b'same')
         snap = self.write(self.SNAP, b'same')
         self.assertEqual(self.run_unique([snap, live]), [live])
+
+    def test_raw_snapshots_match_live_files_only_on_the_same_volume(self):
+        for storage, view in (('ce', 'user'), ('de', 'user_de')):
+            with self.subTest(storage=storage):
+                live = self.write(f'lba0/{view}/10/com.foo/x.db', b'same')
+                snap = self.write(f'lba0/misc_{storage}/10/rollback/9/com.foo/x.db', b'same')
+                other = self.write(f'p1_lba2048/misc_{storage}/10/rollback/9/com.foo/x.db', b'same')
+                self.assertEqual(self.run_unique([snap, other, live]), [other, live])
 
     def test_a_snapshot_that_differs_is_kept_in_its_place(self):
         live = self.write(self.LIVE, b'now')
@@ -546,6 +600,35 @@ class TestUnionViewRows(unittest.TestCase):
     def test_one_copy_passes_through(self):
         rows = [('a',), ('b',), ('a',)]
         self.assertEqual(self.union([(self.DATA, rows)]), rows)
+
+
+class TestStoreUser(unittest.TestCase):
+    """store_user names the live user and the rollback snapshot a path sits in."""
+
+    def test_user_zero_live_paths(self):
+        self.assertEqual(store_user('Dump/data/data/com.foo/databases/x.db'), '0')
+        self.assertEqual(store_user('Dump/data/user/0/com.foo/databases/x.db'), '0')
+
+    def test_a_nonzero_live_user_is_named(self):
+        self.assertEqual(store_user('Dump/data/user/10/com.foo/databases/x.db'), '10')
+        self.assertEqual(store_user('Dump/data/user_de/150/com.foo/x.xml'), '150')
+
+    def test_a_rollback_snapshot_names_its_user_and_id(self):
+        self.assertEqual(store_user('Dump/data/misc_ce/0/rollback/1731940472/com.foo/databases/x.db'),
+                         '0 (rollback snapshot 1731940472)')
+        self.assertEqual(store_user('Dump/data/misc_de/10/rollback/9/com.foo/x.xml'),
+                         '10 (rollback snapshot 9)')
+        self.assertEqual(store_user('SamsungS20/Volumes/userdata/misc_ce/10/rollback/5/com.foo/x'),
+                         '10 (rollback snapshot 5)')
+
+    def test_windows_separators_are_handled(self):
+        self.assertEqual(store_user(r'Dump\data\user\10\com.foo\databases\x.db'), '10')
+        self.assertEqual(store_user(r'Dump\data\misc_ce\0\rollback\7\com.foo\x.db'),
+                         '0 (rollback snapshot 7)')
+
+    def test_a_path_outside_app_data_names_no_user(self):
+        self.assertEqual(store_user('Dump/data/misc/wifi/x.json'), '')
+        self.assertEqual(store_user('Dump/system/build.prop'), '')
 
 
 if __name__ == '__main__':

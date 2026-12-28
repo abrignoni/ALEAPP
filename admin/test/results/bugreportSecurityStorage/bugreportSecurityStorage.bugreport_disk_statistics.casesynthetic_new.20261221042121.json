@@ -1,0 +1,140 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Disk Statistics",
+    "function_name": "bugreport_disk_statistics",
+    "case_number": "casesynthetic_new",
+    "number_of_columns": 4,
+    "number_of_rows": 18,
+    "total_data_size_bytes": 849,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_disk_statistics.casesynthetic_new.zip",
+    "start_time": "2026-12-21T04:21:21.900371+00:00",
+    "end_time": "2026-12-21T04:21:21.941842+00:00",
+    "run_time_seconds": 0.004970073699951172,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Source Section",
+    "Item",
+    "Value",
+    "Source Line"
+  ],
+  "data": [
+    [
+      "storaged -u -p",
+      "I/O perf history (KB/s, most recent first): last 24 hours",
+      "4410 9120 12050",
+      1807
+    ],
+    [
+      "storaged -u -p",
+      "I/O perf history (KB/s, most recent first): last 7 days",
+      "8800 9100 9350",
+      1808
+    ],
+    [
+      "mount",
+      "Primary storage UUID",
+      "null",
+      1853
+    ],
+    [
+      "mount",
+      "Internal storage (null) total size",
+      "68719476736 (65536 MiB)",
+      1855
+    ],
+    [
+      "mount",
+      "CE unlocked users",
+      "[0]",
+      1857
+    ],
+    [
+      "mount",
+      "System unlocked users",
+      "[0]",
+      1858
+    ],
+    [
+      "mount",
+      "Sharing media with parent",
+      "",
+      1859
+    ],
+    [
+      "mount",
+      "User pairs for sharing media",
+      "",
+      1860
+    ],
+    [
+      "diskstats",
+      "Latency",
+      "1ms [512B Data Write]",
+      1875
+    ],
+    [
+      "diskstats",
+      "Recent Disk Write Speed (kB/s)",
+      "20450",
+      1876
+    ],
+    [
+      "diskstats",
+      "Data-Free",
+      "18010020K / 61000700K total = 29% free",
+      1877
+    ],
+    [
+      "diskstats",
+      "Cache-Free",
+      "18010020K / 61000700K total = 29% free",
+      1878
+    ],
+    [
+      "diskstats",
+      "System-Free",
+      "0K / 3120400K total = 0% free",
+      1879
+    ],
+    [
+      "diskstats",
+      "File-based Encryption",
+      "true",
+      1880
+    ],
+    [
+      "diskstats",
+      "App Size",
+      "12100200000",
+      1881
+    ],
+    [
+      "diskstats",
+      "App Data Size",
+      "20300500000",
+      1882
+    ],
+    [
+      "diskstats",
+      "App Cache Size",
+      "3100400000",
+      1883
+    ],
+    [
+      "diskstats",
+      "Photos Size",
+      "810500000",
+      1884
+    ]
+  ]
+}

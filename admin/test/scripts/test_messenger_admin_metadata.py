@@ -59,7 +59,7 @@ class TestMessengerAdminMetadata(unittest.TestCase):
             rows = [dict(zip(headers, row)) for row in raw_rows]
             self.assertEqual(len(rows), 15)
             self.assertEqual(headers[:3], ['Message Timestamp', 'Derived Timestamp',
-                                          'Message Timestamp MS (as stored)'])
+                                          'Event (as stored)'])
             self.assertEqual(sum(r['Message ID'] == 'false' for r in rows), 3)
             self.assertTrue(all(not r['Message ID'].startswith('excluded') for r in rows))
             values = {r['Message ID']: r for r in rows}
@@ -83,15 +83,32 @@ class TestMessengerAdminMetadata(unittest.TestCase):
             self.assertEqual(values['bad-sender']['Sender JSON (as stored)'], '{invalid <sender>')
             self.assertTrue(any('preserved 2 rows with invalid metadata JSON and 1 rows' in str(c)
                                 for c in logs.call_args_list))
-            for source in files:
+            for source, user in zip(files, ('0', '10')):
                 db = sqlite3.connect(source)
                 expected = db.execute('SELECT msg_id,generic_admin_message_extensible_data,sender '
                                       'FROM messages WHERE thread_key="thread" AND '
                                       'generic_admin_message_extensible_data IS NOT NULL').fetchall()
                 db.close()
                 actual = [(r['Message ID'], r['Admin Metadata (as stored)'], r['Sender JSON (as stored)'])
-                          for r in rows if r['Source File'] == str(source.relative_to(directory))]
+                          for r in rows if r['Android User'] == user]
                 self.assertEqual(actual, expected)
+
+    def test_event_and_people_named_by_the_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = create_admin_fixture(directory)[1]
+            db = sqlite3.connect(path)
+            db.execute('CREATE TABLE thread_users(user_key, name)')
+            db.executemany('INSERT INTO thread_users VALUES(?,?)',
+                           [('FACEBOOK:999', 'first person'), ('FACEBOOK:888', 'second person')])
+            db.execute('UPDATE messages SET generic_admin_message_extensible_data=? WHERE msg_id="false"',
+                       (json.dumps({'event': 'an_event', 'caller_id': 999, 'callee_id': '888'}),))
+            db.commit()
+            db.close()
+            headers, rows = run(directory, [path], 'get_fb_threads_calls')
+            row = dict(zip(headers, rows[0]))
+            self.assertEqual([row[name] for name in ('Event (as stored)', 'Metadata Caller Name', 'Metadata Caller ID',
+                                                     'Metadata Callee Name', 'Metadata Callee ID')],
+                             ['an_event', 'first person', 999, 'second person', '888'])
 
 
 if __name__ == '__main__':

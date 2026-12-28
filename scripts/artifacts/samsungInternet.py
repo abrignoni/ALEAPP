@@ -97,7 +97,7 @@ __artifacts_v2__ = {
                        "page thumbnail where one is in the extraction.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Browsers",
         "notes": (
@@ -107,15 +107,15 @@ __artifacts_v2__ = {
             'the page its tab row names, and tabs 1_2 and 1_7 had none. On sharon_a13 5 of 5 and on '
             'sharon_a14 3 of 4 tabs had a thumbnail by that name, not checked against the pages. On the '
             'known-data image the LiteThumbnail and FullScreen folders beside it hold files keyed the same '
-            'way; they are not reported. Date Created and Date Modified are DATE_CREATED and DATE_MODIFIED '
+            'way; they are not reported. DATE_CREATED and Date Modified are the DATE_CREATED and DATE_MODIFIED columns '
             'read as Unix milliseconds. A stored 0, a NULL, a negative or a non-integer time is shown blank. '
             'Date Modified leads the table; what event either column records is not established. The mint log '
             'records four tabs left open at 15:41:55 UTC and two pages opened at 17:37:37 and 17:37:50 UTC, '
             'and TABS held six rows, one per page. No row has TAB_ID 1_4; the Tab Records artifact holds a '
             'closed record for tab 4 (closing time 15:41:54 UTC) and the mint log records one tab closed at '
             '15:41:55 UTC. Five tabs whose pages the mint log places between 15:19 (intents sent before first '
-            'run) and 17:37:37 UTC all had Date Created 17:37:39 UTC, and the tab opened at 17:37:50 UTC had '
-            'Date Created 17:37:50 UTC. On the known-data image BOOKMARKS MODIFIED (3 rows), READINGLIST '
+            'run) and 17:37:37 UTC all had DATE_CREATED 17:37:39 UTC, and the tab opened at 17:37:50 UTC had '
+            'DATE_CREATED 17:37:50 UTC. On the known-data image BOOKMARKS MODIFIED (3 rows), READINGLIST '
             'modified, and TABS DATE_CREATED and DATE_MODIFIED held times of 17:37:39 to 17:37:59 UTC, while '
             'most of the items were made between 15:19 and 15:41 UTC (mint log); those four columns do not by '
             'themselves record when the item was made. TAB_ACTIVATE (as stored) held true on one row (TAB_ID '
@@ -602,7 +602,7 @@ def samsung_internet_tabs(context):
                 row['IS_INCOGNITO'],
                 row['TAB_GROUP_NAME'] or '',
             ))
-    data_headers = (('Date Modified', 'datetime'), ('Date Created', 'datetime'), 'Title', 'URL',
+    data_headers = (('Date Modified', 'datetime'), ('DATE_CREATED', 'datetime'), 'Title', 'URL',
                     ('Thumbnail', 'media'), 'Tab ID', 'Tab Index', 'TAB_ACTIVATE (as stored)',
                     'IS_DELETED (as stored)', 'IS_INCOGNITO (as stored)', 'Group Name')
     return data_headers, data_list, '\n'.join(source_paths)

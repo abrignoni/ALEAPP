@@ -1,0 +1,32 @@
+{
+  "metadata": {
+    "module_name": "bugreportSecurityStorage",
+    "artifact_name": "Bug Report - Unexpected Mounts",
+    "function_name": "bugreport_mount_points",
+    "case_number": "casesynthetic_new",
+    "number_of_columns": 5,
+    "number_of_rows": 0,
+    "total_data_size_bytes": 0,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportSecurityStorage/testdata.bugreportSecurityStorage.bugreport_mount_points.casesynthetic_new.zip",
+    "start_time": "2026-12-21T04:21:21.002858+00:00",
+    "end_time": "2026-12-21T04:21:21.132836+00:00",
+    "run_time_seconds": 0.034249067306518555,
+    "last_commit": {
+      "hash": "6a0472fa760a9bbfed9ea71ce79b31caba6a3d9d",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-11-24T18:22:26-05:00",
+      "message": "Group artifacts into 30 categories"
+    }
+  },
+  "headers": [
+    "Device",
+    "Mount Point",
+    "FS Type",
+    "Options",
+    "Source Line"
+  ],
+  "data": []
+}

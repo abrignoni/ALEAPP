@@ -43,4 +43,5 @@ class TestGarminSpo2RawValues(unittest.TestCase):
             path=Path(root)/'cache-database';sqlite3.connect(path).close()
             with patch.object(garmin,'logfunc') as log:
                 self.assertEqual(garmin.get_garmin_spo2.__wrapped__(Context(root,[str(path)]))[1],[])
-            self.assertTrue(any('no such table: acclimation_pulse_ox_details' in str(call) for call in log.call_args_list))
+            self.assertTrue(any('holds no acclimation_pulse_ox_details table' in str(call) for call in log.call_args_list))
+            self.assertFalse(any('no such table' in str(call) for call in log.call_args_list))

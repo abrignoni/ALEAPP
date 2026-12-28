@@ -44,12 +44,13 @@ _console_write = sys.stdout.write
 import pytz
 import simplekml
 from scripts import blackboxprotobuf
+from PIL import Image, ImageDraw
 import heicreader
 from scripts.filetype import get_signature_bytes, guess_mime, guess_extension
 from functools import wraps
 
 from html import escape as _html_escape
-from scripts.html_safe import esc, safe_local_path
+from scripts.html_safe import esc, is_linked_media, safe_local_path
 from scripts.lavafuncs import lava_process_artifact, lava_insert_sqlite_data, lava_iter_artifact_rows, lava_update_record_count, \
     lava_get_media_item, \
     lava_insert_sqlite_media_item, lava_insert_sqlite_media_references, lava_get_media_references, \
@@ -313,33 +314,143 @@ _HEIC_MIME_TYPES = ('image/heic', 'image/heif')
 _heic_unavailable_logged = False
 
 
+def _heic_unavailable(ex):
+    # Said once per run, not once per image: every HEIC would fail the same way.
+    global _heic_unavailable_logged  # pylint: disable=global-statement
+    if not _heic_unavailable_logged:
+        logfunc(f'HEIC images are attached as they are: heicreader is not available ({ex})')
+        _heic_unavailable_logged = True
+
+
+def _missing_as_stripes(image):
+    '''
+    Put grey stripes where a partly read image has nothing, so that it cannot be taken for a
+    plain area of the photo.
+    '''
+    width, height = image.size
+    size = max(width, height)
+    stripes = Image.new('RGBA', image.size, (236, 236, 236, 255))
+    draw = ImageDraw.Draw(stripes)
+    for x in range(-height, width, max(size // 24, 4)):
+        draw.line((x, height, x + height, 0), fill=(150, 150, 150, 255), width=max(size // 160, 1))
+    stripes.alpha_composite(image)
+    return stripes.convert('RGB')
+
+
 def _heic_to_viewable(source):
     '''
     Decode a HEIC or HEIF image with heicreader and encode it as JPEG, or as PNG when it has
-    transparency, which JPEG cannot hold.
+    transparency, which JPEG cannot hold. Of a damaged image, the part that can be read.
     Args:
         source: A file path, or the image's bytes.
     Returns:
-        (bytes, mime type, extension), or None when the image could not be decoded.
+        (converted, state). converted is (bytes, mime type, extension), or None when nothing could
+        be decoded. state is what heic_state() returns, without the original, or None when this
+        computer cannot decode HEIC, which says nothing about the image.
     '''
-    global _heic_unavailable_logged  # pylint: disable=global-statement
+    state = {'readable': 'all'}
     try:
         image = heicreader.to_pil(source)
     except heicreader.Unavailable as ex:
-        # Said once per run, not once per image: every HEIC would fail the same way.
-        if not _heic_unavailable_logged:
-            logfunc(f'HEIC images are attached as they are: heicreader is not available ({ex})')
-            _heic_unavailable_logged = True
-        return None
-    except (heicreader.HeicReaderError, OSError, ValueError) as ex:
-        logfunc(f'HEIC image could not be converted for display, the original is attached instead: {ex}')
-        return None
+        _heic_unavailable(ex)
+        return None, None
+    except OSError as ex:
+        logfunc(f'HEIC image could not be read, the original is attached instead: {ex}')
+        return None, None
+    except (heicreader.HeicReaderError, ValueError) as ex:
+        reason = ex
+        cut_short = isinstance(ex, heicreader.CutShort)
+        try:
+            part = heicreader.readable_part(source)
+            image = Image.frombytes(part.image.mode, (part.image.width, part.image.height), part.image.pixels)
+        except heicreader.Unavailable as unavailable:
+            _heic_unavailable(unavailable)
+            return None, None
+        except (heicreader.HeicReaderError, OSError, ValueError):
+            # A file cut short is found without a decoder, so ask whether there is one.
+            if not heicreader.available():
+                _heic_unavailable('this computer cannot decode HEIC')
+                return None, None
+            logfunc(f'HEIC image could not be converted for display, the original is attached instead: {reason}')
+            return None, {'readable': 'none', 'damaged': cut_short}
+        missing = part.read < part.tiles
+        state = {'readable': 'part' if missing else 'all', 'damaged': cut_short or missing,
+                 'parts': part.tiles, 'parts_read': part.read}
+        logfunc(f'HEIC image: {part.read} of {part.tiles} parts could be read: {reason}')
+        if missing:
+            image = _missing_as_stripes(image)
     buffer = io.BytesIO()
     if image.mode == 'RGBA':
         image.save(buffer, format='PNG')
-        return buffer.getvalue(), 'image/png', '.png'
+        return (buffer.getvalue(), 'image/png', '.png'), state
     image.save(buffer, format='JPEG', quality=90)
-    return buffer.getvalue(), 'image/jpeg', '.jpg'
+    return (buffer.getvalue(), 'image/jpeg', '.jpg'), state
+
+
+def heic_state(media_item):
+    '''
+    What is known of the conversion of a HEIC media item.
+    Args:
+        media_item: A row of _lava_media_items or _lava_media_info, or None.
+    Returns:
+        A dictionary, empty when the item is no HEIC that was converted or tried:
+        original: path of the original from the report folder, as extraction_path is.
+        readable: 'all', 'part' or 'none'.
+        damaged: True or False, only when the decoder refused the image as a whole.
+        parts, parts_read: how many tiles the image has and how many could be read, when known.
+    '''
+    try:
+        state = json.loads(media_item['metadata'] or '') if media_item else None
+    except ValueError:  # 'not parsed yet', or nothing
+        return {}
+    return state if isinstance(state, dict) and state.get('original') else {}
+
+
+def heic_state_text(state):
+    '''The sentence for the report, or an empty text when the whole image was read.'''
+    damaged = 'Damaged. ' if state.get('damaged') else ''
+    if state.get('parts'):
+        return f"{damaged}{state['parts_read']} of {state['parts']} parts could be read."
+    if state.get('tried') is False:
+        return 'This photo could not be converted on this computer.'
+    if state.get('readable') == 'none':
+        return 'Damaged. No part could be read.' if damaged else 'This photo could not be read.'
+    return ''
+
+
+def _link_or_copy(source, target):
+    '''Hard link a file of the report folder, or copy it where that is not possible.'''
+    try:
+        os.link(source, target)
+    except OSError:
+        shutil.copy2(source, target)
+
+
+def _heic_extension(mimetype):
+    return '.heif' if mimetype == 'image/heif' else '.heic'
+
+
+def _save_heic_original(media_id, mimetype, source_file, data):
+    '''
+    Put the unchanged original beside its converted copy.
+    Args:
+        media_id: The ID of the media.
+        mimetype: The type of the original, which gives the extension. Its own name can end in .jpg.
+        source_file: The staged file, or None for embedded media.
+        data: The bytes of embedded media.
+    Returns:
+        Its path from the report folder.
+    '''
+    output_params = Context.get_output_params()
+    name = f'{media_id}_original{_heic_extension(mimetype)}'
+    target = Path(output_params.media_folder, name)
+    if source_file is None:
+        target.write_bytes(data)
+    elif Path(source_file).resolve().is_relative_to(Path(output_params.output_folder_base).resolve()):
+        _link_or_copy(Path(source_file).resolve(), target)
+    else:
+        shutil.copy2(source_file, target)
+    return f'media/{name}'
 
 
 def _check_in_media(media_id, source_path, is_embedded, name, media_data=None, converted_file_path=None, force_type=None,
@@ -415,14 +526,20 @@ def _check_in_media(media_id, source_path, is_embedded, name, media_data=None, c
 
         # An image sniffed as image/heic, or forced by the caller as image/heic or image/heif,
         # is attached as a JPEG copy (PNG when it has transparency) so the report can show it.
-        # The original stays in the evidence copy, and the media's source path still names it.
         # A caller that passed its own converted file, or forced another type, is left as it
         # asked.
+        # The original goes beside the copy, and heic_state() says where and what was read.
         converted_data = None
+        state = None
         if not converted_file_path and media_item.mimetype in _HEIC_MIME_TYPES:
-            converted = _heic_to_viewable(media_data if is_embedded else str(file_to_copy))
+            converted, state = _heic_to_viewable(media_data if is_embedded else str(file_to_copy))
             if converted is not None:
+                state['original'] = _save_heic_original(
+                    media_id, media_item.mimetype, None if is_embedded else file_to_copy, media_data)
                 converted_data, media_item.mimetype, suffix = converted
+            else:
+                # The report links to it, so the extension is that of its type, not of its name.
+                suffix = _heic_extension(media_item.mimetype)
 
         # 1. Create the canonical media file
         canonical_media_path = Path(output_params.media_folder).joinpath(media_id).with_suffix(suffix)
@@ -437,15 +554,13 @@ def _check_in_media(media_id, source_path, is_embedded, name, media_data=None, c
                 shutil.copy2(file_to_copy, canonical_media_path)
 
         # 2. Create the HTML media file link/copy
-        html_media_path = Path(output_params.html_media_folder).joinpath(media_id).with_suffix(suffix)
-        if not html_media_path.exists():
-            try:
-                html_media_path.hardlink_to(canonical_media_path)
-            except OSError:
-                shutil.copy2(canonical_media_path, html_media_path)
-
         media_item.extraction_path = f"media/{media_id}{suffix}"
         media_item.metadata = "not parsed yet"
+        if state:
+            state.setdefault('original', media_item.extraction_path)
+            media_item.metadata = json.dumps(state)
+            _html_media_copy(state['original'])
+        _html_media_copy(media_item.extraction_path)
         media_item.is_embedded = 1 if is_embedded else 0
         lava_insert_sqlite_media_item(media_item)
 
@@ -513,6 +628,25 @@ def check_in_embedded_media(source_file, data, name="", force_type=None, force_e
                            force_extension=force_extension, force_creation_date=force_creation_date,
                            force_modification_date=force_modification_date)
 
+_html_media_missing = set()
+
+
+def _html_media_copy(extraction_path):
+    '''Make the link or copy of a media file for the HTML report, if it is not there.'''
+    output_params = Context.get_output_params()
+    # Path gives it the separators of the system. The output folder starts with \\?\ on Windows,
+    # and there a path with a / in it is not found.
+    canonical_path = Path(output_params.output_folder_base, extraction_path)
+    html_path = Path(output_params.html_media_folder, canonical_path.name)
+    if html_path.exists():
+        return
+    if canonical_path.exists():
+        _link_or_copy(canonical_path, html_path)
+    elif canonical_path not in _html_media_missing:
+        # Once for each file: many rows can name the same one.
+        _html_media_missing.add(canonical_path)
+        logfunc(f'The HTML report cannot show {extraction_path}: the file is not in the report folder')
+
 def html_media_tag(media_path, mimetype, style, title=''):
     def relative_paths(source):
         # HTML report is in <report_folder>/_HTML/<artifact_name>.html
@@ -527,6 +661,9 @@ def html_media_tag(media_path, mimetype, style, title=''):
     # fallback link text. Before this, a crafted attachment filename broke out of the
     # title attribute and ran in the examiner's report (CWE-79).
     filename = esc(Path(media_path).name)
+    # An SVG or HTML file opened from its link can run a script on the examiner's computer, so
+    # only a short list of types is linked. A thumbnail runs no script.
+    linked = is_linked_media(Path(media_path).name)
     media_path = safe_local_path(relative_paths(media_path))
 
     if mimetype is None:
@@ -535,12 +672,40 @@ def html_media_tag(media_path, mimetype, style, title=''):
         thumb = f'<video width="320" height="240" controls="controls"><source src="{media_path}" type="video/mp4" preload="none">Your browser does not support the video tag.</video>'
     elif 'image' in mimetype:
         image_style = esc(style) if style else "max-height:300px; max-width:400px;"
-        thumb = f'<a href="{media_path}" target="_blank"><img title="{esc(title)}"  src="{media_path}" style="{image_style}"></img></a>'
+        thumb = f'<img title="{esc(title)}"  src="{media_path}" style="{image_style}"></img>'
+        if linked:
+            thumb = f'<a href="{media_path}" target="_blank">{thumb}</a>'
+        else:
+            thumb += f'<br>media/{filename}'
     elif 'audio' in mimetype:
         thumb = f'<audio controls><source src="{media_path}" type="audio/ogg"><source src="{media_path}" type="audio/mpeg">Your browser does not support the audio element.</audio>'
-    else:
+    elif linked:
         thumb = f'<a href="{media_path}" target="_blank"> Link to {filename} file</a>'
+    else:
+        thumb = f'media/{filename} (not linked: a browser could run it as a web page)'
     return thumb
+
+def _html_media_cell(media_item, style):
+    '''
+    The HTML for one media item in a report cell. For a HEIC that was converted or tried, also
+    what could be read of it and a link to the original. One that could not be tried is no picture
+    here either: most browsers cannot show HEIC.
+    '''
+    _html_media_copy(media_item['extraction_path'])
+    state = heic_state(media_item)
+    if not state and media_item['type'] in _HEIC_MIME_TYPES:
+        state = {'readable': 'none', 'original': media_item['extraction_path'], 'tried': False}
+    html_code = '' if state.get('readable') == 'none' else html_media_tag(
+        media_item['extraction_path'], media_item['type'], style, media_item['name'])
+    if not state:
+        return html_code
+    _html_media_copy(state['original'])
+    text = heic_state_text(state)
+    if text:
+        html_code += ('<div style="border:2px solid #b45309; padding:2px 6px; margin-top:4px; '
+                      f'max-width:400px; font-weight:bold;">{esc(text)}</div>')
+    link = safe_local_path(f"media/{Path(state['original']).name}")
+    return f'{html_code}<div style="font-size:12px;"><a href="{link}" target="_blank">Original (HEIC)</a></div>'
 
 def get_data_list_with_media(media_header_info, data_list):
     ''' 
@@ -550,9 +715,6 @@ def get_data_list_with_media(media_header_info, data_list):
     '''
     html_data_list = []
     txt_data_list = []
-
-    # Get the correct output paths from the context
-    output_params = Context.get_output_params()
 
     for data in data_list:
         html_row = list(data)
@@ -576,21 +738,8 @@ def get_data_list_with_media(media_header_info, data_list):
                 if not (media_item and media_item['extraction_path']):
                     continue
 
-                # Construct the full, absolute path to the canonical media file
-                canonical_path = os.path.join(output_params.output_folder_base, media_item['extraction_path'])
-
-                # Construct the full, absolute path for the HTML link destination
-                html_path = os.path.join(output_params.html_media_folder, Path(canonical_path).name)
-
-                # Create the link/copy for the HTML report if it doesn't exist
-                if os.path.exists(canonical_path) and not os.path.exists(html_path):
-                    try:
-                        os.link(canonical_path, html_path)
-                    except OSError:
-                        shutil.copy2(canonical_path, html_path)
-
                 # Generate the HTML tag and add the path for the text report
-                html_code += html_media_tag(media_item['extraction_path'], media_item['type'], style, media_item['name'])
+                html_code += _html_media_cell(media_item, style)
                 path_list.append(media_item['extraction_path'])
 
             # Assign the generated values to the rows
@@ -611,8 +760,6 @@ def iter_data_list_with_media(media_header_info, data_list, html_output=False):
     """
     Stream rows with media reference columns converted for the requested output.
     """
-    output_params = Context.get_output_params()
-
     for data in data_list:
         row = list(data)
 
@@ -631,18 +778,8 @@ def iter_data_list_with_media(media_header_info, data_list, html_output=False):
                 if not (media_item and media_item['extraction_path']):
                     continue
 
-                canonical_path = os.path.join(output_params.output_folder_base, media_item['extraction_path'])
-                html_path = os.path.join(output_params.html_media_folder, Path(canonical_path).name)
-
-                if os.path.exists(canonical_path) and not os.path.exists(html_path):
-                    try:
-                        os.link(canonical_path, html_path)
-                    except OSError:
-                        shutil.copy2(canonical_path, html_path)
-
                 if html_output:
-                    html_code += html_media_tag(
-                        media_item['extraction_path'], media_item['type'], style, media_item['name'])
+                    html_code += _html_media_cell(media_item, style)
                 else:
                     path_list.append(media_item['extraction_path'])
 
@@ -715,6 +852,7 @@ def artifact_processor(func):
         artifact_name = artifact_info.get('name', func_name)
         category = artifact_info.get('category', '')
         description = artifact_info.get('description', '')
+        notes = artifact_info.get('notes', '')
         icon = artifact_info.get('artifact_icon', '')
         html_columns = artifact_info.get('html_columns', [])
         multiline_columns = artifact_info.get('multiline_columns', ())
@@ -864,7 +1002,7 @@ def artifact_processor(func):
 
                 if check_output_types('html', output_types):
                     report = artifact_report.ArtifactHtmlReport(artifact_name)
-                    report.start_artifact_report(report_folder, safe_artifact_name, description)
+                    report.start_artifact_report(report_folder, safe_artifact_name, description, notes)
                     report.add_script()
                     full_data_locations = []
                     if check_output_types('lava', output_types):
@@ -1577,6 +1715,45 @@ def timeline(report_folder, tlactivity, data_list, data_headers):
     db.commit()
     db.close()
 
+def _kml_zero(value):
+    '''Whether a coordinate is zero: a number equal to 0, or text that reads as one.'''
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float)):
+        return value == 0
+    if isinstance(value, str):
+        try:
+            return float(value) == 0
+        except ValueError:
+            return False
+    return False
+
+
+def _kml_number(value):
+    '''Whether a coordinate is a number from -180 to 180, or text that reads as one.'''
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return False
+    try:
+        return -180 <= float(value) <= 180
+    except ValueError:
+        return False
+
+
+def _kml_has_point(lat, lon):
+    '''Whether a row is plotted. A zero coordinate is a point on the equator or the prime
+    meridian, plotted when the other coordinate is a number (or text that reads as one) and
+    not also zero: apps commonly write 0, 0, as numbers or as text, when they have no fix.
+    Other rows are plotted when both coordinates are set, as before. Blank, None and
+    boolean coordinates are left out.'''
+    if isinstance(lat, bool) or isinstance(lon, bool):
+        return False
+    if _kml_zero(lat):
+        return _kml_number(lon) and not _kml_zero(lon)
+    if _kml_zero(lon):
+        return _kml_number(lat)
+    return bool(lat and lon)
+
+
 def kmlgen(report_folder, kmlactivity, data_list, data_headers):
     if 'Longitude' not in data_headers or 'Latitude' not in data_headers:
         return
@@ -1588,7 +1765,7 @@ def kmlgen(report_folder, kmlactivity, data_list, data_headers):
         lon = modifiedDict['Longitude']
         lat = modifiedDict['Latitude']
         times_header = "Timestamp"
-        if lat and lon:
+        if _kml_has_point(lat, lon):
             pnt = kml.newpoint()
             times = modifiedDict.get('Timestamp','N/A')
             if times == 'N/A':
@@ -1958,6 +2135,9 @@ def abxread(in_path,
 
     class AbxReader:
         MAGIC = b"ABX\x00"
+        # Two 3-byte surrogates that stand for one character above U+FFFF, and any single surrogate.
+        SURROGATE_PAIR = re.compile(rb"\xed[\xa0-\xaf][\x80-\xbf]\xed[\xb0-\xbf][\x80-\xbf]")
+        SURROGATE = re.compile(rb"\xed[\xa0-\xbf][\x80-\xbf]")
 
         def _read_raw(self, length):
             buff = self._stream.read(length)
@@ -1969,9 +2149,11 @@ def abxread(in_path,
             buff = self._read_raw(1)
             return buff[0]
 
-        def _read_short(self):
+        def _read_unsigned_short(self):
+            # Lengths and interned references are unsigned: FastDataInput.java in frameworks/base at
+            # cebf5c06997b64f4e47a1611edb5f97044509d76 (Android 12), lines 131 and 156.
             buff = self._read_raw(2)
-            return struct.unpack(">h", buff)[0]
+            return struct.unpack(">H", buff)[0]
 
         def _read_int(self):
             buff = self._read_raw(4)
@@ -1990,15 +2172,38 @@ def abxread(in_path,
             return struct.unpack(">d", buff)[0]
 
         def _read_string_raw(self):
-            length = self._read_short()
-            if length < 0:
-                raise ValueError(f"Negative string length at offset {self._stream.tell() - 2}")
-            buff = self._read_raw(length)
-            return buff.decode("utf-8")
+            length = self._read_unsigned_short()
+            return self._decode_string(self._read_raw(length))
+
+        @staticmethod
+        def _join_surrogates(match):
+            text = match.group().decode("utf-8", "surrogatepass")
+            return text.encode("utf-16-le", "surrogatepass").decode("utf-16-le").encode("utf-8")
+
+        def _decode_string(self, buff):
+            """
+            Decode a string as Android writes it: UTF-8, except that a NUL is C0 80 and half of a surrogate
+            pair on its own is 3 bytes (ConvertUtf16ToModifiedUtf8 in ART, libdexfile/dex/utf.cc at
+            8d44c3d61d4bde412f06190cd4acc4afc2ea469c, Android 12). Java's own modified UTF-8 also writes a
+            character above U+FFFF as two 3-byte surrogates, so a pair is joined.
+
+            Whatever is still not a character becomes U+FFFD and the string is counted in replaced_strings.
+            """
+            try:
+                return buff.decode("utf-8")
+            except UnicodeDecodeError:
+                pass
+            buff = self.SURROGATE_PAIR.sub(self._join_surrogates, buff.replace(b"\xc0\x80", b"\x00"))
+            try:
+                return buff.decode("utf-8")
+            except UnicodeDecodeError:
+                self.replaced_strings += 1
+                # Python cannot write a lone surrogate to a report or a database.
+                return self.SURROGATE.sub("\ufffd".encode("utf-8"), buff).decode("utf-8", "replace")
 
         def _read_interned_string(self):
-            reference = self._read_short()
-            if reference == -1:
+            reference = self._read_unsigned_short()
+            if reference == 0xffff:
                 value = self._read_string_raw()
                 self._interned_strings.append(value)
             else:
@@ -2008,6 +2213,7 @@ def abxread(in_path,
         def __init__(self, stream: typing.BinaryIO):
             self._interned_strings = []
             self._stream = stream
+            self.replaced_strings = 0
 
         def read(self, *, is_multi_root=False):
             """
@@ -2144,11 +2350,11 @@ def abxread(in_path,
                     elif data_type == DataType.TYPE_STRING_INTERNED:
                         value = self._read_interned_string()
                     elif data_type == DataType.TYPE_BYTES_HEX:
-                        length = self._read_short()  # is this safe?
+                        length = self._read_unsigned_short()
                         value = self._read_raw(length)
                         value = value.hex()  # skip this step for dict
                     elif data_type == DataType.TYPE_BYTES_BASE64:
-                        length = self._read_short()  # is this safe?
+                        length = self._read_unsigned_short()
                         value = self._read_raw(length)
                         value = base64.encodebytes(value).decode().strip()
                     else:
@@ -2171,6 +2377,9 @@ def abxread(in_path,
     with open(in_path, "rb") as f:
         reader = AbxReader(f)
         doc = reader.read(is_multi_root=multi_root)
+        if reader.replaced_strings:
+            logfunc(f'{Context.get_relative_path(str(in_path))}: {reader.replaced_strings} stored string(s) held bytes '
+                    'that are not readable text. Each unreadable part is shown as U+FFFD.')
         # print(etree.tostring(doc.getroot()).decode())
     return doc
 

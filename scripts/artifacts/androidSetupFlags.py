@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "the history entries of the secure and global settings for those names, and the setup properties of the persistent property store.",
         "author": "@danjethh, Claude",
         "creation_date": "2026-10-27",
-        "last_update_date": "2026-12-04",
+        "last_update_date": "2026-12-10",
         "requirements": "none",
         "category": "Device Information",
         "notes": "Sources: settings_secure.xml of each Android user (plain XML, or the binary ABX form, read with the ABX reader of the "
@@ -79,7 +79,7 @@ from scripts.ilapfuncs import artifact_processor, logfunc
 MAX_FILE_BYTES = 16 * 1024 * 1024
 
 SETUP_HEADERS = (('Time (UTC)', 'datetime'), 'Time As Stored', 'Setting', 'Value', 'Written By', 'Record', 'Old Value',
-                 'Default Value', 'Namespace', 'User', 'Location', 'Source File')
+                 'Default Value', 'Namespace', 'User', 'Location')
 
 
 def read_text(path):
@@ -165,4 +165,6 @@ def android_setup_flags(context):
             found = settings_rows(path, label)
             sources.append(label)
             rows += found
-    return SETUP_HEADERS, rows, '\n'.join(sources)
+    # The row builders end each row with its file's path; the report drops it, since Namespace,
+    # User and Record already tell the files apart.
+    return SETUP_HEADERS, [row[:-1] for row in rows], '\n'.join(sources)

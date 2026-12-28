@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "and was not tested.",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-03",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-08",
         "requirements": "none",
         "category": "Productivity",
         "sample_data": {
@@ -50,11 +50,9 @@ __artifacts_v2__ = {
                  "The note_ancestors table holds the same tree as a closure table and is not "
                  "reported separately. The searches table held four saved searches on the tested "
                  "device, all of which are the app's shipped defaults, so it is not parsed. "
-                 "Title leads this table rather than Created because a note can carry no Created "
-                 "value, and Created was filled on 1 "
-                 "of the 35 tested "
-                 "rows, the one note added by hand. Sorting by Created would therefore hide most "
-                 "of the notebook.",
+                 "Created leads the table. It was filled on 1 of the 35 tested rows, the one "
+                 "note added by hand, so a row can have a blank first column, and a note "
+                 "without it has an empty time on the timeline.",
         "paths": ('*/com.orgzlyrevived/databases/orgzly.db*', '*/com.orgzly/databases/orgzly.db*'),
         "output_types": "standard",
         "artifact_icon": "check-square",
@@ -146,7 +144,7 @@ def orgzly_notes(context):
         records = get_sqlite_db_records(db_path, query)
         for r in records:
             data_list.append((
-                r[1] or '', _ms(r[0]), r[2] or '', r[3] or '', r[4] or '',
+                _ms(r[0]), r[1] or '', r[2] or '', r[3] or '', r[4] or '',
                 r[6] or '', r[7] or '', _stored(r[8]), r[9] or '', _stored(r[10]),
                 r[5] or '', r[11], r[12] or '', r[13],
                 context.get_relative_path(db_path)))
@@ -154,7 +152,7 @@ def orgzly_notes(context):
             sources.append(db_path)
 
     data_headers = (
-        'Title', ('Created', 'datetime'), 'State (as stored)', 'Tags', 'Priority',
+        ('Created', 'datetime'), 'Title', 'State (as stored)', 'Tags', 'Priority',
         'Notebook', 'Scheduled (Org string)', 'Scheduled Timestamp (ms, as stored)',
         'Deadline (Org string)', 'Deadline Timestamp (ms, as stored)', 'Content', 'Level',
         'Parent Note ID', 'Note ID', 'Source File')

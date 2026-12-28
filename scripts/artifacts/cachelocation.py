@@ -4,15 +4,37 @@ __artifacts_v2__ = {
         "description": "Parses the records of the Google location cache files cache.cell and cache.wifi: accuracy, confidence, latitude, longitude and a time read as Unix milliseconds. The record layout follows the forensic blog post 'Decoding cache.cell and cache.wifi files' (forensics.spreitzenbarth.de, 28 October 2011), which describes cache.wifi as a Wi-Fi router database with the MAC and GPS position of the router and cache.cell as a database of mobile cells and their GPS position. Each record is keyed in the file by an identifier reported as reversible hex. The coordinates are reported as stored and are not established here as positions of the device.",
         "author": "@markmckinnon, @AlexisBrignoni, Codex",
         "creation_date": "2021-03-17",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-21",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "Key (hex) retains the length-prefixed bytes without identifier interpretation. "
                  "The existing entries*32 < file size guard is retained; it is not a full format validation. "
-                 "Short records are diagnosed and already decoded records retained. No version-specific layout claim is added.",
+                 "Short records are diagnosed and already decoded records retained. No version-specific layout claim is added. "
+                 "None of the listed images holds either file, so no row of this artifact was seen on one.",
         "paths": ('*/com.google.android.location/files/cache.cell/cache.cell', '*/com.google.android.location/files/cache.wifi/cache.wifi'),
         "output_types": "standard",
         "artifact_icon": "map-pin",
+        "sample_data": {
+            "anne_a15": "Android 15 | 0 rows (no com.google.android.location folder in the image)",
+            "cookbook_a11": "Android 11 | 0 rows (no com.google.android.location folder in the image)",
+            "dragna_pixel9a_a16": "Android 16 | 0 rows (no com.google.android.location folder in the image)",
+            "galaxys10_a10": "Android 10 | 0 rows (no com.google.android.location folder in the image)",
+            "hc_pixel8pro_a17": "Android 17 | 0 rows (no com.google.android.location folder in the image)",
+            "hickman_a13": "Android 13 | 0 rows (no com.google.android.location folder in the image)",
+            "kevin_pocox7_a15": "Android 15 | 0 rows (no com.google.android.location folder in the image)",
+            "pixel3_a11": "Android 11 | 0 rows (no com.google.android.location folder in the image)",
+            "pixel3_a12": "Android 12 | 0 rows (no com.google.android.location folder in the image)",
+            "pixel7a_a14": "Android 14 | 0 rows (no com.google.android.location folder in the image)",
+            "russell_a14": "Android 14 | 0 rows (no com.google.android.location folder in the image)",
+            "russell_pixel6a_a13": "Android 13 | 0 rows (no com.google.android.location folder in the image)",
+            "s20fe_a13": "Android 13 | 0 rows (no com.google.android.location folder in the image)",
+            "samsung_a166u_a16_known_20261117": "Android 16 | 0 rows (no com.google.android.location folder in the image)",
+            "samsunga53_a14": "Android 14 | 0 rows (no com.google.android.location folder in the image)",
+            "samsungs20_a13": "Android 13 | 0 rows (no com.google.android.location folder in the image)",
+            "sharon_a13": "Android 13 | 0 rows (no com.google.android.location folder in the image)",
+            "sharon_a14": "Android 14 | 0 rows (no com.google.android.location folder in the image)",
+            "userb2_a13": "Android 13 | 0 rows (no com.google.android.location folder in the image)",
+        },
     }
 }
 

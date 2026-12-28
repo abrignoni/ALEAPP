@@ -52,12 +52,15 @@ image whatever the case of its letters, because those filesystems look names up 
 way by default. An NTFS directory marked case sensitive can hold two names that differ
 only in case, and a pattern then matches both. The Windows XP image in the corpus
 (cfreds_hacking_case_winxp) stores ``WINDOWS/system32`` where the artifact patterns
-say ``Windows/System32``; on Windows, where ``os.path.normcase`` lowers both sides,
-it already matched. Logical evidence (AD1, L01, Lx01) is matched exactly. Every other
-volume, APFS, HFS+, ext4, XFS, Btrfs, F2FS, QNX and the rest, is matched exactly as
-before, so a pattern must match a name there in its stored case. An APFS or HFS+
-volume can be case insensitive too (qnxprobe reports it); the seeker does not fold
-those.
+say ``Windows/System32``. Logical evidence (AD1, L01, Lx01) is matched the same way
+under a folder that holds the root of a Windows volume (search_files'
+windows_volume_roots, which the zip, tar and folder seekers use too), and exactly
+everywhere else. Every other volume, APFS, HFS+, ext4, XFS, Btrfs, F2FS, QNX and the
+rest, is matched exactly, so a pattern must match a name there in its stored case. An
+APFS or HFS+ volume can be case insensitive too (qnxprobe reports it); the seeker does
+not fold those. None of this depends on the examiner's machine: names are compared
+through search_files' match_form, which keeps their case on every host, where
+``os.path.normcase``, used before, lowered both sides on Windows only.
 
 An NTFS alternate data stream is a member too, named ``<file>:<stream>`` as
 Windows names it (``.../Downloads/setup.exe:Zone.Identifier``,
@@ -114,12 +117,11 @@ import os
 import re
 import sys
 import time as timex
-from fnmatch import _compile_pattern
-
 from scripts.ilapfuncs import logfunc, sanitize_file_path
 from scripts.search_files import (FileInfo, FileSeekerBase, PEEK_SIZE, PeekedFile, TIME_SOURCE_EXFAT,
-                                  TIME_SOURCE_FAT, TIME_SOURCE_FILE_SYSTEM, _required_literal, normcase,
-                                  staged_times)
+                                  TIME_SOURCE_FAT, TIME_SOURCE_FILE_SYSTEM, _IndexedNames, _PathPattern,
+                                  log_windows_volume_roots, match_form, staged_times,
+                                  windows_volume_roots)
 
 # qnxprobe reaches its acquisition reader with a bare ``import ewfprobe``,
 # falling back to a sys.path insert of its own directory when that fails.
@@ -1588,12 +1590,10 @@ def volume_times(walker, node, modified, accessed, created, recorded=None):
     APFS, HFS+ and Btrfs readers give all four, the change time among them, as
     (seconds, nanoseconds) pairs (times), and the record takes all four from
     there, the nanoseconds kept, with ``modified`` used only when times() gives
-    nothing for the node. times() reads the modification time as
-    the file system defines it where entry() does not: an ext inode's signed
-    seconds with the epoch bits of its extra field (entry() reads the 32 bits
-    unsigned), an HFS+ record flagged for expanded times as Unix seconds (entry()
-    always counts from 1904), and an APFS time to the nanosecond (entry() keeps
-    whole seconds and gives 0 for one before 1970-01-01 00:00:01 or from 2100 on).
+    nothing for the node. times() keeps the nanoseconds, where entry() keeps whole
+    seconds. Both read an ext inode's signed seconds with the epoch bits of its
+    extra field, an HFS+ record flagged for expanded times as Unix seconds, and an
+    APFS time as signed.
     A time times() gives as None (an ext inode with no creation time, an HFS+ date
     stored as 0) stays empty; a time stored as 0 is read as none, as for every
     disk image reader (staged_times). HFS+ also stores a backup date, which has no
@@ -1668,7 +1668,7 @@ def directory_entry_readings(walker, recorded):
     return dict(readings, utc_offsets=offsets or None, no_zone_source=source)
 
 
-class FileSeekerRaw(FileSeekerBase):
+class FileSeekerRaw(_IndexedNames, FileSeekerBase):
     """Search a raw disk image or an acquisition and stage the files that match.
 
     Built the way FileSeekerZip is, and used the same way by the run: ``search``
@@ -1752,7 +1752,6 @@ class FileSeekerRaw(FileSeekerBase):
         # the "<volume>/" prefixes of the volumes whose names are matched whatever their case
         self._folding_prefixes = ()
         # member: its match target lowercased, built on first search and reused by the next
-        self._folded_targets = {}
         self._too_deep = 0
         self._renamed = 0
         # staged path: zero bytes read in place of acquisition data that ran out
@@ -2088,6 +2087,10 @@ class FileSeekerRaw(FileSeekerBase):
                     f"{image.encryption.get('container', '')})")
         started = timex.monotonic()
         files, dirs, streams, left_out = self._walk_logical(image)
+        # logical evidence of a Windows volume is matched as its disk would be
+        roots = windows_volume_roots(self.name_list)
+        log_windows_volume_roots(roots)
+        self._folding_prefixes += roots + tuple('/' + root for root in roots)
         logfunc(f'  walked {name}: {files:,} files, {dirs:,} folders in '
                 f'{timex.monotonic() - started:.1f}s')
         if streams:
@@ -2423,50 +2426,48 @@ class FileSeekerRaw(FileSeekerBase):
 
     # ---- searching and staging ----------------------------------------------
 
+    def _match_entries(self):
+        """(target, folds) for each member of ``name_list``, for the name index.
+
+        A member is matched by its path in the evidence, which a renamed member
+        keeps (``_member_source``), and compared whatever its case when the member
+        itself sits under one of ``_folding_prefixes``: the roots of logical evidence
+        are in match form, and an AD1 or L01 name can hold a \\ (a folder label such
+        as C:\\). The lists this reads are complete once the image is open."""
+        prefixes = self._folding_prefixes
+        source = self._member_source
+        for member in self.name_list:
+            folds = bool(prefixes) and match_form(member).startswith(prefixes)
+            yield 'root/' + match_form(source.get(member, member)), folds
+
     def _matching_members(self, filepattern):
         """The members ``filepattern`` matches, in listing order. search() and peek()
         both match through here, so the two can never disagree on what a pattern names.
 
-        Every member is tried against every pattern, and a volume holds hundreds of
-        thousands of names, so a name that cannot match is set aside before the pattern
-        runs: the longest literal piece of the pattern (``_required_literal``, the test
-        the zip seeker makes) has to occur in the name, both lowercased. That is a
-        necessary condition for either match below. The case-folded match runs on the
-        lowercased name itself, and an ASCII piece found case for case in a name is found
-        again once both are lowercased. A piece holding any other character is not used,
-        since Unicode lowercasing can depend on the letters around it."""
-        pat = _compile_pattern(normcase(filepattern))
-        folded = _compile_pattern(normcase(filepattern).lower())
-        required = _required_literal(normcase(filepattern).lower())
-        if not required.isascii():
-            required = ''
-        folded_targets = self._folded_targets
-        root = normcase("root/")
-        members = self.name_list
+        ``name_list`` is matched through the name index (search_files' _NameIndex),
+        which finds the members holding the pattern's longest literal piece with one
+        string search and matches only those, as _PathPattern.matches does. The
+        streams, directory indexes, free space and deleted files are added only for
+        a pattern that names them, after ``name_list``, and are matched one by one."""
+        pattern = _PathPattern(filepattern)
+        for position in self._matching_positions(pattern):
+            yield self.name_list[position]
+        extra = []
         if self.stream_list and names_a_stream(filepattern):
-            members = self.name_list + self.stream_list
+            extra += self.stream_list
         if self.index_list and names_a_directory_index(filepattern):
-            members = members + self.index_list
+            extra += self.index_list
         if self.free_list and names_free_space(filepattern):
-            members = members + self.free_list
+            extra += self.free_list
         if names_deleted(filepattern):
             if self.deleted_list is None:
                 self._list_deleted()
-            members = members + self.deleted_list
-        for member in members:
-            # matched by its path in the evidence, which a renamed member keeps
-            lowered = folded_targets.get(member)
-            if lowered is None:
-                lowered = folded_targets[member] = (
-                    root + normcase(self._member_source.get(member, member))).lower()
-            if required and required not in lowered:
-                continue
-            if self._folding_prefixes and member.startswith(self._folding_prefixes):
-                if folded(lowered) is None:
-                    continue
-            elif pat(root + normcase(self._member_source.get(member, member))) is None:
-                continue
-            yield member
+            extra += self.deleted_list
+        prefixes = self._folding_prefixes
+        for member in extra:
+            folds = bool(prefixes) and match_form(member).startswith(prefixes)
+            if pattern.matches('root/' + match_form(self._member_source.get(member, member)), folds):
+                yield member
 
     def search(self, filepattern, return_on_first_hit=False, force=False):
         if filepattern in self.searched and not force:

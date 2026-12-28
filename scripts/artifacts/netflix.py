@@ -139,7 +139,7 @@ __artifacts_v2__ = {
                  "a separate populated extraction.",
         "paths": ('*/com.netflix.mediaclient/databases/OfflineDb*',
                   '*/com.netflix.mediaclient/files/img/of/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "movie",
         "sample_data": {
             "anne_a15": "Android 15 | com.netflix.mediaclient | 0 rows",
@@ -170,7 +170,7 @@ __artifacts_v2__ = {
         "paths": ('*/com.netflix.mediaclient/databases/OfflineDb*',
                   '*/com.netflix.mediaclient/databases/apollo_cache_v1_*',
                   '*/com.netflix.mediaclient/files/img/of/*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "users",
         "sample_data": {
             "anne_a15": "Android 15 | com.netflix.mediaclient | 0 rows",
@@ -200,7 +200,7 @@ __artifacts_v2__ = {
                  "those entries record a checked absence; the row producing path was "
                  "exercised against a separate populated extraction.",
         "paths": ('*/com.netflix.mediaclient/databases/apollo_cache_v1_*',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "device-tv",
         "sample_data": {
             "anne_a15": "Android 15 | com.netflix.mediaclient | 0 rows",
@@ -233,7 +233,7 @@ __artifacts_v2__ = {
         "paths": ('*/com.netflix.mediaclient/files/img/of/*',
                   '*/com.netflix.mediaclient/databases/OfflineDb*',
                   '*/com.netflix.mediaclient/databases/apollo_cache_v1_*'),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "photo",
         "sample_data": {
             "anne_a15": "Android 15 | com.netflix.mediaclient | 0 rows",
@@ -308,7 +308,7 @@ __artifacts_v2__ = {
                  "excluded here. Values are reported as stored, including the JSON "
                  "ones, which are left unparsed.",
         "paths": ('*/com.netflix.mediaclient/shared_prefs/nfxpref.xml',),
-        "output_types": "standard",
+        "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "settings",
         "sample_data": {
             "anne_a15": "Android 15 | com.netflix.mediaclient | 31 rows",

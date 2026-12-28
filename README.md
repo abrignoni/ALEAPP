@@ -82,7 +82,7 @@ same virtual environment. It installs the pinned build tools, then `requirements
 
 ```
 python packaging/build.py exe          # dist/ALEAPP/, and dist/ALEAPP.app on macOS
-python packaging/build.py smoke        # run what it built, without opening a window
+python packaging/build.py smoke        # run what it built; on Windows its window opens briefly
 python packaging/build.py installer    # Windows: Inno Setup installer; macOS: .dmg; Linux: AppImage
 python packaging/build.py linux-packages  # Linux: .deb and .rpm around dist/ALEAPP/ (dpkg-deb, rpmbuild)
 ```
@@ -290,24 +290,39 @@ If your extraction cannot be shared, open the PR anyway and say so. A fixture ca
 cut from a public research image instead, or the real file can be sanitized by hand. The
 review does not stop while we work that out.
 
+### HEIC images
+
+ALEAPP shows HEIC images with the decoder of the computer it runs on. Without one, the original
+file is attached instead, and the report and the log say so.
+
+- macOS: nothing to install.
+- Windows: install the HEIF Image Extensions and the HEVC Video Extensions from the Microsoft Store.
+- Ubuntu 24.04, Debian 13 and newer: `sudo apt install libheif1 libheif-plugin-libde265`
+- Ubuntu 22.04 and Debian 12: `sudo apt install libheif1`
+- Fedora: `sudo dnf install libheif-freeworld`, after adding
+  [RPM Fusion free](https://rpmfusion.org/Configuration)
+
+The report links the original below each converted image. When the decoder refuses a damaged HEIC, the
+parts that can still be read are shown, with stripes where parts are missing and the number of parts read.
+
+A damaged HEIC can come out as a picture that is partly wrong with no error, above all on Linux.
+[heicreader's README](https://github.com/abrignoni/heicreader#damaged-files) has the measurements.
+
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/).
-
-The Windows builds are not signed yet. ALEAPP is applying to SignPath Foundation's free code
-signing program for open source projects, and this policy applies to every Windows release
-signed under it.
+Windows releases after v2026.5.0 are signed with
+[Azure Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/), Microsoft's
+signing service. The publisher Windows shows is Alexis Brignoni, the maintainer of the LEAPPs.
 
 The Windows executables attached to
 [GitHub Releases](https://github.com/abrignoni/ALEAPP/releases) are built from this
-repository by GitHub Actions, on GitHub-hosted runners
-([`release.yml`](.github/workflows/release.yml)). Under this policy, SignPath signs only
-what that workflow built. The macOS disk images are signed separately, with an Apple
-Developer ID, and notarised by Apple.
+repository by GitHub Actions, on GitHub-hosted runners, and signed in the same run
+([`release.yml`](.github/workflows/release.yml)). In this repository
+only the `signing` environment can use the certificate, from `main` or a version tag. The
+macOS disk images are signed separately, with an Apple Developer ID, and notarised by Apple.
 
-SignPath signs `aleapp.exe`, the single-file program in the portable zip. Third-party files
-packed inside it are not signed on their own.
+What is signed is `aleapp.exe`, the single-file program in the portable zip. Third-party
+files packed inside it are not signed on their own.
 
 ### Team roles
 
@@ -318,7 +333,7 @@ packed inside it are not signed on their own.
   [@Johann-PLW](https://github.com/Johann-PLW)
 
 Changes proposed by people who are not committers are reviewed by a committer before they
-are merged. Every release signing request is approved by an approver.
+are merged. A release is built as a draft, and an approver publishes it.
 
 ### Privacy policy
 
@@ -347,7 +362,7 @@ used: the name and the version.
 ## Licence
 
 ALEAPP's code is under the MIT licence (`LICENSE`). To show HEIC images the packaged programs on
-the releases page include heicreader, which is MIT and built from MIT and BSD-3-Clause code. Its
+the releases page include heicreader, which is MIT and built from MIT, BSD-3-Clause and Apache-2.0 code. Its
 licence texts are in [`LICENSES/`](LICENSES/THIRD-PARTY-NOTICES.md). Every packaged program also
 carries, in `LICENSES/bundled/`, the licence of each Python package it holds and of each library it takes from the build machine, and names the ones
 under copyleft terms, such as simplekml (LGPL), with a link to their source.

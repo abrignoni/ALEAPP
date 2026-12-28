@@ -607,9 +607,6 @@ NetInterface = collections.namedtuple(
     'NetInterface', 'index name linked flags mtu qdisc state mode group qlen link_type link_address broadcast extra '
                     'rx_bytes rx_packets rx_errors rx_dropped rx_overrun rx_mcast tx_bytes tx_packets tx_errors tx_dropped '
                     'tx_carrier tx_collisions line')
-InterfaceCounters = collections.namedtuple(
-    'InterfaceCounters', 'name rx_bytes rx_packets rx_errs rx_drop rx_fifo rx_frame rx_compressed rx_multicast tx_bytes '
-                         'tx_packets tx_errs tx_drop tx_fifo tx_colls tx_carrier tx_compressed line')
 _LINK_HEAD = re.compile(r'^(\d+): ([^:\s]+?)(?:@([^:\s]*))?: <([^>]*)> mtu (\d+)(.*)$')
 _LINK_LINE = re.compile(r'^\s+link/(\S+)\s*(\S*)(?:\s+brd\s+(\S+))?(.*)$')
 _LINK_KEYS = ('qdisc', 'state', 'mode', 'group', 'qlen')
@@ -676,20 +673,6 @@ class InterfacesReader(NetReader):
 
     def finish(self):
         self._flush()
-
-
-class InterfaceCountersReader(NetReader):
-    """The per-interface counters of the NETWORK DEV INFO command (``/proc/net/dev``)."""
-    kind = 'command'
-    name = 'NETWORK DEV INFO'
-
-    def feed(self, line_no, text):
-        name, separator, rest = text.partition(':')
-        if not separator or '|' in text:
-            return
-        numbers = rest.split()
-        if len(numbers) == 16 and all(is_digits(item) for item in numbers):
-            put(self.report, 'interface_counters', InterfaceCounters(cut(name.strip(), 60), *[int(item) for item in numbers], line_no))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -919,19 +902,18 @@ class TetheringReader(NetReader):
 
 READERS = [WifiNetworksReader, WifiStateReader, WifiServiceRecordsReader, WifiScannerRecordsReader, WifiP2pRecordsReader,
            WifiScanResultsReader, NetStatsServiceReader, NetStatsCheckinReader, NetPolicyReader, ConnectivityReader,
-           InterfacesReader, InterfaceCountersReader, DnsReader, NetstatReader, SocketStateReader, TetheringReader]
+           InterfacesReader, DnsReader, NetstatReader, SocketStateReader, TetheringReader]
 READ_BY = {
     ('service', 'wifi'): 'Wi-Fi Saved Networks; Wi-Fi Connection Events; Wi-Fi Current State; Wi-Fi State Machine Records; Wi-Fi Service Log',
     ('service', 'wifiscanner'): 'Wi-Fi Scan Results; Wi-Fi State Machine Records; Wi-Fi Service Log',
     ('service', 'wifip2p'): 'Wi-Fi State Machine Records',
     ('service', 'netstats'): 'Network Usage Buckets',
     ('command', 'CHECKIN NETSTATS'): 'Network Usage Buckets',
-    ('service', 'netpolicy'): 'Network Policy UID Entries; Network Policy Settings; Network Policy Events',
+    ('service', 'netpolicy'): 'Network Policy UID Entries; Network Policy Events',
     ('service', 'connectivity'): 'Connected Networks',
     ('command', 'NETWORK INTERFACES'): 'Network Interfaces',
-    ('command', 'NETWORK DEV INFO'): 'Network Interface Counters',
     ('service', 'dnsresolver'): 'DNS Servers; Private DNS Log',
-    ('command', 'NETSTAT'): 'Open Sockets; Unix Domain Sockets',
+    ('command', 'NETSTAT'): 'Open Sockets',
     ('command', 'DETAILED SOCKET STATE'): 'Socket Details',
     ('service', 'tethering'): 'Tethering Log; Tethering State',
 }

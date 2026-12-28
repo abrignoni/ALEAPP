@@ -1,0 +1,82 @@
+{
+  "metadata": {
+    "module_name": "bugreportNetwork",
+    "artifact_name": "Bug Report - Wi-Fi Service Log",
+    "function_name": "bugreport_wifi_service_log",
+    "case_number": "casesynthetic_a10",
+    "number_of_columns": 6,
+    "number_of_rows": 6,
+    "total_data_size_bytes": 592,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bugreportNetwork/testdata.bugreportNetwork.bugreport_wifi_service_log.casesynthetic_a10.zip",
+    "start_time": "2026-12-18T20:52:51.917709+00:00",
+    "end_time": "2026-12-18T20:52:51.937400+00:00",
+    "run_time_seconds": 0.0013730525970458984,
+    "last_commit": {
+      "hash": "d8164c08610108a9fbe2621de4f65b43f207d0e7",
+      "author_name": "Brigs",
+      "author_email": "abrignoni@gmail.com",
+      "date": "2026-12-18T15:30:19-05:00",
+      "message": "Keep Source File for a bug report text inside a zip"
+    }
+  },
+  "headers": [
+    "Time (UTC)",
+    "Time As Printed",
+    "Service",
+    "Log",
+    "Message",
+    "Source Line"
+  ],
+  "data": [
+    [
+      1793563509,
+      "2026-11-01T21:05:09.500000",
+      "wifi",
+      "WifiDeviceStateChangeManager",
+      "mLastScreenOn: true:",
+      178
+    ],
+    [
+      1793563512,
+      "2026-11-01T21:05:12.250000",
+      "wifi",
+      "WifiDeviceStateChangeManager",
+      "screen off",
+      180
+    ],
+    [
+      1793563560,
+      "2026-11-01T21:06:00.001",
+      "wifi",
+      "WifiConnectivityManager",
+      "setWifiEnabled: uid=1000",
+      183
+    ],
+    [
+      null,
+      "1970-01-01T00:00:00.000",
+      "wifi",
+      "WifiConnectivityManager",
+      "an unset time",
+      184
+    ],
+    [
+      1793563510,
+      "2026-11-01T21:05:10.100000",
+      "wifiscanner",
+      "WifiScanningService",
+      "registerScanListener: ClientInfo[uid=1000, package=android]",
+      191
+    ],
+    [
+      1793563511,
+      "2026-11-01T21:05:11.000000",
+      "wifiscanner",
+      "WifiScanningService",
+      "singleScanResults: ClientInfo[uid=1000, package=android],results=2",
+      192
+    ]
+  ]
+}

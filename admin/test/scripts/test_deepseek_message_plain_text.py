@@ -5,6 +5,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 from scripts import artifact_report  # pylint: disable=wrong-import-position
@@ -17,6 +18,10 @@ class FakeContext:
 
     def get_files_found(self):
         return [self.path]
+
+    @staticmethod
+    def get_relative_path(path):
+        return pathlib.Path(path).name
 
 
 class DeepseekPlainTextTest(unittest.TestCase):
@@ -47,9 +52,9 @@ class DeepseekPlainTextTest(unittest.TestCase):
             database.close()
             _, rows, _ = deepseek.deepseek_chat_messages.__wrapped__(FakeContext(path))
         self.assertEqual(len(rows), 3)
-        self.assertEqual({row[2] for row in rows[:2]}, {'invalid', 'inf'})
-        self.assertEqual([row[0] for row in rows[:2]], [None, None])
-        self.assertEqual(rows[2][0], 2000.0)
+        self.assertEqual({row[6] for row in rows[:2]}, {'invalid', 'inf'})
+        self.assertEqual([row[0] for row in rows[:2]], ['', ''])
+        self.assertEqual(rows[2][0], datetime(1970, 1, 1, 0, 33, 20, tzinfo=timezone.utc))
 
 
 if __name__ == '__main__':

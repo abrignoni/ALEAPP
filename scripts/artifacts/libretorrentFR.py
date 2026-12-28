@@ -4,27 +4,28 @@ __artifacts_v2__ = {
         "description": "Parses torrent fast-resume data (info hash, name, save path, total downloaded and uploaded counters) from the LibreTorrent libretorrent.db.",
         "author": "@abrignoni",
         "creation_date": "2023-09-15",
-        "last_update_date": "2026-08-01",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Cloud & Files",
-        "notes": "The two FastResume columns are read by position over 'SELECT * from FastResume'; the "
-                 "first column is reported as the info hash and the second is decoded as bencoded "
-                 "data. The app version and data this order was taken from are not recorded, and "
-                 "it may "
-                 "not hold on other versions. Total Downloaded and Total Uploaded are the bencoded "
-                 "total_downloaded and total_uploaded values reported as stored; the unit is not "
-                 "recorded in the file.",
+        "notes": "The two FastResume columns are read by position over 'SELECT * from FastResume'; "
+                 "the first column is reported as the info hash and the second is decoded as "
+                 "bencoded data. The app version and data this order was taken from are not "
+                 "recorded, and it may not hold on other versions. In Length - Path the path is the "
+                 "components of each listed file's path joined with '/'. Key - Value leaves out "
+                 "trackers, pieces, peers, peers6, banned_peers, banned_peers6, mapped_files, "
+                 "piece_priority, file_priority, info-hash and info-hash2. Total Downloaded and "
+                 "Total Uploaded are the bencoded total_downloaded and total_uploaded values "
+                 "reported as stored; the unit is not established.",
         "paths": ('*/libretorrent.db*',),
         "output_types": ['html', 'tsv', 'lava'],
         "artifact_icon": "download",
-        "html_columns": ['Length - Path', 'Key - Value'],
+        "multiline_columns": ['Length - Path', 'Key - Value'],
     }
 }
 
 import bencoding
 
 from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
-from scripts.html_safe import esc
 
 
 @artifact_processor
@@ -51,7 +52,9 @@ def get_libretorrentFR(context):
             encoded_data = row[1]
             decodedDict = bencoding.bdecode(encoded_data)
 
-            torrentname = spath = iname = tdown = tup = aggf = agg = ''
+            torrentname = spath = iname = tdown = tup = ''
+            listed = []
+            others = []
             for key, value in decodedDict.items():
                 if key == b'info':
                     for ikey, ivalue in value.items():
@@ -64,8 +67,8 @@ def get_libretorrentFR(context):
                                     if iikey == b'length':
                                         lenghtf = iivalue
                                     if iikey == b'path':
-                                        pathf = iivalue[0].decode()
-                                aggf = aggf + f'Length: {esc(lenghtf)} Path: {esc(pathf)} <br>'
+                                        pathf = '/'.join(part.decode('utf-8', 'backslashreplace') for part in iivalue)
+                                listed.append(f'Length: {lenghtf} Path: {pathf}')
                 elif key == b'save_path':
                     spath = value.decode()
                 elif key == b'name':
@@ -85,9 +88,10 @@ def get_libretorrentFR(context):
                         value = str(value)
                     else:
                         value = value.decode()
-                    agg = agg + f'{esc(key.decode())}: {esc(value)} <br>'
+                    others.append(f'{key.decode()}: {value}')
 
-            data_list.append((torrentihash, torrentname, spath, iname, tdown, tup, aggf, agg))
+            data_list.append((torrentihash, torrentname, spath, iname, tdown, tup,
+                              '\n'.join(listed), '\n'.join(others)))
 
     data_headers = ('Torrent InfoHash', 'Torrent Name', 'Save Path', 'Name', 'Total Downloaded', 'Total Uploaded', 'Length - Path', 'Key - Value')
     return data_headers, data_list, source_path

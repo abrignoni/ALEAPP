@@ -1,4 +1,4 @@
-"""Contributing databases carry row provenance without inferred user ownership."""
+"""Every contributing database is read once and its rows name the package and Android user."""
 import pathlib
 import shutil
 import sqlite3
@@ -32,14 +32,15 @@ class PredictorRowSourcesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root=pathlib.Path(folder);files=make_fixture(root)
             headers,rows,sources=get_chromeNetworkActionPredictor.__wrapped__(context(root,files))
-            self.assertEqual(headers[-1],'Source File');self.assertEqual(len(rows),6)
+            self.assertEqual(headers[-2:],['Browser Package','Android User']);self.assertEqual(len(rows),6)
             self.assertEqual(rows[0],rows[1]);self.assertEqual(sources.splitlines(),list(map(str,files[:3])))
-            self.assertEqual([r[-1] for r in rows],[str(files[0].relative_to(root))]*2+[str(files[1].relative_to(root))]*3+[str(files[2].relative_to(root))])
+            self.assertEqual([r[-2:] for r in rows],[('com.android.chrome',user) for user in ('0','0','10','10','10','0')])
+            expected=[]
             for path in files[:3]:
-                db=sqlite3.connect(path);expected=db.execute('SELECT * FROM network_action_predictor').fetchall();db.close()
-                self.assertEqual([r[:4] for r in rows if r[-1]==str(path.relative_to(root))],expected)
-            headers,rows,sources=get_chromeNetworkActionPredictor.__wrapped__(context(root,[files[0],files[3]]))
-            self.assertNotIn('Source File',headers);self.assertEqual(sources,str(files[0]));self.assertEqual(len(rows),2)
+                db=sqlite3.connect(path);expected+=db.execute('SELECT * FROM network_action_predictor').fetchall();db.close()
+            self.assertEqual([r[:4] for r in rows],expected)
+            _,rows,sources=get_chromeNetworkActionPredictor.__wrapped__(context(root,[files[0],files[3]]))
+            self.assertEqual(sources,str(files[0]));self.assertEqual(len(rows),2)
 
     def test_actual_wal_sidecars_existing_alias_and_failed_last(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -49,8 +50,8 @@ class PredictorRowSourcesTest(unittest.TestCase):
             for suffix in ['', '-wal','-shm']:shutil.copy2(str(path)+suffix,str(alias)+suffix)
             bad=root/'failed/Network Action Predictor';bad.parent.mkdir(parents=True);sqlite3.connect(bad).close()
             with patch('scripts.artifacts.chromeNetworkActionPredictor.logfunc'):
-                headers,rows,sources=get_chromeNetworkActionPredictor.__wrapped__(context(root,[pathlib.Path(str(path)+'-wal'),alias,path,bad]))
-            self.assertNotIn('Source File',headers);self.assertEqual(rows[0][:4],('wal','https://wal.test',8,9));self.assertEqual(len(rows),1);self.assertEqual(sources,str(path));db.close()
+                _,rows,sources=get_chromeNetworkActionPredictor.__wrapped__(context(root,[pathlib.Path(str(path)+'-wal'),alias,path,bad]))
+            self.assertEqual(rows[0][:4],('wal','https://wal.test',8,9));self.assertEqual(len(rows),1);self.assertEqual(sources,str(path));db.close()
 
 if __name__=='__main__':
     unittest.main()
