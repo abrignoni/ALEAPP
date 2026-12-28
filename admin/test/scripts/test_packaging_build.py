@@ -831,7 +831,8 @@ class TestLinuxPackages(unittest.TestCase):
     def test_debian_control(self):
         control = self.driver.debian_control('2026.4.6~dev', 'amd64', 123)
         for line in ('Package: aleapp', 'Version: 2026.4.6~dev', 'Architecture: amd64',
-                     'Installed-Size: 123', f'Homepage: {self.driver.HOMEPAGE}'):
+                     'Installed-Size: 123', f'Homepage: {self.driver.HOMEPAGE}',
+                     'Recommends: libheif1, libheif-plugin-libde265'):
             self.assertIn(line + '\n', control)
         self.assertNotIn('Depends:', control)
         # Every continuation line of the description starts with a space.

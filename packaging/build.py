@@ -677,7 +677,8 @@ def _staged_files(root: Path) -> list[Path]:
 
 def debian_control(version: str, arch: str, installed_kib: int) -> str:
     """The text of a .deb's DEBIAN/control. No Depends: the build carries its libraries,
-    and the glibc it needs is stated in the release notes."""
+    and the glibc it needs is stated in the release notes. The packages under Recommends open
+    HEIC photos. apt installs them too, and skips one the distribution does not have."""
     return "\n".join((
         f"Package: {LINUX_PKG}",
         f"Version: {version}",
@@ -686,6 +687,7 @@ def debian_control(version: str, arch: str, installed_kib: int) -> str:
         f"Installed-Size: {installed_kib}",
         "Section: utils",
         "Priority: optional",
+        "Recommends: libheif1, libheif-plugin-libde265",
         f"Homepage: {HOMEPAGE}",
         f"Description: {read_config('description')}",
         f" {LINUX_DESCRIPTION}",
