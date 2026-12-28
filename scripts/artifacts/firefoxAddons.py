@@ -37,7 +37,7 @@ __artifacts_v2__ = {
                        "storage.js file, and browser.storage.sync records in storage-sync.sqlite. One row per key.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-12-17",
-        "last_update_date": "2026-12-17",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Browsers",
         "notes": "One row per stored key. Storage Area storage.local is the IndexedDB database webExtensions-storage-local, object store storage-local-data (https://github.com/mozilla-firefox/firefox/blob/c32abda0190531351e22da36334f18f9e994d474/toolkit/components/extensions/ExtensionStorageIDB.sys.mjs#L27-L28), in the add-on's storage/default/moz-extension+++<UUID> folder, read with ccl_mozilla_reader (installed with mister_skinnylegs; if it is not installed the module logs that and skips these databases, a path not run on any image). Any other IndexedDB database in that folder is reported with Storage Area IndexedDB; none was seen in the images run. Storage Area storage.local (JSON file) is the older storage.local file browser-extension-data/<add-on ID>/storage.js (https://github.com/mozilla-firefox/firefox/blob/c32abda0190531351e22da36334f18f9e994d474/toolkit/components/extensions/ExtensionStorage.sys.mjs#L186-L200 and #L522-L523); after its data is moved to IndexedDB Firefox moves it to a unique name made from storage.js.migrated (https://github.com/mozilla-firefox/firefox/blob/c32abda0190531351e22da36334f18f9e994d474/toolkit/components/extensions/ExtensionStorageIDB.sys.mjs#L712-L723). Any file there whose name starts with storage.js is read and Database holds its name; no migrated file was in the images run. Storage Area storage.sync is a record in storage-sync.sqlite (https://github.com/mozilla-firefox/firefox/blob/c32abda0190531351e22da36334f18f9e994d474/toolkit/components/extensions/ExtensionStorageSyncKinto.sys.mjs#L332), whose collection_name held default/<add-on ID>; Key and Value are the record's key and data fields, and its other fields are not reported; a record marked deleted would still be listed, and none was in the images run. Database and Object Store are blank on storage.sync rows, and Object Store on JSON file rows. Add-on ID comes from the profile's UUID map for IndexedDB rows and from the folder or collection name for the others; Name is the add-on's name in the same profile's extensions.json. Value is the stored value: text and numbers as they are, objects and arrays as JSON with keys sorted. The largest values in the images run were 1 to 2 million characters long. Key and Value are not interpreted: what a key means is up to each add-on. In known data (emu_a15_firefox_addons_k2_activity_20261217) a site switched off in Dark Reader appeared, among Dark Reader's rows, only in its storage.sync key disabledFor, a site disabled in Privacy Badger in its storage.local key settings_map, and a LeechBlock NG block set (name, sites, times) in storage.local keys such as setName1, sites1 and times1. After LeechBlock NG was removed its storage folder was gone and it had no rows (emu_a15_firefox_addons_k3_removed_disabled_20261217). Values held in a separate file of the IndexedDB .files folder are read when the file is present.",
@@ -72,8 +72,8 @@ import re
 import sqlite3
 import struct
 
-from scripts.ilapfuncs import (artifact_processor, convert_unix_ts_to_utc, logfunc,
-                               open_sqlite_db_readonly)
+from scripts.ilapfuncs import (artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_path,
+                               logfunc, open_sqlite_db_readonly)
 from scripts.artifacts.storagePathViews import android_user, unique_files
 
 try:
@@ -179,6 +179,19 @@ def string_prefs(text):
             prefs[statement[2][1]] = statement[4][1]
         statement = []
     return prefs
+
+
+class _ReaderPath(type(pathlib.Path())):
+    """The path handed to ccl_mozilla_reader, which opens each database at as_uri().
+
+    The standard as_uri() loses the extended-length prefix Windows needs for a path over 260
+    characters (Python 3.14), or writes it in a form SQLite refuses (3.13 and earlier). An
+    add-on's database can sit deeper than that, so this returns the form ALEAPP's own SQLite
+    opens use.
+    """
+
+    def as_uri(self):
+        return f'file:{get_sqlite_db_path(self)}'
 
 
 def _norm(path):
@@ -393,7 +406,7 @@ def firefoxAddonStorage(context):
             uuid = origin.split('+++', 1)[1].split('^', 1)[0]
             addon_id = by_uuid.get(uuid.lower(), '')
             try:
-                with ccl_moz_indexeddb.MozillaIndexedDb(pathlib.Path(idb_folder)) as idb:
+                with ccl_moz_indexeddb.MozillaIndexedDb(_ReaderPath(idb_folder)) as idb:
                     for database in idb.databases:
                         area = ('storage.local' if database.name == 'webExtensions-storage-local'
                                 else 'IndexedDB')

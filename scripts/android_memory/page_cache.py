@@ -10,7 +10,6 @@ import hashlib
 import os
 import re
 import struct
-from pathlib import Path
 
 from . import sqlite_carve
 from . import sqlite_pages
@@ -438,8 +437,9 @@ def merged_database(m, cache, path):
 def _check(fpath):
     """What SQLite itself says about a copy: 'ok', or its first complaint."""
     import sqlite3
+    from scripts.ilapfuncs import get_sqlite_db_path
     try:
-        con = sqlite3.connect(Path(fpath).as_uri() + '?mode=ro', uri=True)
+        con = sqlite3.connect(f'file:{get_sqlite_db_path(fpath)}?mode=ro', uri=True)
         try:
             res = con.execute('PRAGMA quick_check(1)').fetchone()[0]
             res = ' '.join(res.replace('*** in database main ***', '').split())
