@@ -1,5 +1,5 @@
 """Parses Zomato (com.application.zomato): recent locations, Wi-Fi locations, saved addresses, home
-feed cells, tracked orders, saved carts, chat and rider messages, order banners, queued app events, the
+feed cells, active orders, saved carts, chat and rider messages, order banners, app events, the
 account values in the app's preferences and temporary chat media.
 
 The databases are Room databases in WAL mode; on the tested device SSIDLOCATIONDB kept its table
@@ -18,7 +18,7 @@ __artifacts_v2__ = {
                        "each location.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per Z_RECENT_LOCATIONS row. Timestamp is the Timestamp column, epoch seconds. The "
@@ -43,8 +43,16 @@ __artifacts_v2__ = {
                  "loaderMessages.db and VernacStringsDb (loading-screen text), jumbo, the Google "
                  "transport and measurement databases and the Facebook, AppsFlyer and Firebase preference "
                  "files (analytics and advertising SDK stores), exoplayer_internal.db and files/toro_cache "
-                 "(video cache indexes), the AWS remote configuration cache and the frc_* files. The test "
-                 "fixture is synthetic. "
+                 "(video cache indexes), the AWS remote configuration cache and the frc_* files. "
+                 "Stores of other formats on the tested device, none parsed here: the WebView's LevelDB stores "
+                 "under app_webview (IndexedDB, Local Storage, Session Storage, Service Worker), where a search "
+                 "of the decoded records for the device's order ids, restaurant and dish names found none; the "
+                 "WebView HTTP cache, where 4 entries were zpay.zomato.com payment response pages naming 2 order "
+                 "ids that Zomato Order Banners also holds; the protobuf and DataStore files (a WebView font "
+                 "table, Google phenotype flags and Firebase session data); the other JSON files (animations, the "
+                 "Firebase installation and Crashlytics settings); the image and video caches; and "
+                 "files/AFRequestCache (AppsFlyer requests, whose bodies were not readable). No MMKV store was "
+                 "present. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "7 rows; no sample data is recorded for it.",
@@ -106,7 +114,7 @@ __artifacts_v2__ = {
                        "the time each cell's feed was updated, the cell id, and the centre of that cell.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per HomeDataTable row. Updated is updatedAt, epoch milliseconds. Cell ID is the "
@@ -115,7 +123,7 @@ __artifacts_v2__ = {
                  "reported, with the cell's level beside it. That reading was checked on the tested device "
                  "against data, not vendor documentation: the 7 recent locations (Zomato Recent Locations) "
                  "each store a placeCellId of the same form beside their own coordinates, every one decoded "
-                 "to a level 15 cell, and each centre was 111 to 390 metres from the stored coordinates; "
+                 "to a level 15 cell, and each centre was 111 to 391 metres from the stored coordinates; "
                  "all 30 HomeDataTable ids also decoded to level 15, and Cell Level held 15 on all 30 rows. "
                  "A level 15 cell is roughly 300 metres across, so the point shown is the middle of an area, "
                  "not a position, and a row shows that the app cached a home feed for that area at that "
@@ -133,23 +141,23 @@ __artifacts_v2__ = {
     },
     "get_zomato_active_order": {
         "name": "Zomato Active Order",
-        "description": "Parses the order Zomato keeps for its order tracking screen in active_order "
-                       "(ACTIVE_ORDER), and the orders only other states of its write-ahead log hold: the "
-                       "stored time, title, order id and the text of the stored order card.",
+        "description": "Parses the orders in Zomato's active_order database (ACTIVE_ORDER), including orders "
+                       "only other states of its write-ahead log hold: the stored time, title, order id, items "
+                       "and the text of the stored order card.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "One row per order version. Timestamp is the Timestamp column, epoch milliseconds; what "
                  "event it times is not documented. Card Text lists, in stored order, every text value of "
                  "the snippets in the row's Data JSON (offline_items), each prefixed by its snippet type; "
-                 "the snippets are the app's own screen layout, so which line is the restaurant, the "
+                 "the types are numbered layout types such as crystal_snippet_type_6, not named fields, so which line is the restaurant, the "
                  "address or the status is not labelled by the data and is left to the reader. Items repeats "
                  "the other texts of the snippet that holds the title Items in your order, without their "
                  "colour markup; it is blank when the card has no such title, as in another app language. "
-                 "Card Text is empty for a version stored before its card was. Rows are removed from this table, so it is "
-                 "not an order history. "
+                 "Card Text is empty on a version whose Data holds no card: on the tested device 3 Earlier versions, each "
+                 "the first state that held its order. Rows are removed from this table, so it is not an order history. "
                  "Record Origin: Live rows are a normal read of the table with the log applied. Recovered and "
                  "Earlier version rows are read by scripts/sqlite_wal.py from the other states of the "
                  "database and its -wal: each committed state of the log, the previous log generation's "
@@ -315,21 +323,22 @@ __artifacts_v2__ = {
     },
     "get_zomato_order_banners": {
         "name": "Zomato Order Banners",
-        "description": "Parses the in-app banners Zomato records per order in aerobar_db (table_aerobar_cooldown), "
-                       "including versions only other states of its write-ahead log hold: the order id and "
-                       "when the banner was shown or tapped.",
+        "description": "Parses the in-app banner records in aerobar_db (table_aerobar_cooldown), including "
+                       "versions only other states of its write-ahead log hold: the banner id, the order id it "
+                       "starts with and the impression and tap times stored with it.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
-        "notes": "One row per banner version. Impression Time and Tap Time are imp_timestamp and tap_timestamp, epoch "
+        "notes": "One row per banner version. The table calls its rows aerobars; they are called banners here because "
+                 "each stores impression and tap counts and times. Impression Time and Tap Time are imp_timestamp and tap_timestamp, epoch "
                  "seconds, and Latest Time is the later of the two. They time the banner, not the order. The "
                  "contributor paired the 57 order ids of the tested device by time with the 57 orders in the "
                  "app's own order history, a rejected order included: the earliest stored banner was within 2 "
                  "minutes of the order for 40, within an hour for 56 and about 13 hours later for 1. The "
                  "history screens showed no order id, so the pairing rests on time alone. Order ID is the leading 10 digits of the Banner ID, "
-                 "blank for an id of another form; that reading rests on the ids matching those in Zomato "
+                 "blank for an id of another form (SAVED_CART on 6 rows of the tested device); that reading rests on the ids matching those in Zomato "
                  "Active Order on the tested device, not on documentation. The rest of the Banner ID, such as "
                  "delivered or rating, is the app's own wording and does not by itself show an order's status. "
                  "Record Origin: Live rows are a normal read of the table with the log applied. Recovered and "
@@ -351,24 +360,27 @@ __artifacts_v2__ = {
     },
     "get_zomato_app_events": {
         "name": "Zomato App Events",
-        "description": "Parses the named app events queued in Zomato's CleverTap analytics database (clevertap, "
+        "description": "Parses the named app events in Zomato's CleverTap analytics database (clevertap, "
                        "events table): the time, event, coordinates, place, restaurant, item and cart amounts "
                        "stored with each.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "One row per events row with an evtName; the push registration, page and ping rows, which have none, "
-                 "are not reported. Timestamp is created_at, epoch milliseconds. The table is an upload queue, "
-                 "so it holds recent events and not a history (see Zomato App Event Totals). Latitude and "
+                 "are not reported. Timestamp is created_at, epoch milliseconds. The table is not a history: on the "
+                 "tested device its 118 rows spanned 11 days, while Zomato App Event Totals went back 188 days and "
+                 "counted 220 for App_Opened, which had 9 rows here. Latitude and "
                  "Longitude are the event's Latitude and Longitude or, where it has none, its Current_Latitude "
                  "and Current_Longitude; Coordinate Keys says which. They are not shown to be the device's "
                  "position at Timestamp: on the tested device the same position was repeated by later events, "
                  "and one Current pair was that of a place in Zomato Recent Locations. Place Name is the "
-                 "location the app had selected. Net Payable and Final Bill are amounts of a cart page, not of "
-                 "a placed order. An event such as Notification_Delivered can be recorded without the user "
-                 "opening the app. The test fixture is synthetic. "
+                 "event's Place_Name, filled on the 98 rows with a Current pair. Net Payable and Final Bill are "
+                 "net_payable_amount and final_bill_amount; only the 5 O2CartPageLoadedCleverTap rows carried them, "
+                 "so they are amounts of a cart and are not shown to be amounts paid. An event name is the app's own "
+                 "wording: a row such as Notification_Delivered does not by itself show that the user opened the "
+                 "app. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "118 rows; no sample data is recorded for it.",
@@ -382,12 +394,12 @@ __artifacts_v2__ = {
                        "userEventLogs table): the first time, last time and count of each event name.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "One row per userEventLogs row. First Time and Last Time are firstTs and lastTs, epoch milliseconds, "
-                 "and Count is count. The names include profile properties the app sets, such as Phone and "
-                 "City_ID, beside events such as App_Opened. The totals are those of the analytics library on "
+                 "and Count is count. Not every name is an action: Phone and City_ID are among them, beside names "
+                 "such as App_Opened. The totals are those of the analytics library on "
                  "this installation; they are not shown to cover earlier installations. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
@@ -988,8 +1000,8 @@ def _banner_row(values):
     banner_id, shown, tapped, shown_count, tapped_count, session = values
     order = re.match(r'([0-9]{10})_', str(banner_id))
     times = [value for value in (shown, tapped) if isinstance(value, int)]
-    return (_utc(max(times, default=0), 1), order.group(1) if order else '', _value(banner_id), _utc(shown, 1),
-            _utc(tapped, 1), _value(shown_count), _value(tapped_count), _value(session))
+    return (_utc(max(times, default=0), 1), _utc(shown, 1), _utc(tapped, 1), order.group(1) if order else '',
+            _value(banner_id), _value(shown_count), _value(tapped_count), _value(session))
 
 
 @artifact_processor
@@ -1000,8 +1012,8 @@ def get_zomato_order_banners(context):
         'FROM table_aerobar_cooldown', lambda values: values[0], _banner_row)
 
     data_headers = (
-        ('Latest Time', 'datetime'), 'Order ID', 'Banner ID', ('Impression Time', 'datetime'),
-        ('Tap Time', 'datetime'), ('Impression Count', 'number'), ('Tap Count', 'number'), 'Session ID',
+        ('Latest Time', 'datetime'), ('Impression Time', 'datetime'), ('Tap Time', 'datetime'), 'Order ID',
+        'Banner ID', ('Impression Count', 'number'), ('Tap Count', 'number'), 'Session ID',
         'Record Origin', 'Recovery Method', 'Recovery Location', 'Source File',
     )
     return data_headers, data_list, sources
