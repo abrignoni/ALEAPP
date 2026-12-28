@@ -55,7 +55,7 @@ class FileSeekerRamDump(FileSeekerFile):
                 copy2(source, dest)
                 self.linked = False
         except OSError as ex:
-            logfunc(f'RAM dump: could not stage {self.single_file_basename}: {ex}')
+            self._say_not_staged(source, f'RAM dump: could not stage {self.single_file_basename}: {ex}')
             return None
         # The file name is all that places this input in the evidence; the folder it sits in
         # is the examiner's, not the device's. Its times are those of the examiner's copy, so
