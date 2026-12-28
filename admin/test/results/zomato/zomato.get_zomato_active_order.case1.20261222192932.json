@@ -1,0 +1,78 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Active Order",
+    "function_name": "get_zomato_active_order",
+    "case_number": "case1",
+    "number_of_columns": 11,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 819,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_active_order.case1.zip",
+    "start_time": "2026-12-22T19:29:32.467631+00:00",
+    "end_time": "2026-12-22T19:29:32.628739+00:00",
+    "run_time_seconds": 0.08349156379699707,
+    "last_commit": {
+      "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:43+05:30",
+      "message": "zomato: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Title",
+    "Order ID",
+    "Items",
+    "Card Text",
+    "Crystal Type (as stored)",
+    "Image URL",
+    "Record Origin",
+    "Recovery Method",
+    "Recovery Location",
+    "Source File"
+  ],
+  "data": [
+    [
+      1772280000,
+      "Old Example Diner",
+      "7000000001",
+      "",
+      "",
+      "",
+      "https://example.invalid/a.jpg",
+      "Recovered",
+      "WAL committed states",
+      "active_order and active_order-wal, committed states 0 to 1",
+      "Dump/data/data/com.application.zomato/databases/active_order"
+    ],
+    [
+      1772368200,
+      "Example Kitchen",
+      "7000000002",
+      "1 x Paneer Roll\n2 x Lime Soda",
+      "crystal_snippet_type_6: Example Kitchen | Connaught Place, New Delhi\ncrystal_snippet_type_1: Asha E, 9000000001 | Flat 2, Lodhi Road, New Delhi\ncrystal_snippet_type_5: Items in your order | {color.text.primary|**1 x **}Paneer Roll | 2 x Lime Soda",
+      "v17",
+      "https://example.invalid/a.jpg",
+      "Live",
+      "",
+      "",
+      "Dump/data/data/com.application.zomato/databases/active_order"
+    ],
+    [
+      1772368200,
+      "Example Kitchen",
+      "7000000002",
+      "",
+      "",
+      "",
+      "https://example.invalid/a.jpg",
+      "Earlier version",
+      "WAL committed states",
+      "active_order-wal, committed states 1 to 2",
+      "Dump/data/data/com.application.zomato/databases/active_order"
+    ]
+  ]
+}

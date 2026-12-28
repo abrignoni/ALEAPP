@@ -1,0 +1,77 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Chat Messages",
+    "function_name": "get_zomato_chat_messages",
+    "case_number": "case1",
+    "number_of_columns": 15,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 383,
+    "media_checkins": 1,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_chat_messages.case1.zip",
+    "start_time": "2026-12-22T19:29:32.806148+00:00",
+    "end_time": "2026-12-22T19:29:32.969861+00:00",
+    "run_time_seconds": 0.08648800849914551,
+    "last_commit": {
+      "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:43+05:30",
+      "message": "zomato: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Conversation ID",
+    "User ID",
+    "Message Type (as stored)",
+    "Text",
+    "Media File",
+    "Media",
+    "Original File",
+    "Media Source (as stored)",
+    "Reply Message",
+    "Message ID",
+    "Record Origin",
+    "Recovery Method",
+    "Recovery Location",
+    "Source File"
+  ],
+  "data": [
+    [
+      1772369400,
+      "1-1-100000001",
+      "100000001",
+      "media_message",
+      "",
+      "0a0a0a0a0a0a0a0a.jpeg",
+      "mock_hash_for_0a0a0a0a0a0a0a0a.jpeg",
+      "Camera_example.jpg",
+      "Camera",
+      "",
+      "msg-1",
+      "Recovered",
+      "WAL committed states",
+      "messages.db-wal, committed state 1",
+      "Dump/data/data/com.application.zomato/databases/messages.db"
+    ],
+    [
+      1772369460,
+      "1-1-100000001",
+      "100000001",
+      "text_message",
+      "Example message",
+      "",
+      null,
+      "",
+      "",
+      "",
+      "msg-2",
+      "Live",
+      "",
+      "",
+      "Dump/data/data/com.application.zomato/databases/messages.db"
+    ]
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato App Event Totals",
+    "function_name": "get_zomato_app_event_totals",
+    "case_number": "case1",
+    "number_of_columns": 5,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 89,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_app_event_totals.case1.zip",
+    "start_time": "2026-12-22T19:29:33.306245+00:00",
+    "end_time": "2026-12-22T19:29:33.398803+00:00",
+    "run_time_seconds": 0.02221369743347168,
+    "last_commit": {
+      "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:43+05:30",
+      "message": "zomato: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "First Time",
+    "Last Time",
+    "Event",
+    "Count",
+    "Source File"
+  ],
+  "data": [
+    [
+      1772280000,
+      1772366400,
+      "App_Opened",
+      12,
+      "Dump/data/data/com.application.zomato/databases/clevertap"
+    ]
+  ]
+}

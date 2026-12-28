@@ -10,9 +10,9 @@
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_recent_locations.case1.zip",
-    "start_time": "2026-12-05T03:18:07.115500+00:00",
-    "end_time": "2026-12-05T03:18:07.145670+00:00",
-    "run_time_seconds": 0.0025620460510253906,
+    "start_time": "2026-12-22T19:29:32.212780+00:00",
+    "end_time": "2026-12-22T19:29:32.317456+00:00",
+    "run_time_seconds": 0.028682947158813477,
     "last_commit": {
       "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
       "author_name": "Ganesh",

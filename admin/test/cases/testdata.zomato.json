@@ -1,6 +1,6 @@
 {
   "case1": {
-    "description": "Synthetic fixture: hand-built databases, a preferences file and two generated images, with the app's real table schemas and invented values (public landmarks, example names and numbers); some rows, and the whole SSIDLocationTable, are left only in the -wal so the WAL read is exercised. One recent location stores its location pair as 0, 0 and the others as null. One Bundle is deliberately not a serialized object and one cellId is not an S2 cell id. No device data.",
+    "description": "Synthetic fixture: hand-built databases, a preferences file and two generated images, with the app's real table schemas and invented values (public landmarks, example names and numbers); some rows, and the whole SSIDLocationTable, are left only in the -wal so the WAL read is exercised. One recent location stores its location pair as 0, 0 and the others as null. Orders, carts, messages and banners are changed or removed in the log, so Live, Recovered and Earlier version rows are exercised. One Bundle is deliberately not a serialized object and one cellId is not an S2 cell id. No device data.",
     "maker": "@ganeshbs17, Claude",
     "os_name": "Android",
     "os_version": "16",
@@ -83,6 +83,67 @@
           "*/com.application.zomato/files/temp_chat_media/*.png",
           "*/com.application.zomato/files/temp_chat_media/*.webp",
           "*/com.application.zomato/files/temp_chat_media/*.mp4"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_saved_carts": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/SavedCartDB*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_chat_messages": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/messages.db*",
+          "*/com.application.zomato/files/temp_chat_media/*"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_rider_messages": {
+        "search_patterns": [
+          "*/com.application.zomato/shared_prefs/application_settings.xml"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_order_banners": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/aerobar_db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_app_events": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/clevertap*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_zomato_app_event_totals": {
+        "search_patterns": [
+          "*/com.application.zomato/databases/clevertap*"
         ],
         "file_count": 2,
         "expected_output": {

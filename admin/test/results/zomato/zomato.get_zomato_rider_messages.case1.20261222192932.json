@@ -1,0 +1,44 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Rider Messages",
+    "function_name": "get_zomato_rider_messages",
+    "case_number": "case1",
+    "number_of_columns": 4,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 213,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_rider_messages.case1.zip",
+    "start_time": "2026-12-22T19:29:32.971547+00:00",
+    "end_time": "2026-12-22T19:29:33.031239+00:00",
+    "run_time_seconds": 0.0030007362365722656,
+    "last_commit": {
+      "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:43+05:30",
+      "message": "zomato: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Order ID",
+    "Text",
+    "Second Key ID (as stored)",
+    "Source File"
+  ],
+  "data": [
+    [
+      "7000000001",
+      "Example rider text",
+      "2000001",
+      "Dump/data/data/com.application.zomato/shared_prefs/application_settings.xml"
+    ],
+    [
+      "7000000001",
+      "Second text",
+      "2000001",
+      "Dump/data/data/com.application.zomato/shared_prefs/application_settings.xml"
+    ]
+  ]
+}
