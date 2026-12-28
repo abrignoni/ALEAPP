@@ -677,7 +677,8 @@ def _staged_files(root: Path) -> list[Path]:
 
 def debian_control(version: str, arch: str, installed_kib: int) -> str:
     """The text of a .deb's DEBIAN/control. No Depends: the build carries its libraries,
-    and the glibc it needs is stated in the release notes."""
+    and the glibc it needs is stated in the release notes. The packages under Recommends open
+    HEIC photos. apt installs them too, and skips one the distribution does not have."""
     return "\n".join((
         f"Package: {LINUX_PKG}",
         f"Version: {version}",
@@ -686,6 +687,7 @@ def debian_control(version: str, arch: str, installed_kib: int) -> str:
         f"Installed-Size: {installed_kib}",
         "Section: utils",
         "Priority: optional",
+        "Recommends: libheif1, libheif-plugin-libde265",
         f"Homepage: {HOMEPAGE}",
         f"Description: {read_config('description')}",
         f" {LINUX_DESCRIPTION}",
@@ -1045,6 +1047,12 @@ def smoke(onefile: bool) -> int:
         check(result is not None and result.returncode == 0
               and result.stdout.strip() == licenses.pinned_version(),
               f"the HEIC helper is bundled and runs ({bundled})", result)
+        # It uses the decoder of this machine. macOS has one, other machines may not.
+        result = _run_built([str(bundled), "probe"]) if bundled.is_file() else None
+        answer = "" if result is None else (result.stdout + result.stderr).strip()
+        check(result is not None and (result.returncode == 0 or
+              (sys.platform != "darwin" and "no HEVC decoder" in answer)),
+              f"the HEIC helper decodes a test picture or says there is no decoder ({answer})", result)
 
     # The window is built with Tk, so on Linux it needs a display, which CI gets from
     # xvfb-run. Skipping it without one would pass a build nobody has tested.

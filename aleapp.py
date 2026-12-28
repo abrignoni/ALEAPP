@@ -20,6 +20,7 @@ from scripts.ilapfuncs import *  # pylint: disable=wildcard-import,unused-wildca
 from scripts.html_safe import esc
 from leapp_functions.app.output import validate_output_folder_available
 from leapp_functions import leapp
+from leapp_functions.app import heic_check
 from scripts.version_info import check_runtime_dependencies
 from time import process_time, gmtime, strftime, perf_counter
 from scripts.lavafuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
@@ -448,6 +449,8 @@ def main():
     except ValueError as exc:
         print(exc)
         sys.exit(1)
+
+    heic_check.start(heic_check.print_steps)
 
     out_params = OutputParameters(output_path, custom_output_folder)
     Context.set_output_params(out_params)
