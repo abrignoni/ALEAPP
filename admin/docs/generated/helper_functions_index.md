@@ -64,6 +64,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 0 | class `GuiWindow` | | This only exists to hold window handle if script is run from GUI |
 | | `GuiWindow.end_worker_run` | `end_worker_run()` | Called on the main thread once the worker is finished. |
 | | `GuiWindow.SetProgressBar` | `SetProgressBar(n, total)` | (no docstring) |
+| 0 | `heic_state` | `heic_state(media_item)` | What is known of the conversion of a HEIC media item. |
+| 0 | `heic_state_text` | `heic_state_text(state)` | The sentence for the report, or an empty text when the whole image was read. |
 | 0 | `html_media_tag` | `html_media_tag(media_path, mimetype, style, title='')` | (no docstring) |
 | 0 | `is_alex_rebuilt_provider_db` | `is_alex_rebuilt_provider_db(path)` | True when path is a provider database (mmssms.db, calllog.db, contacts2.db or |
 | 0 | `is_platform_linux` | `is_platform_linux()` | Returns True if running on Linux |
