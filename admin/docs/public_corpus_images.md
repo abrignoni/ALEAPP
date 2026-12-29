@@ -76,7 +76,7 @@ Treat the link as probable rather than proven.
 
 | Publisher | Source |
 | --- | --- |
-| Josh Hickman | <https://digitalcorpora.org/corpora/cell-phones/> and the release posts on <https://thebinaryhick.blog/> |
+| Josh Hickman | <https://thebinaryhick.blog/public_images/>, which links every image. `download_url` in `admin/image_manifest.json` has the page for each one |
 | VTO Labs Drone Forensics Program | <https://cfreds.nist.gov/all/VTO/DroneForensics> and <https://www.vtolabs.com/drone-forensics> |
 | Everything above, indexed together | The Evidence Locker, <https://theevidencelocker.github.io/> |
 
