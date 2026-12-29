@@ -115,7 +115,7 @@ class InstagramThreadsAppTests(unittest.TestCase):
                 self.assertEqual(row[headers.index('Sender Username')], app + suffix)
                 if artifact == module.instagramDirectMessages:
                     self.assertEqual(row[headers.index('Thread')], 'Same title')
-                    self.assertEqual(row[headers.index('Conversation Key')], f'0:{app}/t1')
+                    self.assertEqual(row[headers.index('Conversation Key')], f'0:{app}/100/t1')
         headers, rows, sources = self._run(module.instagramAccounts, paths)
         self.assertEqual(len(rows), 4)
         self.assertEqual(set(sources.splitlines()), set(paths[1::2]))
@@ -129,7 +129,82 @@ class InstagramThreadsAppTests(unittest.TestCase):
         pathlib.Path(paths[1]).rename(moved)
         headers, rows, _ = self._run(module.instagramDirectMessages, [paths[0], str(moved)])
         self.assertEqual({row[headers.index('Message')]: row[headers.index('Conversation Key')] for row in rows},
-                         {'first': f'0:{app}/t1', 'second': f'10:{app}/t1'})
+                         {'first': f'0:{app}/100/t1', 'second': f'10:{app}/200/t1'})
+
+    def test_two_accounts_in_one_store_keep_their_own_direction_names_and_conversation(self):
+        app = 'com.instagram.android'
+        path = self._db(app, '100', '200', 'first')
+        with sqlite3.connect(path) as db:
+            # The second account holds the same thread, seen from the other side.
+            db.execute("INSERT INTO session VALUES ('200', '{}')")
+            db.execute("INSERT INTO threads VALUES (2, '200', 't1', '', 1700000000000000, 1, ?)",
+                       (json.dumps({'thread_title': 'other side', 'recipients': [{'pk': '100', 'username': 'user100'}]}),))
+            db.execute("INSERT INTO messages VALUES (3, '200', 's3', 'c3', 't1', '', 1700000002000000, 'text', 'second', ?)",
+                       (json.dumps({'user_id': '200'}),))
+            db.execute("INSERT INTO messages VALUES (4, NULL, 's4', 'c4', 't1', '', 1700000003000000, 'text', 'unowned', ?)",
+                       (json.dumps({'user_id': '200'}),))
+        db.close()
+        headers, rows, _ = self._run(module.instagramDirectMessages, [path])
+        rows = {row[headers.index('Message')]: dict(zip(headers[1:], row[1:])) for row in rows}
+        self.assertEqual([(rows[m]['Account ID'], rows[m]['Direction'], rows[m]['Thread'], rows[m]['Conversation Key'])
+                          for m in ('first', 'second', 'unowned')],
+                         [('100', 'Incoming', f'{app} chat', f'0:{app}/100/t1'),
+                          ('200', 'Outgoing', 'other side', f'0:{app}/200/t1'),
+                          ('', '', '', f'0:{app}//t1')])
+        headers, rows, _ = self._run(module.instagramDirectThreads, [path])
+        self.assertEqual(sorted(row[headers.index('Account ID')] for row in rows), ['100', '200'])
+
+    def test_a_store_without_the_user_column_uses_the_only_session_account(self):
+        app = 'com.instagram.android'
+        path = self._db(app, '100', '200', 'hello')
+        with sqlite3.connect(path) as db:
+            for table in ('messages', 'threads'):
+                db.execute(f'ALTER TABLE {table} RENAME COLUMN user_id TO something_else')
+        db.close()
+        headers, rows, _ = self._run(module.instagramDirectMessages, [path])
+        self.assertEqual([(row[headers.index('Account ID')], row[headers.index('Direction')],
+                           row[headers.index('Thread')]) for row in rows], [('100', 'Incoming', f'{app} chat')])
+
+    def _contacts(self, extra):
+        path = self.root / 'data/data/com.instagram.android/databases/ig_msys_database_1'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path)
+        db.executescript("""CREATE TABLE contacts (id INTEGER, name TEXT, first_name TEXT, last_name TEXT, username TEXT,
+            phone_number TEXT, email_address TEXT, is_messenger_user INTEGER, contact_type INTEGER,
+            blocked_by_viewer_status INTEGER, blocked_since_timestamp_ms INTEGER, work_company_name TEXT,
+            work_job_title TEXT, profile_picture_url TEXT);
+            INSERT INTO contacts (id, name) VALUES (5, 'A Name'), (6, 'No Info');""" + extra)
+        db.commit()
+        db.close()
+        headers, rows, _ = self._run(module.instagramContacts, [str(path)])
+        return [tuple(row[headers.index(h)] for h in ('Name', 'Secondary Name (as stored)', 'Instagram ID',
+                                                      'Follow Status (as stored)')) for row in rows]
+
+    def test_contacts_carry_the_instagram_id_and_survive_an_older_schema(self):
+        self.assertEqual(self._contacts(''), [('A Name', '', '', ''), ('No Info', '', '', '')])
+        (self.root / 'data/data/com.instagram.android/databases/ig_msys_database_1').unlink()
+        self.assertEqual(self._contacts("""ALTER TABLE contacts ADD COLUMN secondary_name TEXT;
+            UPDATE contacts SET secondary_name = 'handle' WHERE id = 5;
+            CREATE TABLE ig_contact_info (contact_id INTEGER, ig_id TEXT, ig_follow_status INTEGER);
+            INSERT INTO ig_contact_info VALUES (5, '777', 4);"""),
+                         [('A Name', 'handle', '777', 4), ('No Info', '', '', '')])
+
+    def test_time_in_app_reads_a_differing_copy_and_reports_shared_rows_once(self):
+        paths = []
+        for root, count in (('data/data', 1), ('data_mirror/data_ce/null/0', 2)):
+            path = self.root / root / 'com.instagram.android/databases/time_in_app_9.db'
+            path.parent.mkdir(parents=True)
+            db = sqlite3.connect(path)
+            db.execute('CREATE TABLE intervals (seq_num INTEGER, start_walltime INTEGER, end_walltime INTEGER, '
+                       'start_event INTEGER, end_event INTEGER)')
+            for number in range(count):
+                db.execute('INSERT INTO intervals VALUES (?, ?, ?, 1, 2)', (number, 1700000000 + number, 1700000009))
+            db.commit()
+            db.close()
+            paths.append(str(path))
+        headers, rows, sources = self._run(module.instagramTimeInApp, paths)
+        self.assertEqual([row[headers.index('Sequence Number')] for row in rows], [0, 1])
+        self.assertEqual(sources.splitlines(), paths)
 
     def test_threads_never_borrows_a_name_from_instagram_or_another_profile(self):
         app = 'com.instagram.threadsapp'

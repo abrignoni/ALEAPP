@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "for media messages",
         "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-12-21",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Each messages row holds a JSON copy of the message; the sender, content type "
@@ -14,16 +14,21 @@ __artifacts_v2__ = {
                  "text and message_type columns. Its thread_key and timestamp fields agreed with "
                  "the table's own thread_id and timestamp columns on every row of the tested "
                  "images that held messages. Timestamps are stored as epoch microseconds.\n"
-                 "Direction is derived: the session table of the same database holds a user_id, "
-                 "which this artifact takes as the account's own id; no "
-                 "source for that reading is cited. A message whose JSON user_id equals it is "
-                 "reported as Outgoing, otherwise Incoming. Where the session table holds no "
-                 "user_id, or more than one distinct user_id, Direction is left blank. Sender Username uses the "
+                 "One store can hold the messages of several accounts. Account ID is the row's own "
+                 "user_id column, which this artifact takes as the account the row belongs to; no source "
+                 "for that reading is cited. On the eight tested images whose stores hold messages and one "
+                 "session user_id, the column equalled that user_id on every row, received messages "
+                 "included. samsungs20_a13 has three session user_ids and messages under two of them. "
+                 "Where the row has no user_id, the session table's user_id is used if it holds only one, "
+                 "and otherwise Account ID and Direction are blank. Direction is derived from the JSON "
+                 "user_id (the sender) against the Account ID: equal is Outgoing, a different id is "
+                 "Incoming, and Direction is blank where either id is missing. "
+                 "Sender Username uses the "
                  "participant list in the thread's thread_info JSON first. If the sender has no name there, "
                  "the reader checks the account preferences of the same app and Android profile. It leaves "
-                 "the name blank when neither source resolves the id. Conversation Key joins the Android user, App "
-                 "and Thread ID, so one thread held by two Android users stays apart. On pixel3_a12 and pixel7a_a14 "
-                 "every row is of Android user 0, so this was checked only in the unit test. "
+                 "the name blank when neither source resolves the id. Conversation Key joins the Android user, App, "
+                 "Account ID and Thread ID, so one thread held by two Android users or two accounts stays "
+                 "apart. No tested image held such a thread, so this was checked only in the unit test. "
                  "Thread is the display label.\n"
                  "Item Type is reported as stored. Rows typed video_call_event are reported by "
                  "the Instagram - Direct Call Events artifact, not here. Rows typed media "
@@ -77,15 +82,15 @@ __artifacts_v2__ = {
                        "database direct.db, with the stored action, description and joined flag",
         "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Social Media",
         "notes": "Rows of the messages table whose type is video_call_event. Action, "
                  "Description and Did Join are the stored values of the event JSON; the "
                  "description is the text stored in the event JSON (for example 'You "
                  "started a video "
-                 "chat'). Timestamps are epoch microseconds. Direction follows the same "
-                 "session-table derivation as the Instagram - Direct Messages artifact. An "
+                 "chat'). Timestamps are epoch microseconds. Account ID and Direction are "
+                 "derived as in the Instagram - Direct Messages artifact. An "
                  "event row is not a call log; start and end appear as separate rows where "
                  "the app recorded both. The direct.db of Threads from Instagram (com.instagram.threadsapp) holds the "
                  "same messages, threads and session tables and is read the same way; App names the package each row "
@@ -119,7 +124,7 @@ __artifacts_v2__ = {
                        "activity time",
         "author": "@AlexisBrignoni, Claude, @G33KF, Codex",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Social Media",
         "notes": "One row per threads table entry. Participants and the inviter are read from "
@@ -128,7 +133,9 @@ __artifacts_v2__ = {
                  "where that list holds it, and is also shown in Inviter Username. Last "
                  "Activity Time is "
                  "the table's own column, stored as epoch microseconds. Thread Title is the "
-                 "stored title, reported as stored. The direct.db of Threads from Instagram (com.instagram.threadsapp)"
+                 "stored title, reported as stored. Account ID is the row's own user_id column, or the "
+                 "session table's only user_id where the row has none, as in the Instagram - Direct Messages "
+                 "artifact. The direct.db of Threads from Instagram (com.instagram.threadsapp)"
                  " holds the same messages, threads and session tables and is read the same way; App names the package"
                  " each row comes from.",
         "paths": ('*/com.instagram.android/databases/direct.db*',
@@ -193,18 +200,25 @@ __artifacts_v2__ = {
     "instagramContacts": {
         "name": "Instagram - Contacts",
         "description": "Contacts from the contacts table of the Instagram database "
-                       "ig_msys_database, with names, usernames, phone numbers, email "
+                       "ig_msys_database, with names, Instagram IDs, usernames, phone numbers, email "
                        "addresses and block state as stored",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Social Media",
         "notes": "The per-account ig_msys_database_<number> is plain SQLite in the tested "
                  "images and its contacts table carries named columns, which are reported "
-                 "under their own names. The integer columns contact_type, "
-                 "blocked_by_viewer_status and gender are reported as stored; nothing in the "
-                 "extraction maps their values. Blocked Since converts "
+                 "under their own names. Secondary Name is secondary_name. The app's meaning for it is "
+                 "not sourced. It was set on 63 of the 64 rows of the tested images, where the username column was "
+                 "empty on every row. For the 7 contacts whose Instagram ID also appears as a thread "
+                 "participant in a direct.db of the tested images, it equalled that participant's username. "
+                 "Instagram ID and Follow Status are ig_id and ig_follow_status of the ig_contact_info row "
+                 "with the same contact id. Contact ID is a different number, and Instagram ID is the one "
+                 "to compare with Sender ID in Instagram - Direct Messages. The integer columns "
+                 "ig_follow_status, contact_type and "
+                 "blocked_by_viewer_status are reported as stored; their meaning is not "
+                 "established. Blocked Since converts "
                  "blocked_since_timestamp_ms where present. In one tested image five "
                  "contacts were present only in the write-ahead log, so the database must "
                  "be read with its -wal file beside it.\n"
@@ -236,14 +250,17 @@ __artifacts_v2__ = {
                        "event codes",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Social Media",
         "notes": "One row per intervals table entry. start_walltime and end_walltime are "
                  "stored as epoch seconds. The start_event and end_event integers are "
-                 "reported as stored; nothing in the extraction maps them. The user id in "
+                 "reported as stored; their meaning is not established. The user id in "
                  "the User ID column is taken from the database file name. What an interval "
-                 "measures is taken from the database and table names and is not sourced; this "
+                 "measures is taken from the database and table names and is not sourced. An extraction "
+                 "can hold one store under several storage paths. Copies that differ are each read, and a "
+                 "row they share is reported once: on pixel3_a12 one copy held one interval the other "
+                 "did not. This "
                  "artifact does not "
                  "interpret what activity occurred within it.",
         "paths": ('*/com.instagram.android/databases/time_in_app_*.db*',),
@@ -252,7 +269,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "galaxys10_a10": "Android 10 | 40 rows",
             "pixel3_a11": "Android 11 | 211 rows",
-            "pixel3_a12": "Android 12 | 452 rows",
+            "pixel3_a12": "Android 12 | 453 rows",
             "samsungs20_a13": "Android 13 | 38 rows",
             "sharon_a13": "Android 13 | 104 rows",
             "pixel7a_a14": "Android 14 | 25 rows",
@@ -274,7 +291,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
-from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
+from scripts.artifacts.storagePathViews import store_user, canonical_path, unique_files, union_view_rows
 
 _EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 
@@ -413,6 +430,12 @@ def _session_user_id(source_path):
     return str(rows[0][0]) if len(rows) == 1 else ''
 
 
+def _account_column(source_path, table):
+    '''user_id where the table has it, else NULL. It names the account a row belongs to.'''
+    columns = {row[1] for row in _rows(source_path, f'PRAGMA table_info("{table}")')}
+    return 'user_id' if 'user_id' in columns else 'NULL'
+
+
 def _participants(info):
     '''The participant dicts of a thread_info JSON, inviter included. The list key
     is recipients in the tested generations; users is accepted as well.'''
@@ -432,11 +455,14 @@ def _participant_id(user):
 
 
 def _thread_maps(source_path):
-    '''Per thread_id: a display title, and user_id -> username from thread_info.'''
+    '''Per (account, thread_id): a display title, and user_id -> username from thread_info.
+    One store can hold the threads of several accounts.'''
     titles = {}
     users = {}
-    for thread_id, info_raw in _rows(
-            source_path, 'SELECT thread_id, thread_info FROM threads'):
+    account = _account_column(source_path, 'threads')
+    session_id = _session_user_id(source_path)
+    for account_id, thread_id, info_raw in _rows(
+            source_path, f'SELECT {account}, thread_id, thread_info FROM threads'):
         info = _loads(info_raw)
         members = {}
         names = []
@@ -448,8 +474,9 @@ def _thread_maps(source_path):
                 if username:
                     names.append(username)
         title = info.get('thread_title') or ', '.join(sorted(set(names)))
-        titles[str(thread_id)] = title
-        users[str(thread_id)] = members
+        key = (str(account_id or session_id), str(thread_id))
+        titles[key] = title
+        users[key] = members
     return titles, users
 
 
@@ -480,33 +507,37 @@ def instagramDirectMessages(context):
     account_usernames = _account_username_map(context)
     for source_path in _direct_dbs(context):
         app = _app(context, source_path)
-        user = android_user(context.get_relative_path(source_path))
+        user = store_user(context.get_relative_path(source_path))
         container = _container(context, source_path)
-        own_id = _session_user_id(source_path)
+        session_id = _session_user_id(source_path)
         titles, users = _thread_maps(source_path)
-        rows = _rows(source_path, '''
-            SELECT timestamp, thread_id, message_type, text, message
+        account = _account_column(source_path, 'messages')
+        rows = _rows(source_path, f'''
+            SELECT {account}, timestamp, thread_id, message_type, text, message
             FROM messages WHERE message_type != 'video_call_event'
             ORDER BY timestamp
         ''')
         if rows:
             sources.append(source_path)
-        for timestamp, thread_id, message_type, text, message_raw in rows:
+        for account_id, timestamp, thread_id, message_type, text, message_raw in rows:
             message = _loads(message_raw)
+            own_id = str(account_id or session_id)
             sender_id = str(message.get('user_id') or '')
             direction = ''
             if own_id and sender_id:
                 direction = 'Outgoing' if sender_id == own_id else 'Incoming'
             thread_id = str(thread_id)
+            thread_key = (own_id, thread_id)
             media_url, media_taken_at, media_owner = _media_fields(message)
             data_list.append((
                 _us_to_utc(timestamp),
                 media_taken_at,
                 direction,
-                _sender_name(users.get(thread_id, {}), account_usernames, container, sender_id, sources),
-                titles.get(thread_id, ''),
+                _sender_name(users.get(thread_key, {}), account_usernames, container, sender_id, sources),
+                titles.get(thread_key, ''),
                 text or '',
                 app,
+                own_id,
                 message_type,
                 message.get('content_type', ''),
                 media_url,
@@ -514,7 +545,7 @@ def instagramDirectMessages(context):
                 sender_id,
                 thread_id,
                 str(message.get('item_id') or ''),
-                f'{user}:{app}/{thread_id}',
+                f'{user}:{app}/{own_id}/{thread_id}',
             ))
 
     data_headers = (
@@ -525,6 +556,7 @@ def instagramDirectMessages(context):
         'Thread',
         'Message',
         'App',
+        'Account ID',
         'Item Type (as stored)',
         'Content Type (as stored)',
         'Media URL',
@@ -546,17 +578,19 @@ def instagramDirectCalls(context):
     for source_path in _direct_dbs(context):
         app = _app(context, source_path)
         container = _container(context, source_path)
-        own_id = _session_user_id(source_path)
+        session_id = _session_user_id(source_path)
         titles, users = _thread_maps(source_path)
-        rows = _rows(source_path, '''
-            SELECT timestamp, thread_id, message
+        account = _account_column(source_path, 'messages')
+        rows = _rows(source_path, f'''
+            SELECT {account}, timestamp, thread_id, message
             FROM messages WHERE message_type = 'video_call_event'
             ORDER BY timestamp
         ''')
         if rows:
             sources.append(source_path)
-        for timestamp, thread_id, message_raw in rows:
+        for account_id, timestamp, thread_id, message_raw in rows:
             message = _loads(message_raw)
+            own_id = str(account_id or session_id)
             event = message.get('video_call_event')
             event = event if isinstance(event, dict) else {}
             sender_id = str(message.get('user_id') or '')
@@ -564,12 +598,14 @@ def instagramDirectCalls(context):
             if own_id and sender_id:
                 direction = 'Outgoing' if sender_id == own_id else 'Incoming'
             thread_id = str(thread_id)
+            thread_key = (own_id, thread_id)
             data_list.append((
                 _us_to_utc(timestamp),
                 app,
+                own_id,
                 direction,
-                titles.get(thread_id, ''),
-                _sender_name(users.get(thread_id, {}), account_usernames, container, sender_id, sources),
+                titles.get(thread_key, ''),
+                _sender_name(users.get(thread_key, {}), account_usernames, container, sender_id, sources),
                 event.get('action', ''),
                 event.get('description', ''),
                 event.get('did_join', ''),
@@ -581,6 +617,7 @@ def instagramDirectCalls(context):
     data_headers = (
         ('Timestamp', 'datetime'),
         'App',
+        'Account ID',
         'Direction',
         'Thread',
         'Sender Username',
@@ -601,13 +638,15 @@ def instagramDirectThreads(context):
 
     for source_path in _direct_dbs(context):
         app = _app(context, source_path)
-        rows = _rows(source_path, '''
-            SELECT last_activity_time, thread_id, thread_info FROM threads
+        account = _account_column(source_path, 'threads')
+        session_id = _session_user_id(source_path)
+        rows = _rows(source_path, f'''
+            SELECT {account}, last_activity_time, thread_id, thread_info FROM threads
             ORDER BY last_activity_time
         ''')
         if rows:
             sources.append(source_path)
-        for last_activity, thread_id, info_raw in rows:
+        for account_id, last_activity, thread_id, info_raw in rows:
             info = _loads(info_raw)
             participants = []
             inviter = info.get('inviter')
@@ -630,6 +669,7 @@ def instagramDirectThreads(context):
             data_list.append((
                 _us_to_utc(last_activity),
                 app,
+                str(account_id or session_id),
                 info.get('thread_title', ''),
                 '; '.join(participants),
                 inviter.get('username', ''),
@@ -640,6 +680,7 @@ def instagramDirectThreads(context):
     data_headers = (
         ('Last Activity Time', 'datetime'),
         'App',
+        'Account ID',
         'Thread Title',
         'Participants',
         'Inviter Username',
@@ -709,15 +750,24 @@ def instagramContacts(context):
                    work_company_name, work_job_title, profile_picture_url
             FROM contacts ORDER BY name
         ''')
+        # Read on their own, so a store without these columns still gives its contacts.
+        second_names, instagram = {}, {}
         if rows:
             sources.append(source_path)
+            second_names = dict(_rows(source_path, 'SELECT id, secondary_name FROM contacts'))
+            instagram = {contact_id: (ig_id, follow) for contact_id, ig_id, follow in _rows(
+                source_path, 'SELECT contact_id, ig_id, ig_follow_status FROM ig_contact_info')}
         for (contact_id, name, first_name, last_name, username, phone, email,
              is_messenger_user, contact_type, blocked_status, blocked_since,
              company, job_title, picture_url) in rows:
+            ig_id, follow_status = instagram.get(contact_id, ('', ''))
             data_list.append((
                 _ms_to_utc(blocked_since),
                 name or '',
+                second_names.get(contact_id) or '',
                 username or '',
+                str(ig_id or ''),
+                follow_status,
                 str(contact_id),
                 first_name or '',
                 last_name or '',
@@ -734,7 +784,10 @@ def instagramContacts(context):
     data_headers = (
         ('Blocked Since', 'datetime'),
         'Name',
+        'Secondary Name (as stored)',
         'Username',
+        'Instagram ID',
+        'Follow Status (as stored)',
         'Contact ID',
         'First Name',
         'Last Name',
@@ -752,10 +805,11 @@ def instagramContacts(context):
 
 @artifact_processor
 def instagramTimeInApp(context):
-    data_list = []
+    file_rows = {}
     sources = []
 
-    for source_path in unique_files(context):
+    # A second copy of a store that holds other intervals is read too; shared rows are reported once.
+    for source_path in unique_files(context, keep_differing_views=True):
         base = os.path.basename(source_path)
         match = re.fullmatch(r'time_in_app_(\d+)\.db', base)
         if not match:
@@ -767,15 +821,9 @@ def instagramTimeInApp(context):
         ''')
         if rows:
             sources.append(source_path)
-        for start_walltime, end_walltime, start_event, end_event, seq_num in rows:
-            data_list.append((
-                _s_to_utc(start_walltime),
-                _s_to_utc(end_walltime),
-                start_event,
-                end_event,
-                user_id,
-                seq_num,
-            ))
+        file_rows[source_path] = [
+            (_s_to_utc(start_walltime), _s_to_utc(end_walltime), start_event, end_event, user_id, seq_num)
+            for start_walltime, end_walltime, start_event, end_event, seq_num in rows]
 
     data_headers = (
         ('Start Time', 'datetime'),
@@ -785,4 +833,4 @@ def instagramTimeInApp(context):
         'User ID',
         'Sequence Number',
     )
-    return data_headers, data_list, '\n'.join(sources)
+    return data_headers, union_view_rows(context, file_rows.items()), '\n'.join(sources)
