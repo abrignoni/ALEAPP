@@ -327,6 +327,20 @@ class ImoMediaTests(unittest.TestCase):
             got = self._by_store(_rows(self.root))
         self.assertEqual(got, {'live': 'LIVE', 'snapshot': ''})
 
+    def test_differing_storage_views_show_the_preferred_copy(self):
+        # Two spellings of one user's cache file with different bytes. The database is read from
+        # the preferred data/data copy, so its picture must come from that copy too, whatever
+        # order the files are listed in.
+        pkg = 'com.imo.android.imous'
+        _msg_db(self.root / f'data/data/{pkg}/databases/imofriends.db',
+                '{"local_path": "/data/user/0/%s/cache/IMG.webp"}' % pkg)
+        _cache_file(self.root / f'data/user/0/{pkg}/cache/IMG.webp', b'NONPREFERRED')
+        _cache_file(self.root / f'data/data/{pkg}/cache/IMG.webp', b'PREFERRED')
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            rows = [r for r in _rows(self.root) if r['Row Source'] == 'messages']
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['Attachment Media'], 'PREFERRED')
+
     def test_malformed_imdata_keeps_its_row(self):
         pkg = 'com.imo.android.imous'
         _msg_db(self.root / f'data/data/{pkg}/databases/imofriends.db', 'not json at all {')

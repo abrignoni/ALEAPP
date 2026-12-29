@@ -83,7 +83,7 @@ import os
 import re
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, convert_unix_ts_to_utc, logfunc
-from scripts.artifacts.storagePathViews import store_user, unique_files
+from scripts.artifacts.storagePathViews import canonical_path, store_user, unique_files
 
 PROFILE_DIR = 'files/inshot/.VideoProfile/'
 COVER_DIR = 'files/inshot/.ProfileCover/'
@@ -166,11 +166,15 @@ def inshot_projects(context):
     # cover of the same name, so a bare-name index would show one store's cover for another's. The
     # index is built from every staged copy, not the deduplicated set, so a snapshot that kept its
     # own project also keeps its own cover.
+    # Keep the copy unique_files would prefer (the lowest canonical rank). rel is normalised to
+    # forward slashes first: the folder seeker returns backslashes on Windows, which the COVER_DIR
+    # test and the file name would otherwise miss.
     covers = {}
-    for found in context.get_files_found():
-        rel = context.get_relative_path(str(found))
+    for found in sorted(context.get_files_found(),
+                        key=lambda f: canonical_path(context.get_relative_path(str(f)))[1]):
+        rel = context.get_relative_path(str(found)).replace('\\', '/')
         if COVER_DIR in rel:
-            covers.setdefault((_store(rel), os.path.basename(rel)), str(found))
+            covers.setdefault((_store(rel), rel.rsplit('/', 1)[-1]), str(found))
     data_list = []
     sources = []
     for path in _profiles(context):

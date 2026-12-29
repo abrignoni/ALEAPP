@@ -206,7 +206,7 @@ import re
 import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import store_user, unique_files
+from scripts.artifacts.storagePathViews import canonical_path, store_user, unique_files
 
 # imofriends.db (seen under com.imo.android.imous) or imofriends_<number>.db (seen under
 # com.imo.android.imoim).
@@ -334,9 +334,12 @@ def get_imo_messages(context):
     # being the Android user or rollback snapshot the file sits in, so a file is matched only to a
     # message of the same store and package. The index is built from every staged copy, not the
     # deduplicated set, so a snapshot's own copy is kept and a snapshot message is not served the
-    # live file.
+    # live file. Within one store several storage spellings of a file can be present; keep the
+    # one unique_files would prefer (the lowest canonical rank), so the picture comes from the
+    # same copy the database does.
     media_index = {}
-    for file_found in context.get_files_found():
+    for file_found in sorted(context.get_files_found(),
+                             key=lambda f: canonical_path(context.get_relative_path(str(f)))[1]):
         file_name = str(file_found)
         if _IMOFRIENDS.fullmatch(os.path.basename(file_name)):
             continue

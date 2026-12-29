@@ -81,6 +81,23 @@ class InshotTests(unittest.TestCase):
         self.assertEqual(len(covers), 2)
         self.assertTrue(all(c == 'SAMECOVER' for c in covers), covers)
 
+    def test_cover_resolves_when_relative_paths_use_backslashes(self):
+        # The folder seeker returns backslashes on Windows; the cover must still be matched.
+        pkg = 'com.camerasideas.instashot'
+        _profile(self.root / f'data/data/{pkg}/{VP}/Video_A.profile', {'CreateTime': 1788709364000, 'Cover': 'c.jpg'})
+        (self.root / f'data/data/{pkg}/{PC}').mkdir(parents=True, exist_ok=True)
+        (self.root / f'data/data/{pkg}/{PC}/c.jpg').write_bytes(b'WINCOVER')
+
+        class WindowsPaths(EvidenceContext):
+            def get_relative_path(self, path):
+                return super().get_relative_path(path).replace('/', '\\')
+
+        with mock.patch.object(inshot, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            headers, rows, _s = inshot.inshot_projects.__wrapped__(WindowsPaths(self.root))
+        names = [h[0] if isinstance(h, tuple) else h for h in headers]
+        row = dict(zip(names, rows[0]))
+        self.assertEqual(row['Cover'], 'WINCOVER')
+
 
 if __name__ == '__main__':
     unittest.main()
