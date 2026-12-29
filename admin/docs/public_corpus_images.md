@@ -76,7 +76,7 @@ Treat the link as probable rather than proven.
 
 | Publisher | Source |
 | --- | --- |
-| Josh Hickman | <https://digitalcorpora.org/corpora/cell-phones/> and the release posts on <https://thebinaryhick.blog/> |
+| Josh Hickman | <https://digitalcorpora.org/corpora/cell-phones/> and the release posts on <https://thebinaryhick.blog/>. Android 14 is in a folder of its own, <https://digitalcorpora.s3.amazonaws.com/s3_browser.html#corpora/mobile/android_14/>. |
 | VTO Labs Drone Forensics Program | <https://cfreds.nist.gov/all/VTO/DroneForensics> and <https://www.vtolabs.com/drone-forensics> |
 | Everything above, indexed together | The Evidence Locker, <https://theevidencelocker.github.io/> |
 
