@@ -59,10 +59,30 @@ class ImoTests(unittest.TestCase):
         self.assertEqual(sorted(row[5] for row in rows), ['new name', 'old name'])
         self.assertEqual(len(source.split('\n')), 2)
         # The same buid in two databases stays in two conversations (Conversation Key, after the
-        # Attachment and Attachment Media columns).
-        self.assertEqual(sorted(row[10] for row in rows), [
+        # Chat Partner buid column).
+        self.assertEqual(sorted(row[11] for row in rows), [
             'data/data/com.imo.android.imoim/databases/imofriends_123.db/peer',
             'data/data/com.imo.android.imous/databases/imofriends.db/peer'])
+
+    def test_chat_partner_name_comes_from_the_friends_display(self):
+        path = self.root / 'data/data/com.imo.android.imous/databases/imofriends.db'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path)
+        db.execute('CREATE TABLE messages (buid TEXT, imdata TEXT, last_message TEXT, timestamp INTEGER, '
+                   'message_type INTEGER, message_read INTEGER)')
+        db.execute('CREATE TABLE friends (buid TEXT, display TEXT, name TEXT)')
+        db.execute("INSERT INTO friends VALUES ('known', 'Shown Name', 'other')")
+        db.execute("INSERT INTO messages VALUES ('known', NULL, 'a', 1767225600000000000, 1, 1)")
+        db.execute("INSERT INTO messages VALUES ('nofriend', NULL, 'b', 1767225600000000000, 1, 1)")
+        db.commit()
+        db.close()
+        rows = {r['Last Message']: r for r in _rows(self.root)}
+        # Display name where the friends table has one, the buid itself otherwise.
+        self.assertEqual({t: r['Chat Partner Name'] for t, r in rows.items()},
+                         {'a': 'Shown Name', 'b': 'nofriend'})
+        # The buid stays in its own Chat Partner column.
+        self.assertEqual({t: r['Chat Partner'] for t, r in rows.items()},
+                         {'a': 'known', 'b': 'nofriend'})
 
     def test_accounts_are_read_from_both_packages(self):
         for package, uid in (('com.imo.android.imous', 'u1'), ('com.imo.android.imoim', 'u2')):

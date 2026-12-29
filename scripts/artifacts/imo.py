@@ -69,7 +69,7 @@ __artifacts_v2__ = {
     },
     "get_imo_messages": {
         "name": "IMO - Messages",
-        "description": "Parses IMO messages (timestamp, direction, From ID (on an Incoming row the stored author, or the buid when there is none), chat partner, message, To ID (on an Outgoing row the buid), read flag, attachment path and, where the extraction holds it, the file the app recorded under its cache folder) from the messages table of imofriends.db or imofriends_<number>.db. Rows are read from the messages table, with the delete and edit records the store keeps for a message, and the timestamp column is read as nanoseconds since 1970.",
+        "description": "Parses IMO messages (timestamp, direction, From ID (on an Incoming row the stored author, or the buid when there is none), chat partner (its buid and the display name the friends table holds for it), message, To ID (on an Outgoing row the buid), read flag, attachment path and, where the extraction holds it, the file the app recorded under its cache folder) from the messages table of imofriends.db or imofriends_<number>.db. Rows are read from the messages table, with the delete and edit records the store keeps for a message, and the timestamp column is read as nanoseconds since 1970.",
         "author": "@markmckinnon, @BrunoFischerGermany, @AlexisBrignoni, Claude",
         "creation_date": "2021-03-11",
         "last_update_date": "2026-12-28",
@@ -92,7 +92,10 @@ __artifacts_v2__ = {
                   "whose Direction is blank or a stored number is drawn with the received ones. From ID "
                   "is blank on such a row, and LAVA shows its sender as Unknown.\n"
                   "Chat Partner holds the buid, the identifier of the other person or of the group "
-                  "chat. On an Incoming row From ID is the stored author where there is one and "
+                  "chat. Chat Partner Name is the display value the friends table holds for that buid, "
+                  "and the buid itself where the friends table has no display for it (no row, an empty "
+                  "display, or no readable friends table); it is the conversation view's "
+                  "label. On an Incoming row From ID is the stored author where there is one and "
                   "otherwise the buid. On an Outgoing row To ID is the buid and From ID is blank; an "
                   "author stored on such a row is not reported. In the decompiled code an author is the "
                   "person's buid followed by ;imo, so the same person can appear in both forms. Author "
@@ -159,7 +162,8 @@ __artifacts_v2__ = {
                   "edit, so the earlier wording is not recovered, and it is not reported.\n"
                   "A delete or edit record that matches no message row is reported on a row of its own: "
                   "Row Source is record only, Timestamp is read from the record's sender_delete_ts or "
-                  "replace_sender_im_ts, Chat Partner is the record's buid, and the other message "
+                  "replace_sender_im_ts, Chat Partner is the record's buid, Chat Partner Name resolves "
+                  "that buid the same way as a message row, and the other message "
                   "columns are blank. A record only row has no direction. The conversation view draws "
                   "it with the received ones, which does not show who sent the message it names. "
                   "Neither pixel7a_a14 nor pixel3_a12 produced such a row. Row Source is messages on "
@@ -186,7 +190,7 @@ __artifacts_v2__ = {
         "data_views": {
             "conversation": {
                 "conversationDiscriminatorColumn": "Conversation Key",
-                "conversationLabelColumn": "Chat Partner",
+                "conversationLabelColumn": "Chat Partner Name",
                 "textColumn": "Last Message",
                 "mediaColumn": "Attachment Media",
                 "directionColumn": "Direction",
@@ -258,6 +262,17 @@ def _ns_to_utc(value):
     if not isinstance(value, int) or value <= 0:
         return ''
     return datetime.datetime.fromtimestamp(value // 1000000000, datetime.timezone.utc)
+
+
+def _friend_names(cursor, label):
+    """{buid: display name} from the friends table; empty when it is absent or unreadable."""
+    if not {'buid', 'display'} <= _columns(cursor, 'friends', label):
+        return {}
+    try:
+        return {buid: name for buid, name in cursor.execute('SELECT buid, display FROM friends') if name}
+    except sqlite3.Error as ex:
+        logfunc(f'IMO: could not query friends in {label}: {type(ex).__name__}')
+        return {}
 
 
 def _records(cursor, context, file_name):
@@ -374,6 +389,7 @@ def get_imo_messages(context):
                 logfunc(f'IMO: could not query {context.get_relative_path(file_name)}: {type(ex).__name__}')
                 all_rows = []
             deletes, edits = _records(cursor, context, file_name)
+            names = _friend_names(cursor, context.get_relative_path(file_name))
             matched_deletes, matched_edits = set(), set()
             # The attachment is resolved within the database's own store, so a snapshot message
             # takes the snapshot's cache and never the live file.
@@ -420,9 +436,9 @@ def get_imo_messages(context):
                 if edit is not None:
                     matched_edits.add(key)
                 edit_time, edit_status = edit if edit is not None else ('', '')
-                data_list.append((timestamp, edit_time, row[4], from_id, row[0], row[2],
+                data_list.append((timestamp, edit_time, row[4], from_id, names.get(row[0], row[0]), row[2],
                                   attachment_media, to_id, row[5], attachmentPath,
-                                  f'{database}/{row[0]}', database,
+                                  row[0], f'{database}/{row[0]}', database,
                                   deletion, edit_status, 'messages'))
             database = context.get_relative_path(file_name)
             # A record whose message row is gone is still reported, on a row of its own.
@@ -431,8 +447,8 @@ def get_imo_messages(context):
                     continue
                 buid, sender_time = key
                 edit_time, edit_status = edits.get(key, ('', ''))
-                data_list.append((_ns_to_utc(sender_time), edit_time, '', '', buid, '', '', '', '', '',
-                                  f'{database}/{buid}', database, deletes.get(key, ''),
+                data_list.append((_ns_to_utc(sender_time), edit_time, '', '', names.get(buid, buid), '', '', '',
+                                  '', '', buid, f'{database}/{buid}', database, deletes.get(key, ''),
                                   edit_status, 'record only'))
             db.close()
 
@@ -441,12 +457,13 @@ def get_imo_messages(context):
         ('Edit Record Timestamp', 'datetime'),
         'Direction',
         'From ID',
-        'Chat Partner',
+        'Chat Partner Name',
         'Last Message',
         ('Attachment Media', 'media'),
         'To ID',
         'Message Read',
         'Attachment',
+        'Chat Partner',
         'Conversation Key',
         'Database',
         'Deletion Type',

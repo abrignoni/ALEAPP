@@ -1,10 +1,10 @@
 __artifacts_v2__ = {
     "get_installedappsVending": {
         "name": "InstalledappsVending",
-        "description": "Parses application records (package, title, first download and last updated times, install reason and account) from the appstate table of the Play Store localappstate.db.",
+        "description": "Parses application records (package, title, first download, last updated and install request times, install reason, requesting package and account) from the appstate table of the Play Store localappstate.db.",
         "author": "@abrignoni",
         "creation_date": "2020-03-01",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "A row records an application known to the appstate table. Auto Update? shows "
@@ -12,7 +12,11 @@ __artifacts_v2__ = {
                  "shown as stored, and a NULL is blank. What auto_update 1 means is not "
                  "established: every row in the runs checked held 1, including rows written after "
                  "the Play Store's data was cleared. Install Reason is reported as stored and is "
-                 "blank where the table has no install_reason column. Whether the application "
+                 "blank where the table has no install_reason column. "
+                 "Install Request Time is install_request_timestamp_ms read as Unix milliseconds; which "
+                 "event sets it is not established. It can hold a time on a row whose First Download is "
+                 "blank. Requesting Package is requesting_package_name as stored and is blank on most "
+                 "rows. Whether the application "
                  "was still installed at the time of extraction is not established by its presence "
                  "here. Known data (Android 16 emulator, com.android.vending vc 85441140, one "
                  "free app, one Google account): First Download did not change across two "
@@ -53,10 +57,10 @@ __artifacts_v2__ = {
 }
 
 import datetime
-from pathlib import Path
+import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, does_column_exist_in_db
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, does_column_exist_in_db
+from scripts.artifacts.storagePathViews import store_user, unique_files
 
 
 def _ms_to_utc(value):
@@ -76,31 +80,40 @@ def get_installedappsVending(context):
         if not file_found.endswith('localappstate.db'):
             continue
 
-        user = Path(file_found).parts[-4]
-        if user == 'data':
-            user = '0'
+        user = store_user(context.get_relative_path(file_found))
 
-        source_paths.append(file_found)
         db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
+        if db is None:
+            logfunc(f'InstalledappsVending: could not open {context.get_relative_path(file_found)}')
+            continue
+        source_paths.append(file_found)
 
-        if does_column_exist_in_db(file_found, 'appstate', 'install_reason'):
-            install_reason_query = 'install_reason'
-        else:
-            install_reason_query = "'' as install_reason"
+        # Columns some Play Store versions lack are read as blank.
+        optional = ', '.join(
+            column if does_column_exist_in_db(file_found, 'appstate', column) else f"'' AS {column}"
+            for column in ('install_reason', 'install_request_timestamp_ms', 'requesting_package_name'))
 
-        cursor.execute(f'''
-            SELECT first_download_ms, package_name, title, {install_reason_query},
-                   last_update_timestamp_ms,
-                   CASE auto_update WHEN '0' THEN '' WHEN '1' THEN 'Yes' ELSE auto_update END AS 'Auto_Updated',
-                   account
-            FROM appstate
-        ''')
-        all_rows = cursor.fetchall()
-        db.close()
+        try:
+            cursor = db.cursor()
+            cursor.execute(f'''
+                SELECT first_download_ms, package_name, title, last_update_timestamp_ms,
+                       CASE auto_update WHEN '0' THEN '' WHEN '1' THEN 'Yes' ELSE auto_update END AS 'Auto_Updated',
+                       account, {optional}
+                FROM appstate
+            ''')
+            all_rows = cursor.fetchall()
+        except sqlite3.Error as ex:
+            logfunc(f'InstalledappsVending: could not query {context.get_relative_path(file_found)}: {type(ex).__name__}')
+            all_rows = []
+        finally:
+            db.close()
 
-        for row in all_rows:
-            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[4]), user, row[1], row[2], row[3], row[5], row[6]))
+        for (first_download, package, title, last_updated, auto_update, account, reason, requested,
+             requesting_package) in all_rows:
+            data_list.append((_ms_to_utc(first_download), _ms_to_utc(last_updated), _ms_to_utc(requested), user,
+                              package, title, reason, requesting_package, auto_update, account))
 
-    data_headers = (('First Download', 'datetime'), ('Last Updated', 'datetime'), 'User', 'Package Name', 'Title', 'Install Reason', 'Auto Update?', 'Account')
+    data_headers = (('First Download', 'datetime'), ('Last Updated', 'datetime'),
+                    ('Install Request Time', 'datetime'), 'User', 'Package Name', 'Title', 'Install Reason',
+                    'Requesting Package', 'Auto Update?', 'Account')
     return data_headers, data_list, '\n'.join(source_paths)
