@@ -58,8 +58,9 @@ class ImoTests(unittest.TestCase):
         _headers, rows, source = imo.get_imo_messages.__wrapped__(context)
         self.assertEqual(sorted(row[5] for row in rows), ['new name', 'old name'])
         self.assertEqual(len(source.split('\n')), 2)
-        # The same buid in two databases stays in two conversations.
-        self.assertEqual(sorted(row[9] for row in rows), [
+        # The same buid in two databases stays in two conversations (Conversation Key, after the
+        # Attachment and Attachment Media columns).
+        self.assertEqual(sorted(row[10] for row in rows), [
             'data/data/com.imo.android.imoim/databases/imofriends_123.db/peer',
             'data/data/com.imo.android.imous/databases/imofriends.db/peer'])
 
@@ -228,6 +229,139 @@ class ImoRecordAndCallTests(unittest.TestCase):
         _headers, rows, source = imo.get_imo_calls.__wrapped__(EvidenceContext(self.root))
         self.assertEqual(rows, [])
         self.assertTrue(source.endswith('imofriends_9.db'))
+
+
+def _msg_db(path, imdata, buid='peer'):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path)
+    db.execute('CREATE TABLE messages (buid TEXT, imdata TEXT, last_message TEXT, timestamp INTEGER, '
+               'message_type INTEGER, message_read INTEGER)')
+    db.execute('INSERT INTO messages VALUES (?, ?, ?, 1767225600000000000, 1, 1)', (buid, imdata, 'hi'))
+    db.commit()
+    db.close()
+
+
+def _cache_file(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+def _rows(root):
+    headers, rows, _s = imo.get_imo_messages.__wrapped__(EvidenceContext(root))
+    names = [h[0] if isinstance(h, tuple) else h for h in headers]
+    return [dict(zip(names, row)) for row in rows]
+
+
+class ImoMediaTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / 'evidence'
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_cached_attachment_is_matched_per_user_not_by_name(self):
+        # Two users, same package, same cached file name, different bytes. Each message must
+        # resolve to its own user's file, never the other's.
+        pkg = 'com.imo.android.imous'
+        _msg_db(self.root / f'data/data/{pkg}/databases/imofriends.db',
+                '{"local_path": "/data/user/0/%s/cache/IMG_SAME.webp"}' % pkg)
+        _msg_db(self.root / f'data/user/10/{pkg}/databases/imofriends.db',
+                '{"local_path": "/data/user/10/%s/cache/IMG_SAME.webp"}' % pkg)
+        _cache_file(self.root / f'data/data/{pkg}/cache/IMG_SAME.webp', b'USER0')
+        _cache_file(self.root / f'data/user/10/{pkg}/cache/IMG_SAME.webp', b'USER10')
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            rows = _rows(self.root)
+        got = {r['Database']: r['Attachment Media'] for r in rows if r['Row Source'] == 'messages'}
+        self.assertEqual(got, {
+            f'data/data/{pkg}/databases/imofriends.db': 'USER0',
+            f'data/user/10/{pkg}/databases/imofriends.db': 'USER10'})
+
+    def test_duplicate_storage_views_of_the_cache_file_resolve_to_one(self):
+        pkg = 'com.imo.android.imous'
+        _msg_db(self.root / f'data/data/{pkg}/databases/imofriends.db',
+                '{"local_path": "/data/user/0/%s/cache/IMG_X.webp"}' % pkg)
+        # The same cache file appears under two storage spellings of user 0; both collapse.
+        _cache_file(self.root / f'data/data/{pkg}/cache/IMG_X.webp', b'SAME')
+        _cache_file(self.root / f'data/user/0/{pkg}/cache/IMG_X.webp', b'SAME')
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: 'MEDIA'):
+            rows = [r for r in _rows(self.root) if r['Row Source'] == 'messages']
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['Attachment Media'], 'MEDIA')
+
+    def _snapshot_pair(self, live_bytes, snap_bytes):
+        """A live store and a differing rollback snapshot of it, both naming the same cached
+        file. Writes the snapshot cache only when snap_bytes is not None. Returns the package."""
+        pkg = 'com.imo.android.imous'
+        local = '/data/user/0/%s/cache/IMG.webp' % pkg
+        _msg_db(self.root / f'data/data/{pkg}/databases/imofriends.db',
+                '{"local_path": "%s"}' % local, buid='live')
+        _msg_db(self.root / f'data/misc_ce/0/rollback/1/{pkg}/databases/imofriends.db',
+                '{"local_path": "%s"}' % local, buid='snap')
+        _cache_file(self.root / f'data/data/{pkg}/cache/IMG.webp', live_bytes)
+        if snap_bytes is not None:
+            _cache_file(self.root / f'data/misc_ce/0/rollback/1/{pkg}/cache/IMG.webp', snap_bytes)
+        return pkg
+
+    def _by_store(self, rows):
+        return {('snapshot' if 'rollback' in r['Database'] else 'live'): r['Attachment Media']
+                for r in rows if r['Row Source'] == 'messages'}
+
+    def test_snapshot_message_takes_its_own_file_not_the_live_one(self):
+        # A rollback snapshot whose cached file differs from the live copy must show its own.
+        self._snapshot_pair(b'LIVE', b'SNAP')
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            got = self._by_store(_rows(self.root))
+        self.assertEqual(got, {'live': 'LIVE', 'snapshot': 'SNAP'})
+
+    def test_snapshot_and_live_sharing_identical_bytes_each_show_the_file(self):
+        self._snapshot_pair(b'SAME', b'SAME')
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            got = self._by_store(_rows(self.root))
+        self.assertEqual(got, {'live': 'SAME', 'snapshot': 'SAME'})
+
+    def test_snapshot_without_its_cache_file_is_blank_not_the_live_file(self):
+        # No snapshot cache present: the snapshot message is blank, never served the live file.
+        self._snapshot_pair(b'LIVE', None)
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            got = self._by_store(_rows(self.root))
+        self.assertEqual(got, {'live': 'LIVE', 'snapshot': ''})
+
+    def test_differing_storage_views_show_the_preferred_copy(self):
+        # Two spellings of one user's cache file with different bytes. The database is read from
+        # the preferred data/data copy, so its picture must come from that copy too, whatever
+        # order the files are listed in.
+        pkg = 'com.imo.android.imous'
+        _msg_db(self.root / f'data/data/{pkg}/databases/imofriends.db',
+                '{"local_path": "/data/user/0/%s/cache/IMG.webp"}' % pkg)
+        _cache_file(self.root / f'data/user/0/{pkg}/cache/IMG.webp', b'NONPREFERRED')
+        _cache_file(self.root / f'data/data/{pkg}/cache/IMG.webp', b'PREFERRED')
+        with mock.patch.object(imo, 'check_in_media', side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            rows = [r for r in _rows(self.root) if r['Row Source'] == 'messages']
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['Attachment Media'], 'PREFERRED')
+
+    def test_malformed_imdata_keeps_its_row(self):
+        pkg = 'com.imo.android.imous'
+        _msg_db(self.root / f'data/data/{pkg}/databases/imofriends.db', 'not json at all {')
+        logged = []
+        with mock.patch.object(imo, 'logfunc', side_effect=logged.append):
+            rows = [r for r in _rows(self.root) if r['Row Source'] == 'messages']
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]['Attachment'], rows[0]['Attachment Media']), ('', ''))
+        self.assertTrue(any('could not read imdata' in line for line in logged))
+
+    def test_account_survives_an_unopenable_database(self):
+        pkg = 'com.imo.android.imous'
+        bad = self.root / f'data/data/{pkg}/databases/accountdb.db'
+        bad.parent.mkdir(parents=True, exist_ok=True)
+        bad.write_bytes(b'not a database' * 10)
+        logged = []
+        with mock.patch.object(imo, 'open_sqlite_db_readonly', return_value=None), \
+                mock.patch.object(imo, 'logfunc', side_effect=logged.append):
+            _h, rows, _s = imo.get_imo_account.__wrapped__(EvidenceContext(self.root))
+        self.assertEqual(rows, [])
+        self.assertTrue(any('could not open' in line for line in logged))
 
 
 if __name__ == '__main__':

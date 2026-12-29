@@ -1,10 +1,10 @@
 __artifacts_v2__ = {
     "get_imo_account": {
         "name": "IMO - Account ID",
-        "description": "Parses the local IMO account (account ID and name) from the IMO accountdb.db.",
+        "description": "Parses the account table (account ID and name) of the IMO accountdb.db.",
         "author": "@markmckinnon",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-11-27",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Database names the accountdb.db each row came from.",
@@ -69,10 +69,10 @@ __artifacts_v2__ = {
     },
     "get_imo_messages": {
         "name": "IMO - Messages",
-        "description": "Parses IMO messages (timestamp, direction, From ID (the stored author, or the buid when there is none), chat partner, message, To ID (the buid), read flag and attachment path) from the messages table of imofriends.db or imofriends_<number>.db. Rows are read from the messages table, with the delete and edit records the store keeps for a message, and the timestamp column is read as nanoseconds since 1970.",
+        "description": "Parses IMO messages (timestamp, direction, From ID (on an Incoming row the stored author, or the buid when there is none), chat partner, message, To ID (on an Outgoing row the buid), read flag, attachment path and, where the extraction holds it, the file the app recorded under its cache folder) from the messages table of imofriends.db or imofriends_<number>.db. Rows are read from the messages table, with the delete and edit records the store keeps for a message, and the timestamp column is read as nanoseconds since 1970.",
         "author": "@markmckinnon, @BrunoFischerGermany, @AlexisBrignoni, Claude",
         "creation_date": "2021-03-11",
-        "last_update_date": "2026-12-24",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Messaging",
         "notes": ("Direction is decoded from the messages table 'message_type' column. 0 is shown as "
@@ -116,6 +116,28 @@ __artifacts_v2__ = {
                   "the rows of each are reported, and Database names the file each row came from. "
                   "Conversation Key joins the Database and the buid, so the conversation view keeps the "
                   "same buid in two databases apart.\n"
+                  "Attachment is the attachment path the message's imdata records: original_path as "
+                  "stored when the imdata holds one, otherwise local_path. On the four tested images "
+                  "every original_path was a path under /storage/emulated/0, and on an Incoming row it "
+                  "is not established which device that path was on; every imdata that held a "
+                  "local_path also held an original_path, so Attachment showing a local_path was not "
+                  "exercised. local_path is a file the app recorded under its own cache folder; on the "
+                  "tested images it was a .webp where original_path named a .jpeg or .png, so it is not "
+                  "a byte copy of the original. Attachment Media shows the local_path file when the "
+                  "extraction holds it under the package's cache folder as a .webp, .jpg, .jpeg, .png, "
+                  ".mp4 or .gif file, matched within the database's own store (its Android user, or its "
+                  "rollback snapshot) by the package and the path below it, so a file from one store is "
+                  "not shown for a message of another and a snapshot message is not served the live "
+                  "file; when that store does not hold the file, Attachment Media is blank and no copy "
+                  "from another store is substituted. A second Android user and a rollback snapshot "
+                  "were not present on the tested images. On "
+                  "pixel7a_a14, pixel3_a11, pixel3_a12 and hickman_a13 one row each had a cached .webp "
+                  "on an Outgoing row, and no Incoming row carried a local_path. The file original_path "
+                  "names is reported as a path only; the extraction is not searched for it. The cached "
+                  "file was mapped from com.imo.android.imous; the com.imo.android.imoim store was not "
+                  "exercised for it. A message whose imdata is not valid JSON keeps its row with "
+                  "Attachment blank and a line in the run log; this did not occur on the tested "
+                  "images.\n"
                   "Deletion Type comes from the message_delete_record table. A record is matched to a "
                   "message when its buid is the message's buid and its sender_delete_ts equals the "
                   "message's sender_timestamp_nano. The code is decoded as the app encodes it in its "
@@ -148,7 +170,13 @@ __artifacts_v2__ = {
                   "on any row there, and Row Source held messages on every row. Delete and edit records "
                   "were mapped from a private sample; no sample data is recorded for them."),
         "paths": ('*/com.imo.android.imous/databases/imofriends*.db*',
-                  '*/com.imo.android.imoim/databases/imofriends*.db*'),
+                  '*/com.imo.android.imoim/databases/imofriends*.db*',
+                  '*/com.imo.android.imo*/cache/*.webp',
+                  '*/com.imo.android.imo*/cache/*.jpg',
+                  '*/com.imo.android.imo*/cache/*.jpeg',
+                  '*/com.imo.android.imo*/cache/*.png',
+                  '*/com.imo.android.imo*/cache/*.mp4',
+                  '*/com.imo.android.imo*/cache/*.gif'),
         "output_types": "standard",
         "artifact_icon": "message",
         "sample_data": {
@@ -160,6 +188,7 @@ __artifacts_v2__ = {
                 "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Chat Partner",
                 "textColumn": "Last Message",
+                "mediaColumn": "Attachment Media",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
                 "timeColumn": "Timestamp",
@@ -176,12 +205,38 @@ import os
 import re
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
+from scripts.artifacts.storagePathViews import canonical_path, store_user, unique_files
 
 # imofriends.db (seen under com.imo.android.imous) or imofriends_<number>.db (seen under
 # com.imo.android.imoim).
 _IMOFRIENDS = re.compile(r'imofriends(?:_\d+)?\.db')
+
+# The IMO package folder a path sits under (com.imo.android.imous or imoim).
+_IMO_PACKAGE = re.compile(r'(com\.imo\.android\.imo\w+)')
+
+
+def _imo_split(path):
+    """(IMO package, path below the package) for a path that sits under one, else None."""
+    rel = str(path).replace('\\', '/').lstrip('/')
+    match = _IMO_PACKAGE.search(rel)
+    if not match:
+        return None
+    below = rel[match.end():].lstrip('/')
+    if not below:
+        return None
+    return match.group(1), below
+
+
+def _imo_owner(rel):
+    """The store a path belongs to: its Android user, or its rollback snapshot, or when
+    neither resolves the folder above the IMO package, so two unresolved stores never merge."""
+    owner = store_user(rel)
+    if owner:
+        return owner
+    text = str(rel).replace('\\', '/').lstrip('/')
+    match = _IMO_PACKAGE.search(text)
+    return text[:match.start()].rstrip('/') if match else text
 
 
 # message_delete_record.delete_type, decoded as the app encodes it (gpx.g() in the decompiled
@@ -248,6 +303,9 @@ def get_imo_account(context):
         if os.path.basename(file_name) == 'accountdb.db':
             sources.append(file_name)
             db = open_sqlite_db_readonly(file_name)
+            if db is None:
+                logfunc(f'IMO - Account ID: could not open {context.get_relative_path(file_name)}')
+                continue
             cursor = db.cursor()
             try:
                 cursor.execute('''
@@ -271,6 +329,25 @@ def get_imo_messages(context):
     files_found = unique_files(context)
     data_list = []
     sources = []
+    # The app keeps its own copy of a sent attachment under its cache folder, named by
+    # imdata.local_path. Index those files by (store, package, path below the package), the store
+    # being the Android user or rollback snapshot the file sits in, so a file is matched only to a
+    # message of the same store and package. The index is built from every staged copy, not the
+    # deduplicated set, so a snapshot's own copy is kept and a snapshot message is not served the
+    # live file. Within one store several storage spellings of a file can be present; keep the
+    # one unique_files would prefer (the lowest canonical rank), so the picture comes from the
+    # same copy the database does.
+    media_index = {}
+    for file_found in sorted(context.get_files_found(),
+                             key=lambda f: canonical_path(context.get_relative_path(str(f)))[1]):
+        file_name = str(file_found)
+        if _IMOFRIENDS.fullmatch(os.path.basename(file_name)):
+            continue
+        rel = context.get_relative_path(file_name)
+        split = _imo_split(rel)
+        if split:
+            package, below = split
+            media_index.setdefault((_imo_owner(rel), package, below), file_name)
     for file_found in files_found:
         file_name = str(file_found)
         if _IMOFRIENDS.fullmatch(os.path.basename(file_name)):
@@ -298,26 +375,38 @@ def get_imo_messages(context):
                 all_rows = []
             deletes, edits = _records(cursor, context, file_name)
             matched_deletes, matched_edits = set(), set()
+            # The attachment is resolved within the database's own store, so a snapshot message
+            # takes the snapshot's cache and never the live file.
+            db_owner = _imo_owner(context.get_relative_path(file_name))
 
             for row in all_rows:
                 from_id = ''
                 to_id = ''
                 attachmentPath = ''
+                attachment_media = ''
                 if row[4] == "Incoming":
                     # In a group chat the buid is the group; author is who wrote the message.
                     from_id = row[7] or row[0]
                 elif row[4] == "Outgoing":
                     to_id = row[0]
                 if row[1] is not None:
-                    imdata_dict = json.loads(row[1])
-
-                    # set to none if the key doesn't exist in the dict
-                    attachmentOriginalPath = imdata_dict.get('original_path', None)
-                    attachmentLocalPath = imdata_dict.get('local_path', None)
-                    if attachmentOriginalPath:
-                        attachmentPath = attachmentOriginalPath
-                    else:
-                        attachmentPath = attachmentLocalPath
+                    try:
+                        imdata_dict = json.loads(row[1])
+                    except (TypeError, ValueError):
+                        imdata_dict = None
+                        logfunc(f'IMO - Messages: could not read imdata JSON in '
+                                f'{context.get_relative_path(file_name)}')
+                    if isinstance(imdata_dict, dict):
+                        # original_path is the path the attachment was read from, often gone;
+                        # local_path is the app's own cached copy, which is reported as media.
+                        attachmentOriginalPath = imdata_dict.get('original_path')
+                        attachmentLocalPath = imdata_dict.get('local_path')
+                        attachmentPath = attachmentOriginalPath or attachmentLocalPath or ''
+                        split = _imo_split(attachmentLocalPath) if attachmentLocalPath else None
+                        staged = media_index.get((db_owner,) + split) if split else None
+                        if staged:
+                            attachment_media = check_in_media(
+                                staged, os.path.basename(attachmentLocalPath)) or ''
 
                 timestamp = ''
                 if row[3] is not None:
@@ -331,8 +420,9 @@ def get_imo_messages(context):
                 if edit is not None:
                     matched_edits.add(key)
                 edit_time, edit_status = edit if edit is not None else ('', '')
-                data_list.append((timestamp, edit_time, row[4], from_id, row[0], row[2], to_id, row[5],
-                                  attachmentPath, f'{database}/{row[0]}', database,
+                data_list.append((timestamp, edit_time, row[4], from_id, row[0], row[2],
+                                  attachment_media, to_id, row[5], attachmentPath,
+                                  f'{database}/{row[0]}', database,
                                   deletion, edit_status, 'messages'))
             database = context.get_relative_path(file_name)
             # A record whose message row is gone is still reported, on a row of its own.
@@ -341,7 +431,7 @@ def get_imo_messages(context):
                     continue
                 buid, sender_time = key
                 edit_time, edit_status = edits.get(key, ('', ''))
-                data_list.append((_ns_to_utc(sender_time), edit_time, '', '', buid, '', '', '', '',
+                data_list.append((_ns_to_utc(sender_time), edit_time, '', '', buid, '', '', '', '', '',
                                   f'{database}/{buid}', database, deletes.get(key, ''),
                                   edit_status, 'record only'))
             db.close()
@@ -353,6 +443,7 @@ def get_imo_messages(context):
         'From ID',
         'Chat Partner',
         'Last Message',
+        ('Attachment Media', 'media'),
         'To ID',
         'Message Read',
         'Attachment',
