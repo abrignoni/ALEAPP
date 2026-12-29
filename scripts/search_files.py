@@ -26,12 +26,14 @@ import bisect
 import heapq
 from array import array
 import importlib
+import filecmp
 import os
 import tarfile
 import gzip
 import hashlib
 import stat
 import collections
+import contextlib
 import struct
 import zlib
 from datetime import datetime as _datetime, timedelta as _timedelta, timezone as _timezone
@@ -327,6 +329,39 @@ def _remove_partial(path):
             os.remove(path)
     except OSError:
         pass
+
+
+@contextlib.contextmanager
+def _in_full(path):
+    '''Where to write the copy meant for path. A copy that breaks off is removed, so part of a
+    file never passes for the whole, and one from an earlier search stays until the new one is
+    complete.'''
+    target = path
+    while os.path.lexists(target):
+        target += '~new'
+    try:
+        yield target
+        if target != path:
+            os.replace(target, path)
+    except BaseException:
+        _remove_partial(target)
+        raise
+
+
+def _copy_in_full(source, path):
+    '''Copy a file and its times to path, or raise. A copy that has all the content and only not
+    its times is a copy all the same.'''
+    with _in_full(path) as target:
+        try:
+            copy2(source, target)
+        except OSError as ex:
+            try:
+                whole = filecmp.cmp(source, target, shallow=False)
+            except OSError:
+                whole = False
+            if not whole:
+                raise
+            logfunc(f'Could not set the times of {path}: {ex}')
 
 def _probe_volume_case_insensitive(folder):
     """True when this folder's volume folds case.
@@ -913,13 +948,12 @@ class FileSeekerDir(_IndexedNames, FileSeekerBase):
                         data_path = self._unique_data_path(
                             data_path, item, hash_source=source_path)
                         os.makedirs(os.path.dirname(data_path), exist_ok=True)
-                        copy2(item, data_path)
+                        details = os.stat(item)
+                        _copy_in_full(item, data_path)
                         self.copied[item] = data_path
-                        creation_date = Path(item).stat().st_ctime
-                        modification_date = Path(item).stat().st_mtime
                         # a link inside the input is copied as its target, as a tar
                         # or zip link now is; its kind says it was a link
-                        file_info = FileInfo(source_path, creation_date, modification_date,
+                        file_info = FileInfo(source_path, details.st_ctime, details.st_mtime,
                                              kind='link' if os.path.islink(item) else 'file')
                         self.file_infos[data_path] = file_info
                     else:
@@ -931,6 +965,9 @@ class FileSeekerDir(_IndexedNames, FileSeekerBase):
                         logfunc(line)
                     else:
                         self._say_not_staged(item, line)
+                        if item not in self.copied:
+                            continue  # there is no file to hand over
+                        data_path = self.copied[item]
             else:
                 data_path = self.copied[item]
             pathlist.append(data_path)
@@ -1307,7 +1344,7 @@ class FileSeekerTar(_IndexedNames, FileSeekerBase):
                         parent_dir = os.path.dirname(full_path)
                         if not os.path.exists(parent_dir):
                             os.makedirs(parent_dir)
-                        with content, open(full_path, "wb") as fout:
+                        with content, _in_full(full_path) as target, open(target, "wb") as fout:
                             copyfileobj(content, fout, 1 << 20)
                         file_info = FileInfo(member.name, 0, member.mtime,
                                              kind='link' if member.issym() or member.islnk()
@@ -1323,7 +1360,7 @@ class FileSeekerTar(_IndexedNames, FileSeekerBase):
                     else:
                         self._say_not_staged(member.name, line)
                     if member.name not in self.copied:
-                        continue  # nothing was written, so there is no file to hand back
+                        continue  # there is no file to hand over
             else:
                 full_path = self.copied[member.name]
             pathlist.append(full_path)
@@ -1352,7 +1389,8 @@ class FileSeekerTar(_IndexedNames, FileSeekerBase):
                 parent = os.path.dirname(dest_path)
                 if parent:
                     os.makedirs(parent, exist_ok=True)
-                with tarfile.ExFileObject(self.tar_file, member) as fin, open(dest_path, 'wb') as fout:
+                with _in_full(dest_path) as target, \
+                        tarfile.ExFileObject(self.tar_file, member) as fin, open(target, 'wb') as fout:
                     copyfileobj(fin, fout)
                 self._set_time(dest_path, member)
                 logfunc(f'INFO: {name} is stored more than once with different content; '
@@ -1977,17 +2015,18 @@ class FileSeekerZip(_IndexedNames, FileSeekerBase):
 
     @staticmethod
     def _set_staged_time(path, staged, info):
-        """Give the staged copy its time, falling back to the DOS date and time."""
+        """Give the staged copy its time, falling back to the DOS date and time. Without either the
+        file is there all the same, so it is not lost."""
         try:
             os.utime(path, (staged, staged))
-            return
         except (OverflowError, ValueError, OSError) as ex:
-            dos = timex.mktime(info.date_time + (0, 0, -1))
-            if staged == dos:
-                raise
-            logfunc(f'INFO: {path}: time {staged} could not be set ({ex}); '
-                    f'the zip date and time is used.')
-        os.utime(path, (dos, dos))
+            try:
+                dos = timex.mktime(info.date_time + (0, 0, -1))
+                os.utime(path, (dos, dos))
+                logfunc(f'INFO: {path}: time {staged} could not be set ({ex}); '
+                        f'the zip date and time is used.')
+            except (OverflowError, ValueError, OSError):
+                logfunc(f'Could not set the time of {path}: {ex}')
 
     def peek(self, filepattern, size=PEEK_SIZE):
         """Each file member filepattern matches, as search() matches it, read only as far
@@ -2053,12 +2092,17 @@ class FileSeekerZip(_IndexedNames, FileSeekerBase):
                         logfunc(line)
                     else:
                         self._say_not_staged(member, line)
-                    continue
+                    if member not in self.copied:
+                        _remove_partial(dest_path)
+                        continue
+                    extracted_path = self.copied[member]
                 except _ZIP_MEMBER_ERRORS as ex:
                     # One corrupt member must not abort the whole run.
-                    _remove_partial(dest_path)
                     self._say_not_staged(member, f'{_zip_member_skip_reason(ex)}: {member} ({ex})')
-                    continue
+                    if member not in self.copied:
+                        _remove_partial(dest_path)
+                        continue
+                    extracted_path = self.copied[member]
                 self._stage_other_versions(member)
             else:
                 extracted_path = self.copied[member]
@@ -2080,7 +2124,8 @@ class FileSeekerZip(_IndexedNames, FileSeekerBase):
                 parent = os.path.dirname(dest_path)
                 if parent:
                     os.makedirs(parent, exist_ok=True)
-                with self.zip_file.open(info) as fin, open(dest_path, 'wb') as fout:
+                with _in_full(dest_path) as target, self.zip_file.open(info) as fin, \
+                        open(target, 'wb') as fout:
                     copyfileobj(fin, fout)
                 self._set_staged_time(dest_path, self._member_times(member, info)[2], info)
                 logfunc(f'INFO: {member} is stored more than once with different content; '
@@ -2123,7 +2168,8 @@ class FileSeekerZip(_IndexedNames, FileSeekerBase):
         if source is None:
             source = member
         clean_member = sanitize_file_path(member)
-        if dest_path == intended and clean_member == member:
+        if dest_path == intended and clean_member == member and (
+                member.endswith('/') or not os.path.lexists(dest_path)):
             return self.zip_file.extract(source, path=self.data_folder)
         if member.endswith('/'):
             os.makedirs(dest_path, exist_ok=True)
@@ -2131,7 +2177,8 @@ class FileSeekerZip(_IndexedNames, FileSeekerBase):
             parent = os.path.dirname(dest_path)
             if parent:
                 os.makedirs(parent, exist_ok=True)
-            with self.zip_file.open(source) as fin, open(dest_path, 'wb') as fout:
+            with _in_full(dest_path) as target, self.zip_file.open(source) as fin, \
+                    open(target, 'wb') as fout:
                 fout.write(fin.read())
         return dest_path
 
@@ -2240,9 +2287,9 @@ class FileSeekerFile(FileSeekerBase):
                         os.path.dirname(dest_data_path) or self.data_folder,
                         exist_ok=True,
                     )
-                    copy2(self.single_file_abs_path, dest_data_path)
+                    s = os.stat(self.single_file_abs_path)
+                    _copy_in_full(self.single_file_abs_path, dest_data_path)
                     self.copied[self.single_file_abs_path] = dest_data_path
-                    s = Path(self.single_file_abs_path).stat()
                     # The file name is all that places this input in the evidence;
                     # the directory it came from is the examiner's, not the device's.
                     file_info_obj = FileInfo(self.single_file_basename, s.st_ctime, s.st_mtime)
