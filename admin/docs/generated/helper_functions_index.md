@@ -24,7 +24,7 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 257 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
 | 197 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
 | 158 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
-| 121 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
+| 122 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
 | 76 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
 | 68 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
 | 48 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
@@ -97,11 +97,11 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | ---: | --- | --- | --- |
 | 376 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
 | 160 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 100 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 102 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
 | 96 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
 | 60 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
 | 12 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
-| 9 | `store_user` | `store_user(relative_path)` | The Android user whose storage holds a path, naming the rollback snapshot it sits in. |
+| 11 | `store_user` | `store_user(relative_path)` | The Android user whose storage holds a path, naming the rollback snapshot it sits in. |
 | 8 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
 | 4 | `shared_storage_files` | `shared_storage_files(context, recorded)` | The staged copies of a shared-storage file an app recorded by its on-device path. |
 | 3 | `app_folders` | `app_folders(relative_path, package)` | Where to look for an app's other files, given one of them: its own data folder, the same for |
