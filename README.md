@@ -6,6 +6,8 @@ If you want to contribute hit me up here: https://abrignoni.github.io
 
 Blog posts here: https://leapps.org/blog
 
+Browse the full searchable artifact list at [leapps.org/artifacts](https://leapps.org/artifacts?tool=aleapp) (filter by LEAPP tool).
+
 ## Download
 
 Pre-built releases need no Python installation: [ALEAPP GitHub Releases](https://github.com/abrignoni/ALEAPP/releases),
