@@ -12,8 +12,8 @@ from html.parser import HTMLParser
 from scripts.ilapfuncs import logfunc
 
 # Tags whose name is not shown; a blockquote and a link get a label of their own below. Any
-# other tag except img keeps its name: an app event is a row of tags of the app's own, whose
-# values would run together.
+# other tag except img and br keeps its name: an app event is a row of tags of the app's own,
+# whose values would run together.
 _BLOCK = frozenset(
     'address article aside blockquote body caption center dd details div dl dt fieldset figcaption '
     'figure footer form h1 h2 h3 h4 h5 h6 head header hr html li main nav ol p pre section summary '
@@ -132,7 +132,9 @@ class _Reader(HTMLParser):
             return
         if tag == 'a':
             words = ''.join(self.parts[position:]).strip()
-            if label.removeprefix('mailto:').rstrip('/') != words.rstrip('/'):
+            address = label.removeprefix('mailto:')
+            # 'https://host/' and 'https://host' are one address; further on a slash counts
+            if address != words and (address.rstrip('/') != words.rstrip('/') or address.rstrip('/').count('/') != 2):
                 self._space = self._space or bool(words)
                 self._write(f'[link: {label}]')
             return
@@ -170,8 +172,8 @@ class _Reader(HTMLParser):
 
     def read(self, stored):
         """Feed all of stored. The parser holds back a tag, a comment or a script that never
-        ends, and what close() does with it differs between Python versions, so it is written
-        here as the text it is."""
+        ends, and what close() does with it differs between Python versions. So its '<' is
+        written here as text and what follows is read again; the rest of a script is written."""
         self.feed(stored)
         for _ in range(_MAX_RESTARTS):
             rest, self.rawdata = self.rawdata, ''

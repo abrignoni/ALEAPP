@@ -66,7 +66,7 @@ class TeamsReport(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         self.addCleanup(Context.clear)
 
-    def run_teams(self, name, messages):
+    def run_teams(self, name, messages, message_type='RichText/Html'):
         """Output folder of a run of the artifact, with its wrapper, over these messages."""
         output = self.root / name
         database = output / 'data/data/data/com.microsoft.teams/databases/SkypeTeams.db'
@@ -78,8 +78,8 @@ class TeamsReport(unittest.TestCase):
         db.execute('CREATE TABLE Conversation (conversationId, displayName)')
         db.execute('CREATE TABLE Message (arrivalTime, userDisplayName, content, deleteTime, conversationId, '
                    'messageId, "from", messageType)')
-        db.executemany("INSERT INTO Message VALUES (?, 'Ada', ?, 0, 'c1', ?, '8:a', 'RichText/Html')",
-                       [(number * 1000 + 1000, text, number) for number, text in enumerate(messages)])
+        db.executemany("INSERT INTO Message VALUES (?, 'Ada', ?, 0, 'c1', ?, '8:a', ?)",
+                       [(number * 1000 + 1000, text, number, message_type) for number, text in enumerate(messages)])
         db.commit()
         db.close()
         lavafuncs.initialize_lava(str(output), str(output), 'fs')
@@ -118,6 +118,12 @@ class TeamsReport(unittest.TestCase):
         self.assertEqual(exported, lava)
         self.assertEqual([(row['Content'], row['Content (as stored)']) for row in timeline], lava)
         self.assertTrue(all(row[0] for row in lava))
+
+    def test_a_message_of_type_text_can_hold_html(self):
+        output = self.run_teams('text', ['<div>Yes, five&nbsp;minutes</div>', 'a < b &amp; c'], 'Text')
+        with sqlite3.connect(output / '_lava_artifacts.db') as db:
+            lava = db.execute('SELECT content FROM get_teams ORDER BY rowid').fetchall()
+        self.assertEqual(lava, [('Yes, five minutes',), ('a < b &amp; c',)])
 
 
 if __name__ == '__main__':

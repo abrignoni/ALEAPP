@@ -45,6 +45,8 @@ class ReadableText(unittest.TestCase):
             ('<p>x</p><blockquote></blockquote>', 'x\n[quoted, no text]'),
             ('see <a href="https://h.example/x">here</a>.', 'see here [link: https://h.example/x].'),
             ('<a href="https://h.example/">https://h.example</a>', 'https://h.example'),
+            ('<a href="https://h.example/pay/">https://h.example/pay</a>',
+             'https://h.example/pay [link: https://h.example/pay/]'),
             ('<a href="mailto:a@h.example">a@h.example</a>', 'a@h.example'),
             ('<a href="https://h.example/x"></a>', '[link: https://h.example/x]'),
             ('<a>here</a>', 'here'))
