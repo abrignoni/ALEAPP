@@ -15,7 +15,7 @@ __artifacts_v2__ = {
                  "name] when it has neither; [quoted: text] for a blockquote tag; [link: address] when the words of "
                  "a link are not its address; [comment: text] for an HTML comment; and the name and text of any "
                  "other tag that is not one of the usual layout and text tags, such as the tags of a ThreadActivity "
-                 "row. When a tag shown by name has no text, its attributes are given instead. [no text] is a "
+                 "row. When a tag shown by name holds nothing, its attributes are given instead. [no text] is a "
                  "message whose HTML holds no text and none of these; a word after it is the last part of an "
                  "itemtype in that HTML, as stored. Text hidden by a style is kept. Someone can also type square "
                  "brackets in a message. Content (as stored) holds the value of the content column. It also has the "
@@ -41,8 +41,8 @@ __artifacts_v2__ = {
                  "Conversation is the topic name or, where there is none, the names of the people whose messages "
                  "read as Incoming in it. It is the Conversation ID when there are none, for example when "
                  "every message in it reads as Outgoing, when it holds only ThreadActivity rows, when no active "
-                 "account was found, or when no name is stored for the senders. Conversation Key is the Android User, a colon and the Conversation ID, so two users' "
-                 "chats with the same ID stay apart in LAVA's conversation view. Topic Name "
+                 "account was found, or when no name is stored for the senders. Conversation Key is the Android User, a "
+                 "colon and the Conversation ID, so two users' chats with the same ID stay apart in LAVA's conversation view. Topic Name "
                  "was empty on the tested images. Each Android user's database is read, and Android User names the "
                  "user. Android User was 0 on every row of the tested images.",
         "paths": ('*/com.microsoft.teams/databases/SkypeTeams.db*',
