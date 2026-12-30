@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "module_name": "youtube",
+    "artifact_name": "YouTube Searches",
+    "function_name": "get_youtube_searches",
+    "case_number": "case1",
+    "number_of_columns": 7,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 224,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/youtube/testdata.youtube.get_youtube_searches.case1.zip",
+    "start_time": "2026-12-30T12:39:50.610401+00:00",
+    "end_time": "2026-12-30T12:39:50.941512+00:00",
+    "run_time_seconds": 0.003397703170776367,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-30T12:39:50.922959",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Response Time (as stored)",
+    "Cache File Modified",
+    "Query",
+    "Cache Key",
+    "Cache File",
+    "Response Bytes",
+    "Android User"
+  ],
+  "data": [
+    [
+      "",
+      "",
+      "no time in response",
+      "SEARCH_RESULTS_no time in response0.5E-4",
+      "-648680995.0",
+      3,
+      "0"
+    ],
+    [
+      1772366900,
+      "",
+      "example query",
+      "SEARCH_RESULTS_example query0.4583927104",
+      "1190369603.0",
+      45,
+      "0"
+    ],
+    [
+      1772367000,
+      "",
+      "top 10",
+      "SEARCH_RESULTS_top 100.012345678901234567",
+      "-1348320431.0",
+      45,
+      "0"
+    ]
+  ]
+}

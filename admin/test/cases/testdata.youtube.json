@@ -1,0 +1,78 @@
+{
+  "case1": {
+    "description": "Synthetic fixture: hand-built offline and identity databases with the app's real table schemas, a preferences file, an account file, two cast files, four streaming cache records encrypted with a made-up key and six response cache entries. All values are invented (example names, ids and addresses). One video record is not protobuf, one video and its stream hold text where numbers belong, one stream has no video row and one no video id, one cast device and one route have no id, one cache record has a wrong checksum, and three cache entries are not search results or not in the expected layout. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "synthetic (built by hand, no extraction)",
+      "os": "Windows-11",
+      "timestamp": "2026-12-05T00:00:00",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-05T00:00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_youtube_downloads": {
+        "search_patterns": [
+          "*/com.google.android.youtube/databases/offline*.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_searches": {
+        "search_patterns": [
+          "*/com.google.android.youtube/cache/volleyCache/*.0"
+        ],
+        "file_count": 6,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_streamed_videos": {
+        "search_patterns": [
+          "*/com.google.android.youtube/shared_prefs/youtube.xml",
+          "*/com.google.android.youtube/files/accounts/*/media/cache/*",
+          "*/com.google.android.youtube/files/media/cache/*"
+        ],
+        "file_count": 5,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_cast_devices": {
+        "search_patterns": [
+          "*/com.google.android.youtube/files/mdx/shared/device_management.pb",
+          "*/com.google.android.youtube/files/mdx/shared/mdx_profile.pb",
+          "*/com.google.android.youtube/shared_prefs/youtube.xml"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_account": {
+        "search_patterns": [
+          "*/com.google.android.youtube/databases/identity.db*",
+          "*/com.google.android.youtube/files/account/shared/account.pb",
+          "*/com.google.android.youtube/shared_prefs/youtube.xml"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}
