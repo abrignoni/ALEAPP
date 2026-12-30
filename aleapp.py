@@ -26,6 +26,7 @@ from scripts.version_info import check_runtime_dependencies
 from time import process_time, gmtime, strftime, perf_counter
 from scripts.lavafuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.context import Context
+from scripts.utf16_halves import HALVES
 from scripts import signal_backup
 
 # How many of the slowest artifacts to list at the end of a run. Enough to show a
@@ -656,12 +657,12 @@ def crunch_artifacts(
             tsv_folder = os.path.join(out_params.output_folder_base, '_TSV Exports')
             os.makedirs(tsv_folder, exist_ok=True)
             hashes = open(os.path.join(tsv_folder, '_Staged files SHA-256.tsv'), 'w',
-                          encoding='utf8', newline='')
+                          encoding='utf8', errors=HALVES, newline='')
             hashes.write(STAGED_FILES_TSV_HEADER)
             lava_add_file_path_columns(STAGED_TIME_SQL_COLUMNS)
         logfunc('\n--------------------------------------------------------------------------------------')
 
-        log = open(os.path.join(out_params.output_folder_base, '_HTML', '_Script_Logs', 'ProcessedFilesLog.html'), 'w+', encoding='utf8')
+        log = open(os.path.join(out_params.output_folder_base, '_HTML', '_Script_Logs', 'ProcessedFilesLog.html'), 'w+', encoding='utf8', errors=HALVES)
         log.write(f'Extraction/Path selected: {esc(input_path)}<br><br>')
         
         plugin_run_times = []
