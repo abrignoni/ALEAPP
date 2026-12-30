@@ -6,19 +6,19 @@
     "case_number": "case1",
     "number_of_columns": 11,
     "number_of_rows": 3,
-    "total_data_size_bytes": 819,
+    "total_data_size_bytes": 642,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_active_order.case1.zip",
-    "start_time": "2026-12-22T19:29:32.467631+00:00",
-    "end_time": "2026-12-22T19:29:32.628739+00:00",
-    "run_time_seconds": 0.08349156379699707,
+    "start_time": "2026-12-30T12:34:25.517601+00:00",
+    "end_time": "2026-12-30T12:34:25.569695+00:00",
+    "run_time_seconds": 0.018662452697753906,
     "last_commit": {
-      "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-05T08:45:43+05:30",
-      "message": "zomato: source list before the guards; blank only the observed 0, 0 pair"
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
     }
   },
   "headers": [
@@ -32,7 +32,7 @@
     "Record Origin",
     "Recovery Method",
     "Recovery Location",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -46,7 +46,7 @@
       "Recovered",
       "WAL committed states",
       "active_order and active_order-wal, committed states 0 to 1",
-      "Dump/data/data/com.application.zomato/databases/active_order"
+      "0"
     ],
     [
       1772368200,
@@ -59,7 +59,7 @@
       "Live",
       "",
       "",
-      "Dump/data/data/com.application.zomato/databases/active_order"
+      "0"
     ],
     [
       1772368200,
@@ -72,7 +72,7 @@
       "Earlier version",
       "WAL committed states",
       "active_order-wal, committed states 1 to 2",
-      "Dump/data/data/com.application.zomato/databases/active_order"
+      "0"
     ]
   ]
 }

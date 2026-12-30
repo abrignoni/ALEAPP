@@ -6,19 +6,19 @@
     "case_number": "case1",
     "number_of_columns": 23,
     "number_of_rows": 4,
-    "total_data_size_bytes": 1012,
+    "total_data_size_bytes": 800,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_recent_locations.case1.zip",
-    "start_time": "2026-12-22T19:29:32.212780+00:00",
-    "end_time": "2026-12-22T19:29:32.317456+00:00",
-    "run_time_seconds": 0.028682947158813477,
+    "start_time": "2026-12-30T12:34:25.481292+00:00",
+    "end_time": "2026-12-30T12:34:25.516227+00:00",
+    "run_time_seconds": 0.005117893218994141,
     "last_commit": {
-      "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-05T08:45:43+05:30",
-      "message": "zomato: source list before the guards; blank only the observed 0, 0 pair"
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
     }
   },
   "headers": [
@@ -44,7 +44,7 @@
     "Place ID",
     "Place Cell ID",
     "Entity ID",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -70,7 +70,7 @@
       "10001",
       "4110909989034393600",
       4001,
-      "Dump/data/data/com.application.zomato/databases/ZLocationDB"
+      "0"
     ],
     [
       1772370000,
@@ -95,15 +95,15 @@
       "",
       "",
       4002,
-      "Dump/data/data/com.application.zomato/databases/ZLocationDB"
+      "0"
     ],
     [
       1772373600,
-      "Red Fort",
+      "Red Fort 🏰",
       "Netaji Subhash Marg, Chandni Chowk, Delhi 110006",
-      "Red Fort",
+      "Red Fort 🏰",
       "Netaji Subhash Marg, Chandni Chowk, Delhi 110006",
-      "Red Fort - New Delhi",
+      "Red Fort 🏰 - New Delhi",
       28.656159,
       77.24102,
       28.656359,
@@ -115,12 +115,12 @@
       1,
       0,
       "New Delhi",
-      "Red Fort - New Delhi",
+      "Red Fort 🏰 - New Delhi",
       "DSZ",
       "10001",
       "4110938608548970496",
       4004,
-      "Dump/data/data/com.application.zomato/databases/ZLocationDB"
+      "0"
     ],
     [
       1772452800,
@@ -145,7 +145,7 @@
       "10001",
       "4110939053078085632",
       4003,
-      "Dump/data/data/com.application.zomato/databases/ZLocationDB"
+      "0"
     ]
   ]
 }

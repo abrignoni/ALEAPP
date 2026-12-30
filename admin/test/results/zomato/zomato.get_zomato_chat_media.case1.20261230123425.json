@@ -6,36 +6,36 @@
     "case_number": "case1",
     "number_of_columns": 3,
     "number_of_rows": 2,
-    "total_data_size_bytes": 271,
+    "total_data_size_bytes": 112,
     "media_checkins": 2,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_chat_media.case1.zip",
-    "start_time": "2026-12-22T19:29:32.148650+00:00",
-    "end_time": "2026-12-22T19:29:32.210249+00:00",
-    "run_time_seconds": 0.0009181499481201172,
+    "start_time": "2026-12-30T12:34:25.798153+00:00",
+    "end_time": "2026-12-30T12:34:25.827964+00:00",
+    "run_time_seconds": 0.00024271011352539062,
     "last_commit": {
-      "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-05T08:45:43+05:30",
-      "message": "zomato: source list before the guards; blank only the observed 0, 0 pair"
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
     }
   },
   "headers": [
     "File Name",
     "Media",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
       "0a0a0a0a0a0a0a0a.jpeg",
       "mock_hash_for_0a0a0a0a0a0a0a0a.jpeg",
-      "Dump/data/data/com.application.zomato/files/temp_chat_media/0a0a0a0a0a0a0a0a.jpeg"
+      "0"
     ],
     [
       "0b0b0b0b0b0b0b0b.png",
       "mock_hash_for_0b0b0b0b0b0b0b0b.png",
-      "Dump/data/data/com.application.zomato/files/temp_chat_media/0b0b0b0b0b0b0b0b.png"
+      "0"
     ]
   ]
 }

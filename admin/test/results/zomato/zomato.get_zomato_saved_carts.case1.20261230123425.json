@@ -4,21 +4,21 @@
     "artifact_name": "Zomato Saved Carts",
     "function_name": "get_zomato_saved_carts",
     "case_number": "case1",
-    "number_of_columns": 13,
+    "number_of_columns": 19,
     "number_of_rows": 3,
-    "total_data_size_bytes": 635,
+    "total_data_size_bytes": 631,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_saved_carts.case1.zip",
-    "start_time": "2026-12-22T19:29:32.631501+00:00",
-    "end_time": "2026-12-22T19:29:32.804334+00:00",
-    "run_time_seconds": 0.10106444358825684,
+    "start_time": "2026-12-30T12:34:25.420158+00:00",
+    "end_time": "2026-12-30T12:34:25.480403+00:00",
+    "run_time_seconds": 0.02646160125732422,
     "last_commit": {
-      "hash": "7f89d8ab4b1bf542fcfa5c736bde3e0779c598e4",
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-05T08:45:43+05:30",
-      "message": "zomato: source list before the guards; blank only the observed 0, 0 pair"
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
     }
   },
   "headers": [
@@ -31,10 +31,16 @@
     "Pickup (as stored)",
     "Order ID",
     "Cart ID",
+    "User Address Title",
+    "User Address Alias",
+    "User Address",
+    "User Address Latitude",
+    "User Address Longitude",
+    "Restaurant Address (as stored)",
     "Record Origin",
     "Recovery Method",
     "Recovery Location",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -47,10 +53,16 @@
       0,
       "",
       "cart-a",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
       "Earlier version",
       "WAL committed states",
       "SavedCartDB-wal, committed state 1",
-      "Dump/data/data/com.application.zomato/databases/SavedCartDB"
+      "0"
     ],
     [
       1772368150,
@@ -62,10 +74,16 @@
       0,
       "",
       "cart-a",
+      "Home",
+      "Example Name",
+      "India Gate, Kartavya Path, New Delhi, Delhi 110001",
+      28.612912,
+      77.22951,
+      "",
       "Recovered",
       "WAL committed states",
       "SavedCartDB-wal, committed states 2 to 3",
-      "Dump/data/data/com.application.zomato/databases/SavedCartDB"
+      "0"
     ],
     [
       1772371800,
@@ -77,10 +95,16 @@
       0,
       "",
       "cart-b",
+      "Home",
+      "Example Name",
+      "Connaught Place, Rajiv Chowk, New Delhi, Delhi 110001",
+      28.631451,
+      77.216667,
+      "",
       "Live",
       "",
       "",
-      "Dump/data/data/com.application.zomato/databases/SavedCartDB"
+      "0"
     ]
   ]
 }

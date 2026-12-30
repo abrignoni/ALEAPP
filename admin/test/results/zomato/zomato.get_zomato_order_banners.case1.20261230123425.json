@@ -6,19 +6,19 @@
     "case_number": "case1",
     "number_of_columns": 12,
     "number_of_rows": 4,
-    "total_data_size_bytes": 528,
+    "total_data_size_bytes": 300,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_order_banners.case1.zip",
-    "start_time": "2026-12-28T18:03:49.725020+00:00",
-    "end_time": "2026-12-28T18:03:49.817491+00:00",
-    "run_time_seconds": 0.018787145614624023,
+    "start_time": "2026-12-30T12:34:25.669434+00:00",
+    "end_time": "2026-12-30T12:34:25.720119+00:00",
+    "run_time_seconds": 0.018578529357910156,
     "last_commit": {
-      "hash": "837b47e452f7b5f54b2a9b31a0cc435abd297ce2",
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
       "author_name": "Ganesh",
       "author_email": "65601315+ganeshbs17@users.noreply.github.com",
-      "date": "2026-12-28T23:19:34+05:30",
-      "message": "Zomato: add carts, messages, order banners and app events"
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
     }
   },
   "headers": [
@@ -33,7 +33,7 @@
     "Record Origin",
     "Recovery Method",
     "Recovery Location",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -48,7 +48,7 @@
       "Live",
       "",
       "",
-      "Dump/data/data/com.application.zomato/databases/aerobar_db"
+      "0"
     ],
     [
       1772368160,
@@ -62,7 +62,7 @@
       "Live",
       "",
       "",
-      "Dump/data/data/com.application.zomato/databases/aerobar_db"
+      "0"
     ],
     [
       1772368300,
@@ -76,7 +76,7 @@
       "Earlier version",
       "WAL committed states",
       "aerobar_db-wal, committed state 1",
-      "Dump/data/data/com.application.zomato/databases/aerobar_db"
+      "0"
     ],
     [
       1772368360,
@@ -90,7 +90,7 @@
       "Live",
       "",
       "",
-      "Dump/data/data/com.application.zomato/databases/aerobar_db"
+      "0"
     ]
   ]
 }

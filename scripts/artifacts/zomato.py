@@ -4,8 +4,8 @@ account values in the app's preferences and temporary chat media.
 
 The databases are Room databases in WAL mode; on the tested device SSIDLOCATIONDB kept its table
 only in the -wal, so the paths take the sidecars and every database is opened read-only with the
-log applied. A recent location's detail is a Java serialized object, read with the Java
-serialization reader in primeVideo.py. Home feed cells are keyed by S2 cell ids, which are
+log applied. A recent location's detail is a Java serialized object, read with
+scripts/android_memory/java_serial.py. Home feed cells are keyed by S2 cell ids, which are
 decoded to the cell's centre here. Orders, carts, messages and banners are also read from the other
 states of their database and log, with scripts/sqlite_wal.py.
 """
@@ -18,7 +18,7 @@ __artifacts_v2__ = {
                        "each location.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-28",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per Z_RECENT_LOCATIONS row. Timestamp is the Timestamp column, epoch seconds. The "
@@ -52,7 +52,9 @@ __artifacts_v2__ = {
                  "table, Google phenotype flags and Firebase session data); the other JSON files (animations, the "
                  "Firebase installation and Crashlytics settings); the image and video caches; and "
                  "files/AFRequestCache (AppsFlyer requests, whose bodies were not readable). No MMKV store was "
-                 "present. The test fixture is synthetic. "
+                 "present. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "7 rows; no sample data is recorded for it.",
@@ -67,7 +69,7 @@ __artifacts_v2__ = {
                        "it.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per SSIDLocationTable row. SSID is as stored, quotation marks included. Latitude, "
@@ -75,7 +77,9 @@ __artifacts_v2__ = {
                  "of the row's ZomatoLocation JSON. The table pairs a network name with a location the app "
                  "used; how the app chose that location, and whether the device was connected to the "
                  "network at Last Used, are not documented. On the tested device the table existed only in "
-                 "the -wal. The test fixture is synthetic. "
+                 "the -wal. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "5 rows; no sample data is recorded for it.",
@@ -90,7 +94,7 @@ __artifacts_v2__ = {
                        "and delivery instructions.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per entry of the CACHED_USER_ADDRESSES JSON list. No time is stored with an "
@@ -99,7 +103,9 @@ __artifacts_v2__ = {
                  "stored; what it is measured from is not stored. Order Location, Selected and Pinned are "
                  "reported as stored. On the tested device Order Location held 1, Selected false, Pinned "
                  "false and Entity Type one value on all 10 rows, and Pincode and Instructions held no "
-                 "value. The delivery charge and minimum order fields of each entry are not reported. The "
+                 "value. The delivery charge and minimum order fields of each entry are not reported. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The "
                  "test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
@@ -114,7 +120,7 @@ __artifacts_v2__ = {
                        "the time each cell's feed was updated, the cell id, and the centre of that cell.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-28",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "One row per HomeDataTable row. Updated is updatedAt, epoch milliseconds. Cell ID is the "
@@ -131,7 +137,9 @@ __artifacts_v2__ = {
                  "well-formed id decodes (a negative id is read as its unsigned 64-bit value), so Cell "
                  "Level is shown for a value at another level to stand out. "
                  "The cached feed itself (homeData, server-supplied page content) is not reported; Feed "
-                 "Size is its length in characters. The test fixture is synthetic. "
+                 "Size is its length in characters. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "30 rows; no sample data is recorded for it.",
@@ -146,7 +154,7 @@ __artifacts_v2__ = {
                        "and the text of the stored order card.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-28",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "One row per order version. Timestamp is the Timestamp column, epoch milliseconds; what "
@@ -168,7 +176,9 @@ __artifacts_v2__ = {
                  "not established. Recovery Location names the first and last state the version was read in. "
                  "On the tested device 1 order was Live and 3 were Recovered, with 9 Earlier versions; only 2 of the "
                  "9 commits left by the previous log generation passed the reader's checks, so older orders may "
-                 "remain in the log unreported. The test fixture is synthetic. "
+                 "remain in the log unreported. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "13 rows; no sample data is recorded for it.",
@@ -183,7 +193,7 @@ __artifacts_v2__ = {
                        "stored position and the stored app start, order and chat session times.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Accounts & Credentials",
         "notes": "One row per preferences file; each column is one key of the file, reported as stored. "
@@ -191,15 +201,16 @@ __artifacts_v2__ = {
                  "last_app_start_time, latest_order_time_stamp, chat_last_session_timestamp and timestamp, "
                  "epoch milliseconds. Latitude, Longitude, Accuracy and Altitude are lat1, lon1, accuracy "
                  "and altitude1; the file does not say that timestamp is the time of that position, so the "
-                 "two are not joined; the KML placemark carries Last App Start, which is not the time of the "
-                 "position either. Last Fetched Cell ID is LAST_FETCHED_CELL_ID as stored, an S2 cell id "
+                 "two are not joined and no KML is written. Last Fetched Cell ID is LAST_FETCHED_CELL_ID as stored, an S2 cell id "
                  "of the kind Zomato Home Feed Cells decodes. The access, refresh, chat and FCM tokens in "
-                 "the file are not reported. On the tested device Email held no value. The test fixture is "
+                 "the file are not reported. On the tested device Email held no value. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is "
                  "synthetic. The counts in these notes come from one private sample, the contributor's own test "
                  "device (Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "1 row; no sample data is recorded for it.",
         "paths": ('*/com.application.zomato/shared_prefs/application_settings.xml',),
-        "output_types": "all",
+        "output_types": "standard",
         "artifact_icon": "user",
     },
     "get_zomato_chat_media": {
@@ -208,13 +219,15 @@ __artifacts_v2__ = {
                        "(files/temp_chat_media) and shows each file.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-05",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "One row per .jpg, .jpeg, .png, .webp or .mp4 file in files/temp_chat_media. Zomato Chat "
                  "Messages gives the message that names a file, where one is stored; on the tested device it "
                  "did for both. No time is reported; the file's modification time is not read. On "
-                 "the tested device the folder held 2 JPEG files. The test fixture is synthetic. "
+                 "the tested device the folder held 2 JPEG files. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "2 rows; no sample data is recorded for it.",
@@ -230,11 +243,11 @@ __artifacts_v2__ = {
     "get_zomato_saved_carts": {
         "name": "Zomato Saved Carts",
         "description": "Parses the carts Zomato saves per restaurant in SavedCartDB (SAVEDCART), including carts "
-                       "only other states of its write-ahead log hold: the saved time, restaurant, items and "
-                       "total.",
+                       "only other states of its write-ahead log hold: the saved time, restaurant, items, "
+                       "total and the user address stored with the cart.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "One row per cart version. Timestamp is the TimeStamp column, epoch milliseconds. Items lists the "
@@ -242,6 +255,12 @@ __artifacts_v2__ = {
                  "one is stored and its choose_text, the chosen options, in square brackets. Cart Total is cart_total as "
                  "stored, not an amount paid. A cart is not an order: nothing in the "
                  "row says whether it was placed, and Order ID held no value on any row of the tested device. "
+                 "User Address Title, User Address Alias, User Address, User Address Latitude and User Address "
+                 "Longitude are display_title, alias, address, address_latitude and address_longitude of the "
+                 "userAddress JSON stored with the cart. They do not show where the device was. On the tested "
+                 "device 1 of the 4 carts held an address, on its newest version only, at the coordinates of one "
+                 "entry of Zomato Saved Addresses. Restaurant Address is resAddress as stored and held no value "
+                 "on any row. "
                  "Record Origin: Live rows are a normal read of the table with the log applied. Recovered and "
                  "Earlier version rows are read by scripts/sqlite_wal.py from the other states of the "
                  "database and its -wal: each committed state of the log, the previous log generation's "
@@ -252,7 +271,9 @@ __artifacts_v2__ = {
                  "not established. Recovery Location names the first and last state the version was read in. "
                  "On the tested device the current table was empty, so every row came from the log: 4 carts "
                  "Recovered and 8 Earlier versions, which differed in Timestamp. Order Type held one value, "
-                 "Pickup held 0 and Recovery Method held one value on all 12 rows. The test fixture is synthetic. "
+                 "Pickup held 0 and Recovery Method held one value on all 12 rows. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "12 rows; no sample data is recorded for it.",
@@ -267,7 +288,7 @@ __artifacts_v2__ = {
                        "attached picture.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "One row per message version. Timestamp is the timestamp column, epoch milliseconds. Text and the "
@@ -288,7 +309,9 @@ __artifacts_v2__ = {
                  "On the tested device the current table was empty: Record Origin held Recovered on all 3 rows, "
                  "Conversation ID and Recovery Method each held one value on all 3 rows, and Reply Message "
                  "held no value. That log also held 89 frames of its previous generation, none of whose 45 "
-                 "commits passed the reader's checks, so further messages may remain there unreported. The test fixture is synthetic. "
+                 "commits passed the reader's checks, so further messages may remain there unreported. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "3 rows; no sample data is recorded for it.",
@@ -306,14 +329,16 @@ __artifacts_v2__ = {
                        "text.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "One row per text of each support_notify-messaging.-.customerRider key, whose value is a JSON list. "
                  "Order ID is the first number in the key: on the tested device it was an order id in "
                  "aerobar_db (Zomato Order Banners) on all 6 rows. Second Key ID is the other number in the "
                  "key, whose meaning is not documented. No time and no sender is stored; the wording of the "
-                 "texts is the only sign of who wrote them. The test fixture is synthetic. "
+                 "texts is the only sign of who wrote them. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "6 rows; no sample data is recorded for it.",
@@ -328,7 +353,7 @@ __artifacts_v2__ = {
                        "starts with and the impression and tap times stored with it.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-28",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Shopping & Marketplaces",
         "notes": "One row per banner version. The table calls its rows aerobars; they are called banners here because "
@@ -350,7 +375,9 @@ __artifacts_v2__ = {
                  "whose reported columns are the same are given once. Why a row is no longer in the table is "
                  "not established. Recovery Location names the first and last state the version was read in. "
                  "On the tested device the 168 Live rows named 57 order ids and each held either an "
-                 "impression or a tap time, not both. The test fixture is synthetic. "
+                 "impression or a tap time, not both. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "192 rows; no sample data is recorded for it.",
@@ -365,7 +392,7 @@ __artifacts_v2__ = {
                        "stored with each.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-28",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "One row per events row with an evtName; the push registration, page and ping rows, which have none, "
@@ -380,7 +407,9 @@ __artifacts_v2__ = {
                  "net_payable_amount and final_bill_amount; only the 5 O2CartPageLoadedCleverTap rows carried them, "
                  "so they are amounts of a cart and are not shown to be amounts paid. An event name is the app's own "
                  "wording: a row such as Notification_Delivered does not by itself show that the user opened the "
-                 "app. The test fixture is synthetic. "
+                 "app. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "118 rows; no sample data is recorded for it.",
@@ -394,13 +423,15 @@ __artifacts_v2__ = {
                        "userEventLogs table): the first time, last time and count of each event name.",
         "author": "@ganeshbs17, Claude",
         "creation_date": "2026-12-22",
-        "last_update_date": "2026-12-28",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Device Activity",
         "notes": "One row per userEventLogs row. First Time and Last Time are firstTs and lastTs, epoch milliseconds, "
                  "and Count is count. Not every name is an action: Phone and City_ID are among them, beside names "
                  "such as App_Opened. The totals are those of the analytics library on "
-                 "this installation; they are not shown to cover earlier installations. The test fixture is synthetic. "
+                 "this installation; they are not shown to cover earlier installations. Android User is read from the "
+                 "path of the file the row came from: data/data is user 0 and data/user/<n> is user <n>. Android User "
+                 "held no value on any row of the tested device, whose extraction did not keep that part of the path. The test fixture is synthetic. "
                  "The counts in these notes come from one private sample, the contributor's own test device "
                  "(Android 16, com.application.zomato version code 1710019510), where this artifact gave "
                  "31 rows; no sample data is recorded for it.",
@@ -416,17 +447,13 @@ import math
 import os
 import re
 import sqlite3
-import struct
 import xml.etree.ElementTree as ET
 
-from scripts.artifacts.primeVideo import _java_loads, _JavaObject
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.android_memory import java_serial
+from scripts.artifacts.storagePathViews import store_user, unique_files
 from scripts.ilapfuncs import (artifact_processor, check_in_media, does_table_exist_in_db,
                                get_sqlite_db_records, logfunc, null_absent_columns)
 from scripts.sqlite_wal import KIND_COMMITTED, KIND_EARLIER, KIND_UNCOMMITTED, rows_not_in_current
-
-_JAVA_ERRORS = (ValueError, TypeError, IndexError, KeyError, AttributeError, EOFError, RecursionError,
-                OverflowError, struct.error)
 
 
 def _records(db_path, query):
@@ -540,10 +567,12 @@ def _versions(db_path, query, key_of, build):
     live = [build(row) for row in current]
     rows = [(row, 'Live', '', '') for row in live]
     try:
-        _columns, found, _wal = rows_not_in_current(db_path, query, include=_WAL_KINDS)
+        _columns, found, wal = rows_not_in_current(db_path, query, include=_WAL_KINDS)
     except (sqlite3.Error, OSError) as error:
         logfunc(f'Zomato: write-ahead log not read for {db_path}: {error}')
         return rows, False
+    if wal.log:
+        logfunc(f'Zomato: {wal.summary()}, {len(found)} rows not in the current state')
     versions = {}
     for item in found:
         row = build(item.values)
@@ -570,7 +599,8 @@ def _versions(db_path, query, key_of, build):
 
 
 def _collect_versions(context, name, table, query, key_of, build):
-    """(data rows, sources) of ``table`` in every database called ``name``, log states included."""
+    """([(data row, database path)], sources) of ``table`` in every database called ``name``, log states
+    included. A data row ends with its recovery columns and Android user."""
     data_list = []
     sources = []
     for db_path in _files(context, name):
@@ -582,8 +612,9 @@ def _collect_versions(context, name, table, query, key_of, build):
         rows, log_used = _versions(db_path, query, key_of, build)
         if log_used:
             sources.append(db_path + '-wal')
-        data_list.extend((*row, *recovery, source) for row, *recovery in rows)
-    data_list.sort(key=lambda row: str(row[0]))
+        user = store_user(source)
+        data_list.extend(((*row, *recovery, user), source) for row, *recovery in rows)
+    data_list.sort(key=lambda item: str(item[0][0]))
     return data_list, '\n'.join(sources)
 
 
@@ -633,8 +664,8 @@ def s2_cell_centre(cell_id):
 
 def _java(value):
     """A plain value from a parsed Java field: the value of a boxed number, text from bytes."""
-    if isinstance(value, _JavaObject):
-        return _java(value.fields.get('value')) if 'value' in value.fields else None
+    if isinstance(value, dict):
+        return _java(value.get('value'))
     if isinstance(value, bytes):
         return value.decode('utf-8', 'replace')
     return value
@@ -643,8 +674,8 @@ def _java(value):
 def _field(obj, *names):
     """The plain value at a path of field names inside a parsed Java object, or None."""
     for name in names[:-1]:
-        obj = obj.fields.get(name) if isinstance(obj, _JavaObject) else None
-    return _java(obj.fields.get(names[-1])) if isinstance(obj, _JavaObject) else None
+        obj = obj.get(name) if isinstance(obj, dict) else None
+    return _java(obj.get(names[-1])) if isinstance(obj, dict) else None
 
 
 @artifact_processor
@@ -662,8 +693,8 @@ def get_zomato_recent_locations(context):
             location = None
             if isinstance(bundle, bytes) and bundle:
                 try:
-                    location = _java_loads(bundle)
-                except _JAVA_ERRORS as error:
+                    location = java_serial.loads(bundle)[0]
+                except (java_serial.Error, IndexError) as error:
                     logfunc(f'Zomato: Bundle of recent location {row_id} in {source} did not parse: {error}')
 
             def get(*names, location=location):
@@ -679,7 +710,7 @@ def get_zomato_recent_locations(context):
                                    _field(location, 'locationLongitude')),
                 get('entityType') or _value(row_type), get('locationType'), get('isOrderLocation'),
                 get('addressId'), get('city', 'name'), get('place', 'placeName'), get('place', 'placeType'),
-                get('place', 'placeId'), get('place', 'placeCellId'), _value(entity_id), source,
+                get('place', 'placeId'), get('place', 'placeCellId'), _value(entity_id), store_user(source),
             ))
 
     data_headers = (
@@ -689,7 +720,7 @@ def get_zomato_recent_locations(context):
         ('Location Latitude', 'latitude'), ('Location Longitude', 'longitude'),
         'Entity Type (as stored)', 'Location Type (as stored)', 'Order Location (as stored)',
         'Address ID', 'City', 'Place Name', 'Place Type', 'Place ID', 'Place Cell ID', 'Entity ID',
-        'Source File',
+        'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -709,13 +740,13 @@ def get_zomato_wifi_locations(context):
             place = place if isinstance(place, dict) else {}
             data_list.append((
                 _utc(place.get('last_used_at')), _value(ssid), _coordinate(place.get('latitude')),
-                _coordinate(place.get('longitude')), source,
+                _coordinate(place.get('longitude')), store_user(source),
             ))
     data_list.sort(key=lambda row: str(row[0]))
 
     data_headers = (
         ('Last Used', 'datetime'), 'SSID (as stored)', ('Latitude', 'latitude'), ('Longitude', 'longitude'),
-        'Source File',
+        'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -745,7 +776,7 @@ def get_zomato_saved_addresses(context):
         addresses = _json((values or {}).get('CACHED_USER_ADDRESSES'))
         if not isinstance(addresses, list):
             continue
-        source = context.get_relative_path(path)
+        user = store_user(context.get_relative_path(path))
         for entry in addresses:
             if not isinstance(entry, dict):
                 continue
@@ -757,14 +788,14 @@ def get_zomato_saved_addresses(context):
                 _value(entry.get('instructions')), _value(entry.get('distance_text')),
                 _value(entry.get('is_order_location')), _value(entry.get('isSelected')),
                 _value(entry.get('is_pinned')), _value(entry.get('id')), _value(entry.get('entity_id')),
-                _value(entry.get('entity_type')), source,
+                _value(entry.get('entity_type')), user,
             ))
 
     data_headers = (
         'Alias', 'Address', 'Display Title', 'Display Subtitle', ('Latitude', 'latitude'),
         ('Longitude', 'longitude'), 'Delivery Subzone', 'Subzone', 'Pincode', 'Instructions',
         'Distance Text (as stored)', 'Order Location (as stored)', 'Selected (as stored)',
-        'Pinned (as stored)', 'Address ID', 'Entity ID', 'Entity Type (as stored)', 'Source File',
+        'Pinned (as stored)', 'Address ID', 'Entity ID', 'Entity Type (as stored)', 'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -785,11 +816,12 @@ def get_zomato_home_feed_cells(context):
             if centre is None:
                 logfunc(f'Zomato: cellId {cell_id} in {source} is not an S2 cell id')
             latitude, longitude, level = centre if centre else ('', '', '')
-            data_list.append((_utc(updated), _value(cell_id), latitude, longitude, level, _value(size), source))
+            data_list.append((_utc(updated), _value(cell_id), latitude, longitude, level, _value(size),
+                              store_user(source)))
 
     data_headers = (
         ('Updated', 'datetime'), 'Cell ID', ('Latitude', 'latitude'), ('Longitude', 'longitude'),
-        'Cell Level', ('Feed Size', 'number'), 'Source File',
+        'Cell Level', ('Feed Size', 'number'), 'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -835,15 +867,16 @@ def _order_row(values):
 
 @artifact_processor
 def get_zomato_active_order(context):
-    data_list, sources = _collect_versions(
+    rows, sources = _collect_versions(
         context, 'active_order', 'ACTIVE_ORDER',
         'SELECT Timestamp, Title, OrderId, Data, ImageURL FROM ACTIVE_ORDER',
         lambda values: values[2], _order_row)
+    data_list = [row for row, _source in rows]
 
     data_headers = (
         ('Timestamp', 'datetime'), 'Title', 'Order ID', 'Items', 'Card Text', 'Crystal Type (as stored)',
         'Image URL',
-        'Record Origin', 'Recovery Method', 'Recovery Location', 'Source File',
+        'Record Origin', 'Recovery Method', 'Recovery Location', 'Android User',
     )
     return data_headers, data_list, sources
 
@@ -868,7 +901,7 @@ def get_zomato_account(context):
             get('chat_sdk_user_id'), get('chat_sdk_user_name'), _coordinate(values.get('lat1')),
             _coordinate(values.get('lon1')), get('accuracy'), get('altitude1'), get('LAST_FETCHED_CELL_ID'),
             get('app_runs'), get('get_app_launch_count'), get('cart_items_count'),
-            get('cached_zomato_city_id'), get('ad_id'), get('version'), context.get_relative_path(path),
+            get('cached_zomato_city_id'), get('ad_id'), get('version'), store_user(context.get_relative_path(path)),
         ))
 
     data_headers = (
@@ -876,7 +909,7 @@ def get_zomato_account(context):
         ('Stored Timestamp', 'datetime'), 'User ID', 'Username', 'Phone Number', 'ISD Code', 'Email',
         'Chat User ID', 'Chat User Name', ('Latitude', 'latitude'), ('Longitude', 'longitude'), 'Accuracy',
         'Altitude', 'Last Fetched Cell ID', 'App Runs', 'App Launch Count', 'Cart Items Count', 'City ID',
-        'Advertising ID', 'Version (as stored)', 'Source File',
+        'Advertising ID', 'Version (as stored)', 'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -892,14 +925,14 @@ def get_zomato_chat_media(context):
         media = check_in_media(path, name=name)
         if media is None:
             logfunc(f'Zomato: could not check in {name}')
-        data_list.append((name, media, context.get_relative_path(path)))
+        data_list.append((name, media, store_user(context.get_relative_path(path))))
 
-    data_headers = ('File Name', ('Media', 'media'), 'Source File')
+    data_headers = ('File Name', ('Media', 'media'), 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
 def _cart_row(values):
-    when, restaurant, res_id, order, total, order_type, pickup, order_id, cart_id = values
+    when, restaurant, res_id, order, total, order_type, pickup, order_id, cart_id, address, res_address = values
     order = _json(order)
     dishes = order.get('dishes') if isinstance(order, dict) else None
     items = []
@@ -911,22 +944,29 @@ def _cart_row(values):
                          f"({_value(dish.get('total_cost'))})" + (f' - {comment}' if comment else '')
                          + (f' [{choices}]' if choices else ''))
     kind = _json(order_type)
+    place = _json(address)
+    place = place if isinstance(place, dict) else {}
     return (_utc(when), _value(restaurant), _value(res_id), '\n'.join(items), _value(total),
             kind if isinstance(kind, str) else _value(order_type), _value(pickup), _value(order_id),
-            _value(cart_id))
+            _value(cart_id), _value(place.get('display_title')), _value(place.get('alias')),
+            _value(place.get('address')), _coordinate(place.get('address_latitude')),
+            _coordinate(place.get('address_longitude')), _value(res_address))
 
 
 @artifact_processor
 def get_zomato_saved_carts(context):
-    data_list, sources = _collect_versions(
+    rows, sources = _collect_versions(
         context, 'SavedCartDB', 'SAVEDCART',
-        'SELECT TimeStamp, resName, resId, "order", cart_total, orderType, isPickup, order_id, cart_id '
-        'FROM SAVEDCART', lambda values: (values[2], values[8]), _cart_row)
+        'SELECT TimeStamp, resName, resId, "order", cart_total, orderType, isPickup, order_id, cart_id, '
+        'userAddress, resAddress FROM SAVEDCART', lambda values: (values[2], values[8]), _cart_row)
+    data_list = [row for row, _source in rows]
 
     data_headers = (
         ('Timestamp', 'datetime'), 'Restaurant', 'Restaurant ID', 'Items', 'Cart Total',
-        'Order Type (as stored)', 'Pickup (as stored)', 'Order ID', 'Cart ID', 'Record Origin', 'Recovery Method', 'Recovery Location',
-        'Source File',
+        'Order Type (as stored)', 'Pickup (as stored)', 'Order ID', 'Cart ID', 'User Address Title',
+        'User Address Alias', 'User Address', ('User Address Latitude', 'latitude'),
+        ('User Address Longitude', 'longitude'), 'Restaurant Address (as stored)', 'Record Origin',
+        'Recovery Method', 'Recovery Location', 'Android User',
     )
     return data_headers, data_list, sources
 
@@ -956,9 +996,9 @@ def get_zomato_chat_messages(context):
     media_files = {context.get_relative_path(str(path)).replace('\\', '/'): str(path)
                    for path in unique_files(context)}
     data_list = []
-    for row in rows:
+    for row, source in rows:
         name = row[5]
-        app_folder = row[-1].replace('\\', '/').rsplit('/databases/', 1)[0]
+        app_folder = source.replace('\\', '/').rsplit('/databases/', 1)[0]
         path = media_files.get(f'{app_folder}/files/temp_chat_media/{name}') if name else None
         data_list.append((*row[:6], check_in_media(path, name=name) if path else None, *row[6:]))
         if path and path not in sources.split('\n'):
@@ -968,7 +1008,7 @@ def get_zomato_chat_messages(context):
         ('Timestamp', 'datetime'), 'Conversation ID', 'User ID', 'Message Type (as stored)', 'Text',
         'Media File', ('Media', 'media'), 'Original File', 'Media Source (as stored)', 'Reply Message',
         'Message ID', 'Record Origin', 'Recovery Method', 'Recovery Location',
-        'Source File',
+        'Android User',
     )
     return data_headers, data_list, sources
 
@@ -982,17 +1022,17 @@ def get_zomato_rider_messages(context):
     sources = []
     for path in _files(context, 'application_settings.xml'):
         sources.append(path)
-        source = context.get_relative_path(path)
+        user = store_user(context.get_relative_path(path))
         for key, value in (_preferences(path) or {}).items():
             match = _RIDER_KEY.fullmatch(key)
             if not match:
                 continue
             texts = _json(value)
             for text in texts if isinstance(texts, list) else [value]:
-                data_list.append((match.group(1), _value(text), match.group(2), source))
+                data_list.append((match.group(1), _value(text), match.group(2), user))
     data_list.sort(key=lambda row: row[0])
 
-    data_headers = ('Order ID', 'Text', 'Second Key ID (as stored)', 'Source File')
+    data_headers = ('Order ID', 'Text', 'Second Key ID (as stored)', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -1006,15 +1046,16 @@ def _banner_row(values):
 
 @artifact_processor
 def get_zomato_order_banners(context):
-    data_list, sources = _collect_versions(
+    rows, sources = _collect_versions(
         context, 'aerobar_db', 'table_aerobar_cooldown',
         'SELECT aerobar_id, imp_timestamp, tap_timestamp, imp_count, tap_count, session_id '
         'FROM table_aerobar_cooldown', lambda values: values[0], _banner_row)
+    data_list = [row for row, _source in rows]
 
     data_headers = (
         ('Latest Time', 'datetime'), ('Impression Time', 'datetime'), ('Tap Time', 'datetime'), 'Order ID',
         'Banner ID', ('Impression Count', 'number'), ('Tap Count', 'number'), 'Session ID',
-        'Record Origin', 'Recovery Method', 'Recovery Location', 'Source File',
+        'Record Origin', 'Recovery Method', 'Recovery Location', 'Android User',
     )
     return data_headers, data_list, sources
 
@@ -1028,7 +1069,7 @@ def get_zomato_app_events(context):
         if not does_table_exist_in_db(db_path, 'events'):
             logfunc(f'Zomato: no events in {db_path}')
             continue
-        source = context.get_relative_path(db_path)
+        user = store_user(context.get_relative_path(db_path))
         for created, text in _records(db_path, 'SELECT created_at, data FROM events ORDER BY created_at, _id'):
             event = _json(text)
             if not isinstance(event, dict) or not event.get('evtName'):
@@ -1048,13 +1089,13 @@ def get_zomato_app_events(context):
             data_list.append((
                 _utc(created), _value(event['evtName']), latitude, longitude, keys, get('Place_Name'),
                 get('Restaurant_Name'), get('Restaurant_ID'), get('Item_Name'), get('cart_id'),
-                get('net_payable_amount'), get('final_bill_amount'), get('Carrier'), source,
+                get('net_payable_amount'), get('final_bill_amount'), get('Carrier'), user,
             ))
 
     data_headers = (
         ('Timestamp', 'datetime'), 'Event', ('Latitude', 'latitude'), ('Longitude', 'longitude'),
         'Coordinate Keys', 'Place Name', 'Restaurant', 'Restaurant ID', 'Item', 'Cart ID',
-        ('Net Payable', 'number'), ('Final Bill', 'number'), 'Carrier', 'Source File',
+        ('Net Payable', 'number'), ('Final Bill', 'number'), 'Carrier', 'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -1068,12 +1109,12 @@ def get_zomato_app_event_totals(context):
         if not does_table_exist_in_db(db_path, 'userEventLogs'):
             logfunc(f'Zomato: no userEventLogs in {db_path}')
             continue
-        source = context.get_relative_path(db_path)
+        user = store_user(context.get_relative_path(db_path))
         for first, last, name, count in _records(db_path, '''
                 SELECT firstTs, lastTs, eventName, count FROM userEventLogs ORDER BY firstTs'''):
-            data_list.append((_utc(first), _utc(last), _value(name), _value(count), source))
+            data_list.append((_utc(first), _utc(last), _value(name), _value(count), user))
 
     data_headers = (
-        ('First Time', 'datetime'), ('Last Time', 'datetime'), 'Event', ('Count', 'number'), 'Source File',
+        ('First Time', 'datetime'), ('Last Time', 'datetime'), 'Event', ('Count', 'number'), 'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
