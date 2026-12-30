@@ -1,0 +1,104 @@
+{
+  "metadata": {
+    "module_name": "youtubeMusic",
+    "artifact_name": "YouTube Music Queue",
+    "function_name": "get_youtube_music_queue",
+    "case_number": "case1",
+    "number_of_columns": 11,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 507,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/youtubeMusic/testdata.youtubeMusic.get_youtube_music_queue.case1.zip",
+    "start_time": "2026-12-30T12:44:33.446602+00:00",
+    "end_time": "2026-12-30T12:44:33.644862+00:00",
+    "run_time_seconds": 0.0039000511169433594,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-30T12:44:33.631562",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Queue Time (as stored)",
+    "Position",
+    "At Stored Index",
+    "Title",
+    "Byline",
+    "Duration",
+    "Video ID",
+    "Playlist ID",
+    "List",
+    "Identity ID",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772367300,
+      0,
+      "no",
+      "Example song one",
+      "Example Artist • 4:05",
+      "4:05",
+      "synthTrk001",
+      "PLsyntheticPlaylist0000000000000001",
+      1,
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      1772367300,
+      1,
+      "yes",
+      "Example song two",
+      "Second Artist • 3:20",
+      "3:20",
+      "synthTrk002",
+      "PLsyntheticPlaylist0000000000000001",
+      1,
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      1772367300,
+      2,
+      "no",
+      "Example song three",
+      "Third Artist • 5:00",
+      "5:00",
+      "synthTrk003",
+      "PLsyntheticPlaylist0000000000000001",
+      1,
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      1772367300,
+      3,
+      "no",
+      "",
+      "",
+      "",
+      "",
+      "",
+      1,
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      "",
+      0,
+      "",
+      "Example song four",
+      "Fourth Artist • 2:10",
+      "2:10",
+      "synthTrk001",
+      "PLsyntheticPlaylist0000000000000001",
+      1,
+      "",
+      "0"
+    ]
+  ]
+}

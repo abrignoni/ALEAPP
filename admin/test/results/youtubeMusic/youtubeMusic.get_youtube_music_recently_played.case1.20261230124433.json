@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "module_name": "youtubeMusic",
+    "artifact_name": "YouTube Music Recently Played Items",
+    "function_name": "get_youtube_music_recently_played",
+    "case_number": "case1",
+    "number_of_columns": 10,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 361,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/youtubeMusic/testdata.youtubeMusic.get_youtube_music_recently_played.case1.zip",
+    "start_time": "2026-12-30T12:44:33.856528+00:00",
+    "end_time": "2026-12-30T12:44:34.040641+00:00",
+    "run_time_seconds": 0.0011875629425048828,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-30T12:44:34.030621",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Item Time (as stored)",
+    "File Modified",
+    "Position",
+    "Title",
+    "Subtitle",
+    "Video ID",
+    "Playlist ID",
+    "Browse ID",
+    "Identity ID",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772366900,
+      "",
+      1,
+      "Example mix",
+      "Playlist • Example Service",
+      "",
+      "",
+      "VLRDsyntheticPlaylist0000000000000002",
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      1772366800,
+      "",
+      2,
+      "Example song one",
+      "Song • Example Artist",
+      "synthTrk001",
+      "PLsyntheticPlaylist0000000000000001",
+      "",
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      1772366700,
+      "",
+      3,
+      "Example song two",
+      "Song • Second Artist",
+      "synthTrk002",
+      "",
+      "",
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      "",
+      "",
+      4,
+      "Item with nothing to open",
+      "",
+      "",
+      "",
+      "",
+      "SyntheticIdentity0001A",
+      "0"
+    ]
+  ]
+}

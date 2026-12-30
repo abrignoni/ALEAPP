@@ -1,0 +1,82 @@
+{
+  "metadata": {
+    "module_name": "youtubeMusic",
+    "artifact_name": "YouTube Music Downloaded Playlists",
+    "function_name": "get_youtube_music_playlists",
+    "case_number": "case1",
+    "number_of_columns": 12,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 421,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/youtubeMusic/testdata.youtubeMusic.get_youtube_music_playlists.case1.zip",
+    "start_time": "2026-12-30T12:44:34.584440+00:00",
+    "end_time": "2026-12-30T12:44:34.760012+00:00",
+    "run_time_seconds": 0.004521369934082031,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-30T12:44:34.748278",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Playlist Added",
+    "Saved (as stored)",
+    "Playlist ID",
+    "Title",
+    "Description",
+    "Share Link",
+    "Size",
+    "Videos Listed",
+    "Request Source (as stored)",
+    "Channel ID",
+    "Identity ID",
+    "Android User"
+  ],
+  "data": [
+    [
+      "",
+      "",
+      "PLsyntheticPlaylist0000000000000003",
+      "",
+      "",
+      "",
+      "",
+      0,
+      0,
+      "",
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      1772193600,
+      1772197200,
+      "RDsyntheticPlaylist0000000000000002",
+      "Example mix",
+      "",
+      "https://music.youtube.com/playlist?list=RDsyntheticPlaylist0000000000000002",
+      1,
+      1,
+      1,
+      "",
+      "SyntheticIdentity0001A",
+      "0"
+    ],
+    [
+      1772280000,
+      1772283600,
+      "PLsyntheticPlaylist0000000000000001",
+      "Example playlist",
+      "An example description",
+      "https://music.youtube.com/playlist?list=PLsyntheticPlaylist0000000000000001",
+      2,
+      2,
+      2,
+      "",
+      "SyntheticIdentity0001A",
+      "0"
+    ]
+  ]
+}
