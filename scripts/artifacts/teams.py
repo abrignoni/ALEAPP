@@ -2,14 +2,30 @@
 __artifacts_v2__ = {
     "get_teams": {
         "name": "Teams - Messages",
-        "description": "Parses Microsoft Teams messages (timestamp, sender, direction, content, topic, delete time "
-                       "and conversation) from SkypeTeams.db.",
+        "description": "Parses Microsoft Teams messages (timestamp, sender, direction, content as readable text and "
+                       "as stored, topic, deleteTime value and conversation) from SkypeTeams.db.",
         "author": "@abrignoni, Claude",
         "creation_date": "2021-04-29",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-30",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Direction is Outgoing when the message's from value is the mri of the active account and Incoming "
+        "notes": "Content is readable text made from the stored HTML. Tags are taken out, character codes become "
+                 "characters, and runs of spaces and line breaks are reduced. Square brackets hold what the text "
+                 "alone would not show: [picture: name], with the alt or title of the picture's tag, or [picture, no "
+                 "name] when it has neither; [quoted: text] for a blockquote tag; [link: address] when the words of "
+                 "a link are not its address; [comment: text] for an HTML comment; and the name and text of any "
+                 "other tag that is not one of the usual layout and text tags, such as the tags of a ThreadActivity "
+                 "row. When a tag shown by name has no text, its attributes are given instead. [no text] is a "
+                 "message whose HTML holds no text and none of these; a word after it is the last part of an "
+                 "itemtype in that HTML, as stored. Text hidden by a style is kept. Someone can also type square "
+                 "brackets in a message. Content (as stored) holds the value of the content column. It also has the "
+                 "attributes that Content leaves out, such as a picture's address or the eventtime and initiator of "
+                 "a livesharingstopped tag. Content is the same as stored, character codes included, when the "
+                 "stored value has no closed tag, line break tag or picture tag, or when its HTML could not be read. "
+                 "Delete Time is the deleteTime value, read as milliseconds since 1970-01-01 UTC. What it marks is "
+                 "not established: both values on pixel7a_a14 are in the minute of a deletion in the image "
+                 "creator's published log, and the one on pixel3_a12 is 21 days after the deletion in its log. "
+                 "Direction is Outgoing when the message's from value is the mri of the active account and Incoming "
                  "when it is not. The active account is the User row whose objectId is the Active_User_global value "
                  "of shared_prefs/com.microsoft.teams_app_preferences.xml in the same app folder. Direction is blank"
                  " on rows whose messageType starts with ThreadActivity/ (AddMember, TopicUpdate, PictureUpdate and "
@@ -23,15 +39,16 @@ __artifacts_v2__ = {
                  "User Display Name is the name stored on the message and is blank on some rows. Sender Name is "
                  "that name or, where it is blank, the displayName of the User row with the message's from value. "
                  "Conversation is the topic name or, where there is none, the names of the people whose messages "
-                 "read as Incoming in it. It is the Conversation ID when there are none: every message in it "
-                 "reads as Outgoing, the conversation holds only ThreadActivity rows, or no active account was "
-                 "found. Conversation Key is the Android User, a colon and the Conversation ID, so two users' "
+                 "read as Incoming in it. It is the Conversation ID when there are none, for example when "
+                 "every message in it reads as Outgoing, when it holds only ThreadActivity rows, when no active "
+                 "account was found, or when no name is stored for the senders. Conversation Key is the Android User, a colon and the Conversation ID, so two users' "
                  "chats with the same ID stay apart in LAVA's conversation view. Topic Name "
                  "was empty on the tested images. Each Android user's database is read, and Android User names the "
                  "user. Android User was 0 on every row of the tested images.",
         "paths": ('*/com.microsoft.teams/databases/SkypeTeams.db*',
                   '*/com.microsoft.teams/shared_prefs/com.microsoft.teams_app_preferences.xml'),
         "output_types": "standard",
+        "multiline_columns": ["Content"],
         "artifact_icon": "message",
         "data_views": {
             "conversation": {
@@ -130,6 +147,7 @@ import datetime
 import os
 import xml.etree.ElementTree as ET
 
+from scripts.artifacts.messageHtml import readable_text
 from scripts.artifacts.storagePathViews import android_user, canonical_path, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 
@@ -227,11 +245,11 @@ def get_teams(context):
             parsed.append((row, sender, direction))
         for row, sender, direction in parsed:
             label = topics[row[5]] or ', '.join(others.get(row[5], {}).values()) or row[5]
-            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[4]), direction, sender, label, row[2], row[1], row[3],
-                              f'{user}:{row[5]}', row[5], row[6], user))
+            data_list.append((_ms_to_utc(row[0]), _ms_to_utc(row[4]), direction, sender, label,
+                              readable_text(row[2]), row[1], row[3], f'{user}:{row[5]}', row[5], row[6], user, row[2]))
     data_headers = (('Timestamp', 'datetime'), ('Delete Time', 'datetime'), 'Direction', 'Sender Name', 'Conversation',
                     'Content', 'User Display Name', 'Topic Name', 'Conversation Key',
-                    'Conversation ID', 'Message ID', 'Android User')
+                    'Conversation ID', 'Message ID', 'Android User', 'Content (as stored)')
     return data_headers, data_list, '\n'.join(source_paths)
 
 
