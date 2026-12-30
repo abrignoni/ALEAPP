@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Entries in Flipboard's article view history, with publisher and source URL",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Music, Video & News",
         "sample_data": {
@@ -37,7 +37,7 @@ __artifacts_v2__ = {
                        "and position",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Music, Video & News",
         "sample_data": {
@@ -67,7 +67,7 @@ __artifacts_v2__ = {
 import json
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 HISTORY_SUFFIX = 'databases/view_history_database'
 USERS_SUFFIX = 'databases/users-v6.db'
@@ -122,14 +122,14 @@ def flipboard_article_history(context):
                 item.get('sourceURL', ''), item.get('authorDisplayName', ''),
                 item.get('strippedExcerptText', ''), r[4] or '',
                 _flag(item.get('isRead')), _flag(item.get('isBookmarked')),
-                r[6] or '', context.get_relative_path(db_path)))
+                r[6] or '', android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
         ('Viewed', 'datetime'), ('dateCreated', 'datetime'), 'Title', 'Publisher',
         'Domain', 'Source URL', 'Author', 'Excerpt', 'Item Type', 'Read',
-        'Bookmarked', 'Item ID', 'Source File')
+        'Bookmarked', 'Item ID', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -149,11 +149,11 @@ def flipboard_sections(context):
                 item.get('title', ''), item.get('feedType', ''),
                 item.get('remoteid', ''), _flag(item.get('private')),
                 item.get('service', ''), r[1], r[2] or '', r[3],
-                context.get_relative_path(db_path)))
+                android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
         'Title', 'Feed Type', 'Remote ID', 'Private', 'Service', 'Position',
-        'User ID', 'Section Row ID', 'Source File')
+        'User ID', 'Section Row ID', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

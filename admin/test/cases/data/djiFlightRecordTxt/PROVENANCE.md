@@ -25,10 +25,10 @@ archive paths and member times. SHA256:
 - `DJIFlightRecord_2018-06-19_[18-48-38].txt`: `ab5bbc58a921d81c323a76c3a9d955fde58d503536facf43306e7e6bbb208c8d`
 - `DJIFlightRecord_2017-10-10_[10-02-22].txt`: `f134bef34e6877ae5a030297f56ae6e12fe946b468c5143ef9976c08170295f8`
 
-The Records case 3 zip holds shortened copies of two of them, so the recorded baseline
-stays small (the full Records baseline was about 42 MB). Each copy keeps the original
-100-byte prefix, the first N complete records, and the original Details block, with the
-prefix's Details offset rewritten to the new position. Nothing inside a kept record is
+The Flight Track, App and Controller Positions and Flight Events case 3 zips are the same
+file. It holds shortened copies of two of the logs, so the recorded baseline stays small.
+Each copy keeps the original 100-byte prefix, the first N complete records, and the original
+Details block, with the prefix's Details offset rewritten to the new position. Nothing inside a kept record is
 changed. Archive paths and member times are the originals.
 
 - `DJIFlightRecord_2018-06-19_[18-48-38].txt`: first 60 records, plus the 4 bytes that
@@ -38,9 +38,9 @@ changed. Archive paths and member times are the originals.
 - `DJIFlightRecord_2017-10-10_[10-02-22].txt`: first 170 records. SHA256 of the copy:
   `e5e9d6c0b5b10631696eeba60e4ab95aa09446db3f4a429a91e1d886f53e67b5`.
 
-Together the two copies contain every record type the Records artifact decodes into
-fields, App Tip and App Warning messages, and types it counts without reporting. App
-Serious Warning (type 24) does not occur in DF020. The dataset's MIT notice is preserved in
+Together the two copies contain every record type the parser decodes into fields, App Tip
+and App Warning messages, and types it counts without reporting. App Serious Warning
+(type 24) does not occur in DF020. The dataset's MIT notice is preserved in
 `DF020_DATASET_LICENSE.txt` beside the fixture zips.
 
 The case 2 public example is distributed with this license:

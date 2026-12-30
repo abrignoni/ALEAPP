@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the notes and to-dos stored by the Joplin Android client.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Productivity",
         "notes": "One row per note in the notes table of databases/joplin.sqlite. Each row carries the "
@@ -12,8 +12,11 @@ __artifacts_v2__ = {
                  "created and updated times, and its geolocation. The times are Unix milliseconds and "
                  "were UTC on the tested device, so they are reported as UTC. Latitude, "
                  "Longitude and Altitude are the note's stored location columns, reported as "
-                 "stored; Altitude was 0 on the tested notes, and what a 0 value means was not "
-                 "sourced. A note can be a to-do, in which case Is To-Do is set and the To-Do "
+                 "stored, except that all three are left blank when Latitude and Longitude are both 0: "
+                 "0 is the columns' default, and the app then says the note has no geolocation information "
+                 "(https://github.com/laurent22/joplin/blob/46a239878ef7d240f3676bbe6736aea8f5240137/packages/lib/JoplinDatabase.ts#L28-L39 and "
+                 "https://github.com/laurent22/joplin/blob/46a239878ef7d240f3676bbe6736aea8f5240137/packages/lib/models/Note.ts#L156-L160). "
+                 "What an Altitude of 0 beside a place means was not sourced. A note can be a to-do, in which case Is To-Do is set and the To-Do "
                  "Due and To-Do Completed times are populated when present. Deleted is the "
                  "deleted_time column, Unix milliseconds; a row carrying a value there is still "
                  "present in the table. Markup is decoded from the app's own MarkupLanguage "
@@ -128,10 +131,11 @@ def joplin_notes(context):
             continue
         for r in records:
             encrypted = r[15] == 1
+            place = r[5:8] if r[5] or r[6] else ('', '', '')
             data_list.append((
                 _ms(r[0]), _ms(r[1]), r[2] or '',
                 '(encrypted)' if encrypted else (r[3] or ''),
-                r[4] or '', r[5], r[6], r[7],
+                r[4] or '', *place,
                 'Yes' if r[8] else '',
                 _ms(r[9]), _ms(r[10]), _ms(r[11]),
                 r[12] or '', r[13] or '', _markup(r[14]),

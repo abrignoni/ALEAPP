@@ -36,5 +36,64 @@
         }
       }
     }
+  },
+  "case2": {
+    "description": "Synthetic messages, cached search results, registered instruments and Autopay mandates built by admin/test/scripts/google_pay_stores_fixture.py",
+    "maker": "@ganeshbs17, Claude",
+    "make_data": {
+      "input_data_path": "googlepay_stores_synthetic.zip",
+      "os": "Windows-11-10.0.26100-SP0",
+      "timestamp": "2026-12-24T10:35:53.633514",
+      "last_commit": {
+        "hash": "a93ab6e7ee77dc2729d5f73271e1bf5f3eef5f1d",
+        "author_name": "Ganesh",
+        "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+        "date": "2026-12-23T21:34:38+05:30",
+        "message": "Google Pay: add messages, cached search transactions, linked accounts and Autopay mandates"
+      }
+    },
+    "artifacts": {
+      "get_googlePay_messages": {
+        "search_patterns": [
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_googlePay_cached_search_transactions": {
+        "search_patterns": [
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/financialInferenceConfigs/protocache/data.db*",
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/conversation/data.db*"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_googlePay_linked_accounts": {
+        "search_patterns": [
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/upiConfigs/protocache/data.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_googlePay_autopay_mandates": {
+        "search_patterns": [
+          "*/com.google.android.apps.nbu.paisa.user/files/.mfca/sessions/*/upiConfigs/protocache/data.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
   }
 }

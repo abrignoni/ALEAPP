@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "module_name": "chromiumSitePermissions",
+    "artifact_name": "Chromium Last Picked Directory (File System Access)",
+    "function_name": "chromiumLastPickedDirectory",
+    "case_number": "casefsa_a05_excalidraw",
+    "number_of_columns": 10,
+    "number_of_rows": 1,
+    "total_data_size_bytes": 129,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/chromiumSitePermissions/testdata.chromiumSitePermissions.chromiumLastPickedDirectory.casefsa_a05_excalidraw.zip",
+    "start_time": "2026-12-21T14:11:54.688182+00:00",
+    "end_time": "2026-12-21T14:11:54.741042+00:00",
+    "run_time_seconds": 0.00021028518676757812,
+    "last_commit": {
+      "hash": "c7a5353f53aa28f6cf0aa75985906688cfec73b6",
+      "author_name": "GitHub Action",
+      "author_email": "action@github.com",
+      "date": "2026-12-21T05:24:57+00:00",
+      "message": "Update documentation files"
+    }
+  },
+  "headers": [
+    "Last Modified",
+    "Site",
+    "Embedding Site",
+    "Picker ID (as stored)",
+    "Display Name (as stored)",
+    "Path (as stored)",
+    "Path Type (as stored)",
+    "Entry Time",
+    "Browser",
+    "Android User"
+  ],
+  "data": [
+    [
+      1797339133,
+      "https://excalidraw.com:443",
+      "*",
+      "default-id",
+      "document",
+      "content://com.android.externalstorage.documents/document",
+      "0",
+      1797339133,
+      "Chrome",
+      "0"
+    ]
+  ]
+}

@@ -278,6 +278,34 @@ __artifacts_v2__ = {
             "dragna_pixel9a_a16": "Android 16 | 1 row",
         },
     },
+    "chromiumLastPickedDirectory": {
+        "name": "Chromium Last Picked Directory (File System Access)",
+        "description": "Per-site entries in the file_system_last_picked_directory content setting of a Chromium "
+                       "profile's Preferences: the site, the stored location the site last picked and the stored times.",
+        "author": "Muhammad Umair Aslam, Claude",
+        "creation_date": "2026-12-14",
+        "last_update_date": "2026-12-21",
+        "requirements": "none",
+        "category": "Browsers",
+        "notes": "Reads profile.content_settings.exceptions.file_system_last_picked_directory in <package>/app_*/Default/"
+                 "Preferences, with the same profile handling as the other artifacts in this module. Each row is one "
+                 "picker id of one site pattern. 'Site' and 'Embedding Site' are the two patterns of the key as stored. "
+                 "'Picker ID', 'Display Name', 'Path' and 'Path Type' are the stored keys display-name, path and "
+                 "path-type, shown as stored; Path Type is not decoded because no source for its values was checked. "
+                 "'Entry Time' is the stored timestamp and 'Last Modified' the exception's last_modified, both "
+                 "microseconds since 1601-01-01 UTC and shown in UTC. Evidence tier: the key names and the time format "
+                 "are the ones read in tested files; on one Samsung A05 profile (Chrome 155) the setting held one site "
+                 "and the stored Path was the generic value content://com.android.externalstorage.documents/document "
+                 "with Display Name 'document' rather than the picked file's name, so on that profile the entry names "
+                 "the site and the provider but not the file. How the entry is written for other picker types or "
+                 "Chrome versions was not tested. Absence of an entry is not evidence that no file was picked: Chrome "
+                 "keeps one entry per picker id and overwrites it on a later pick, and the entry can be removed when "
+                 "site data is reset. The related read and write guard settings (file_system_read_guard, "
+                 "file_system_write_guard) were empty in the tested profile and are not reported.",
+        "paths": ('*/app_*/Default/Preferences',),
+        "output_types": "standard",
+        "artifact_icon": "folder",
+    },
 }
 
 import datetime
@@ -401,4 +429,30 @@ def chromiumPermissionPromptCounts(context):
                 other = ', '.join(f'{name}={entry[name]}' for name in entry if name not in ('dismiss_count', 'ignore_count'))
                 data_list.append((_time(value.get('last_modified')), site, kind, entry.get('dismiss_count', ''),
                                   entry.get('ignore_count', ''), other, browser, user))
+    return data_headers, data_list, '\n'.join(sources)
+
+
+@artifact_processor
+def chromiumLastPickedDirectory(context):
+    data_headers = (('Last Modified', 'datetime'), 'Site', 'Embedding Site', 'Picker ID (as stored)',
+                    'Display Name (as stored)', 'Path (as stored)', 'Path Type (as stored)', ('Entry Time', 'datetime'),
+                    'Browser', 'Android User')
+    data_list, sources = [], []
+    for path, settings, browser, user in _profiles(context, 'Chromium Last Picked Directory'):
+        sources.append(path)
+        for key, value in _exceptions(settings, 'file_system_last_picked_directory'):
+            if not isinstance(value, dict):
+                continue
+            site, embedding = _patterns(key)
+            entries = value.get('setting')
+            if not isinstance(entries, dict):
+                continue
+            for picker_id, entry in entries.items():
+                if not isinstance(entry, dict):
+                    continue
+                path_type = entry.get('path-type')
+                data_list.append((_time(value.get('last_modified')), site, embedding, picker_id,
+                                  entry.get('display-name', ''), entry.get('path', ''),
+                                  '' if path_type is None else str(path_type), _time(entry.get('timestamp')),
+                                  browser, user))
     return data_headers, data_list, '\n'.join(sources)

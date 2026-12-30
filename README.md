@@ -6,6 +6,8 @@ If you want to contribute hit me up here: https://abrignoni.github.io
 
 Blog posts here: https://leapps.org/blog
 
+Browse the full searchable artifact list at [leapps.org/artifacts](https://leapps.org/artifacts?tool=aleapp) (filter by LEAPP tool).
+
 ## Download
 
 Pre-built releases need no Python installation: [ALEAPP GitHub Releases](https://github.com/abrignoni/ALEAPP/releases),
@@ -290,6 +292,24 @@ If your extraction cannot be shared, open the PR anyway and say so. A fixture ca
 cut from a public research image instead, or the real file can be sanitized by hand. The
 review does not stop while we work that out.
 
+### HEIC images
+
+ALEAPP shows HEIC images with the decoder of the computer it runs on. Without one, the original
+file is attached instead, and the report and the log say so.
+
+- macOS: nothing to install.
+- Windows: install the HEIF Image Extensions and the HEVC Video Extensions from the Microsoft Store.
+- Ubuntu 24.04, Debian 13 and newer: `sudo apt install libheif1 libheif-plugin-libde265`
+- Ubuntu 22.04 and Debian 12: `sudo apt install libheif1`
+- Fedora: `sudo dnf install libheif-freeworld`, after adding
+  [RPM Fusion free](https://rpmfusion.org/Configuration)
+
+The report links the original below each converted image. When the decoder refuses a damaged HEIC, the
+parts that can still be read are shown, with stripes where parts are missing and the number of parts read.
+
+A damaged HEIC can come out as a picture that is partly wrong with no error, above all on Linux.
+[heicreader's README](https://github.com/abrignoni/heicreader#damaged-files) has the measurements.
+
 ## Code signing policy
 
 Windows releases after v2026.5.0 are signed with
@@ -344,7 +364,7 @@ used: the name and the version.
 ## Licence
 
 ALEAPP's code is under the MIT licence (`LICENSE`). To show HEIC images the packaged programs on
-the releases page include heicreader, which is MIT and built from MIT and BSD-3-Clause code. Its
+the releases page include heicreader, which is MIT and built from MIT, BSD-3-Clause and Apache-2.0 code. Its
 licence texts are in [`LICENSES/`](LICENSES/THIRD-PARTY-NOTICES.md). Every packaged program also
 carries, in `LICENSES/bundled/`, the licence of each Python package it holds and of each library it takes from the build machine, and names the ones
 under copyleft terms, such as simplekml (LGPL), with a link to their source.

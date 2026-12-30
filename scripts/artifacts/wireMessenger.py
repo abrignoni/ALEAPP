@@ -275,7 +275,7 @@ __artifacts_v2__ = {
                        "generations, read when the extraction carries the com.wire preference keysets in Secrets/secrets.json",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -354,7 +354,7 @@ __artifacts_v2__ = {
                        "generations, read when the extraction carries the com.wire preference keysets in Secrets/secrets.json",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -404,7 +404,7 @@ __artifacts_v2__ = {
                        "when the extraction carries the com.wire preference keysets in Secrets/secrets.json",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -447,7 +447,7 @@ __artifacts_v2__ = {
                        "when the extraction carries the com.wire preference keysets in Secrets/secrets.json",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -490,7 +490,7 @@ __artifacts_v2__ = {
                        "generations, read when the extraction carries the com.wire preference keysets in Secrets/secrets.json",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -533,7 +533,7 @@ __artifacts_v2__ = {
                        "read when the extraction carries the com.wire preference keysets in Secrets/secrets.json",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -574,7 +574,7 @@ __artifacts_v2__ = {
                        "generations, read when the extraction carries the com.wire preference keysets in Secrets/secrets.json",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "None",
         "category": "Messaging",
         "notes": (
@@ -617,7 +617,6 @@ import datetime
 import hashlib
 import json
 import os
-import pathlib
 import re
 import sqlite3
 import struct
@@ -628,7 +627,8 @@ from os.path import basename, isdir
 from Crypto.Cipher import AES
 
 from scripts.ilapfuncs import (
-    artifact_processor, check_in_embedded_media, check_in_media, logfunc, open_sqlite_db_readonly)
+    artifact_processor, check_in_embedded_media, check_in_media, get_sqlite_db_path, logfunc,
+    open_sqlite_db_readonly)
 from scripts.sqlcipher_decrypt import decrypt_sqlcipher_db
 from scripts.artifacts.storagePathViews import android_user, canonical_path, shared_storage_files, unique_files
 
@@ -1399,7 +1399,7 @@ def _wire_decrypt(context):
 
 
 def _wire_rows(decrypted, sql):
-    db = sqlite3.connect(pathlib.Path(decrypted).absolute().as_uri() + '?mode=ro', uri=True)
+    db = sqlite3.connect(f'file:{get_sqlite_db_path(os.path.abspath(decrypted))}?mode=ro', uri=True)
     try:
         return db.execute(sql).fetchall()
     except sqlite3.Error as error:

@@ -156,7 +156,7 @@
       "sample_data_key": "pixel7a_a14",
       "description": "Google Pixel 7a, Android 14. Josh Hickman, public images.",
       "published_file": "Android_14_Public_Image.tar.gz",
-      "download_url": "https://digitalcorpora.org/corpora/cell-phones/",
+      "download_url": "https://digitalcorpora.s3.amazonaws.com/s3_browser.html#corpora/mobile/android_14/",
       "author": {
         "name": "Josh Hickman"
       },

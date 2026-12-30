@@ -6,6 +6,7 @@ import shutil
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts.artifacts import easyVoiceRecorder as artifact
 
@@ -54,7 +55,7 @@ def create_database(path, flags=None, wal=False, integer_affinity=False):
     return db
 
 
-def direct_rows(root, path):
+def direct_rows(path):
     db = sqlite3.connect('file:' + str(path) + '?mode=ro', uri=True)
     try:
         records = db.execute('SELECT path,length_in_seconds,should_be_stickied,_id '
@@ -62,12 +63,36 @@ def direct_rows(root, path):
     finally:
         db.close()
     # The fixture URI decodes to these known values, independently of _saf_parts.
-    return [('note.m4a', 'Recordings', duration if duration is not None and duration >= 0 else '',
-             flag, uri, row_id, str(Path(path).relative_to(root)))
+    user = '10' if 'data/user/10' in Path(path).as_posix() else '0'
+    return [(None, 'note.m4a', 'Recordings', duration if duration is not None and duration >= 0 else '',
+             flag, uri, row_id, user)
             for uri, duration, flag, row_id in records]
 
 
 class TestEasyVoiceStoredFlag(unittest.TestCase):
+    def test_recording_is_looked_up_for_the_same_user_on_the_primary_volume(self):
+        def uri(volume):
+            return ('content://com.android.externalstorage.documents/tree/'
+                    f'{volume}%3ARecordings/document/{volume}%3ARecordings%2Fa%20b.m4a')
+        with patch.object(artifact, 'shared_storage_files', return_value=['/staged']) as find, \
+                patch.object(artifact, 'check_in_media', return_value='ref'):
+            recording = artifact._recording  # pylint: disable=protected-access
+            self.assertEqual(recording(None, uri('primary'), '10', 'a b.m4a'), 'ref')
+            find.assert_called_once_with(None, '/storage/emulated/10/Recordings/a b.m4a')
+            self.assertIsNone(recording(None, uri('1A2B-3C4D'), '10', 'a b.m4a'))
+            find.return_value = []
+            self.assertIsNone(recording(None, uri('primary'), '0', 'a b.m4a'))
+
+    def test_a_damaged_database_does_not_stop_another_user(self):
+        with tempfile.TemporaryDirectory() as root:
+            bad = Path(root)/'data/data'/PACKAGE/'databases/evr.db'
+            good = Path(root)/'data/user/10'/PACKAGE/'databases/evr.db'
+            create_database(good, [0]).close()
+            bad.parent.mkdir(parents=True)
+            bad.write_bytes(b'not a database' * 100)
+            _, rows, _ = artifact.easyvoicerecorder_library.__wrapped__(Context(root, [bad, good]))
+            self.assertEqual([r[-1] for r in rows], ['10'])
+
     def test_all_sqlite_storage_classes_and_false_value_distinctions(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root)/'data/data'/PACKAGE/'databases/evr.db'
@@ -75,14 +100,14 @@ class TestEasyVoiceStoredFlag(unittest.TestCase):
             before = hashes(root)
             headers, rows, source = artifact.easyvoicerecorder_library.__wrapped__(
                 Context(root, [path]))
-            expected = direct_rows(root, path)
+            expected = direct_rows(path)
             self.assertEqual(rows, expected)
             self.assertEqual([[type(v) for v in r] for r in rows],
                              [[type(v) for v in r] for r in expected])
-            self.assertEqual(len(headers), 7)
-            self.assertEqual(headers[3], 'should_be_stickied (as stored)')
+            self.assertEqual(len(headers), 8)
+            self.assertEqual(headers[4], 'should_be_stickied (as stored)')
             self.assertEqual(source, str(path))
-            self.assertEqual([r[3] for r in rows], FLAGS)
+            self.assertEqual([r[4] for r in rows], FLAGS)
             self.assertEqual(hashes(root), before)
 
     def test_genuine_integer_affinity_preserves_actual_stored_values(self):
@@ -90,15 +115,15 @@ class TestEasyVoiceStoredFlag(unittest.TestCase):
             path = Path(root)/'data/data'/PACKAGE/'databases/evr.db'
             create_database(path, integer_affinity=True).close()
             _, rows, _ = artifact.easyvoicerecorder_library.__wrapped__(Context(root, [path]))
-            expected = direct_rows(root, path)
+            expected = direct_rows(path)
             self.assertEqual(rows, expected)
             self.assertEqual([[type(v) for v in r] for r in rows],
                              [[type(v) for v in r] for r in expected])
             # Numeric text is converted by SQLite INTEGER affinity before the query.
-            self.assertIsInstance(rows[7][3], int)
-            self.assertEqual(rows[7][3], 0)
-            self.assertIsInstance(rows[5][3], float)
-            self.assertEqual(rows[12][3], b'\xff')
+            self.assertIsInstance(rows[7][4], int)
+            self.assertEqual(rows[7][4], 0)
+            self.assertIsInstance(rows[5][4], float)
+            self.assertEqual(rows[12][4], b'\xff')
 
     def test_live_wal_rows_and_repeats(self):
         with tempfile.TemporaryDirectory() as root:
@@ -115,8 +140,8 @@ class TestEasyVoiceStoredFlag(unittest.TestCase):
                 initial = hashes(dest.parent)
                 _, rows, _ = artifact.easyvoicerecorder_library.__wrapped__(
                     Context(root/'operational', [dest]))
-                self.assertEqual(rows, direct_rows(root/'operational', dest))
-                self.assertEqual([r[3] for r in rows[-3:]], [None, 0, 'unknown'])
+                self.assertEqual(rows, direct_rows(dest))
+                self.assertEqual([r[4] for r in rows[-3:]], [None, 0, 'unknown'])
                 self.assertEqual(hashes(dest.parent), initial)
             finally:
                 writer.close()
@@ -132,8 +157,9 @@ class TestEasyVoiceStoredFlag(unittest.TestCase):
             for order in itertools.permutations(paths):
                 context = Context(root, order)
                 selected = artifact._files(context, artifact.DB_SUFFIX)  # pylint: disable=protected-access
-                self.assertEqual(set(selected), {str(paths[0]), str(paths[3])})
+                # Path 1 differs from path 0, so its row is kept; path 2 reads the same as path 0.
+                self.assertEqual(set(selected), {str(paths[0]), str(paths[1]), str(paths[3])})
                 _, rows, source = artifact.easyvoicerecorder_library.__wrapped__(context)
-                self.assertEqual(rows, [r for p in selected for r in direct_rows(root, p)])
+                self.assertEqual(rows, [r for p in selected for r in direct_rows(p)])
                 self.assertEqual(source.splitlines(), selected)
             self.assertEqual(hashes(root), initial)

@@ -1,366 +1,200 @@
-# pylint: disable=W0718
 __artifacts_v2__ = {
-    "get_emulatedSmeta": {
-        "name": "Emulated Storage Metadata - Downloads",
-        "description": "Parses media store metadata (downloads)",
-        "author": "@AlexisBrignoni",
-        "creation_date": "2020-10-19",
-        "last_update_date": "2026-11-22",
-        "requirements": "none",
-        "category": "Cloud & Files",
-        "notes": "Reads each com.google.android.providers.media.module external.db found, including a second Android user's, and takes one copy where one user's database appears under more than one of the data/data, data/user/N and data_mirror paths. In Downloads Collection? shows Yes when is_download is 1 and is blank otherwise. AOSP describes is_download as a flag that the item has been marked as part of the Downloads collection, so it does not show that the file was downloaded. Reference: AOSP MediaProvider, MediaStore.java, https://android.googlesource.com/platform/packages/providers/MediaProvider/+/4bc56dd095fb4ee2f754905316aa1ff8515b5ffa/apex/framework/java/android/provider/MediaStore.java#1679. A copy under data/misc_ce/N/rollback/, where installd's snapshotAppData copies an app's credential encrypted data, is read too unless its external.db file is byte identical to the live external.db of the same user. Only that main file is compared, so a copy whose main file matches is not read and rows held only in its -wal are not reported. A row from a copy that is read is left out when the live database of the same user gave a row equal to it in every reported column but Source DB Path, each live row answering for one copy row, so a record that differs only in a column this artifact does not report is left out too. What remains from the copy appears under the copy's path in Source DB Path. On the 7 tested images that hold rollback snapshots, 6 of them a copy of this database, this removed 1,826 of 4,555 rows across the Emulated Storage Metadata artifacts (the legacy Files artifact had no rows on these images) and kept 90 rows from copies, 88 of them in Files (pixel3_a12 54, russell_a14 15, hickman_a13 12, hc_pixel8pro_a16 7). Reference: AOSP, 'InstalldNativeService::snapshotAppData', https://android.googlesource.com/platform/frameworks/native/+/2827a4a16b0340ecd07c2d5a6c89991799b362bb/cmds/installd/InstalldNativeService.cpp#1676 The Source DB Path column names the database each row came from, and the report's 'located at' line lists every database read, including any that returned no rows. MediaStore records DATE_ADDED and DATE_MODIFIED in seconds since epoch and DATE_TAKEN in milliseconds, and this parser decodes them that way. Key Timestamp is not a stored column: it shows Date Added, or Date Modified when Date Added is zero or absent. Date Taken is shown in UTC; the Android reference says an image must carry both the EXIF original time and its offset for this value to be reliably placed in relation to the epoch, so where the file had no offset the instant is not established. Reference: Android Developers, 'MediaStore.MediaColumns', https://developer.android.com/reference/android/provider/MediaStore.MediaColumns",
-        "paths": ('*/com.google.android.providers.media.module/databases/external.db*', '*/com.android.providers.media/databases/external.db*'),
-        "output_types": "standard",
-        "artifact_icon": "download",
-        "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.providers.media.module | 0 rows",
-            "galaxys10_a10": "Android 10 | com.android.providers.media | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.providers.media.module | 12 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.providers.media.module | 30 rows",
-            "pixel7a_a14": "Android 14 | com.google.android.providers.media.module | 74 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.providers.media.module | 1 row",
-            "samsungs20_a13": "Android 13 | com.google.android.providers.media.module | 6 rows",
-            "sharon_a14": "Android 14 | com.google.android.providers.media.module | 122 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.providers.media.module | 1 row",
-            "userb2_a13": "Android 13 | com.google.android.providers.media.module | 2 rows",
-            "emu_a15_oss2_v3": "Android 15 | com.google.android.providers.media.module | 3 rows",
-            "pixel3_a12": "Android 12 | com.google.android.providers.media.module | 32 rows",
-            "russell_a14": "Android 14 | com.google.android.providers.media.module | 2 rows",
-        },
-    },
-    "get_emulatedSmeta_images": {
-        "name": "Emulated Storage Metadata - Images",
-        "description": "Parses media store metadata (images)",
-        "author": "@AlexisBrignoni, Codex",
-        "creation_date": "2020-10-19",
-        "last_update_date": "2026-11-22",
-        "requirements": "none",
-        "category": "Cloud & Files",
-        "notes": "Reads each com.google.android.providers.media.module external.db found, including a second Android user's, and takes one copy where one user's database appears under more than one of the data/data, data/user/N and data_mirror paths. In Downloads Collection? shows Yes when is_download is 1 and is blank otherwise. AOSP describes is_download as a flag that the item has been marked as part of the Downloads collection, so it does not show that the file was downloaded. Reference: AOSP MediaProvider, MediaStore.java, https://android.googlesource.com/platform/packages/providers/MediaProvider/+/4bc56dd095fb4ee2f754905316aa1ff8515b5ffa/apex/framework/java/android/provider/MediaStore.java#1679. A copy under data/misc_ce/N/rollback/, where installd's snapshotAppData copies an app's credential encrypted data, is read too unless its external.db file is byte identical to the live external.db of the same user. Only that main file is compared, so a copy whose main file matches is not read and rows held only in its -wal are not reported. A row from a copy that is read is left out when the live database of the same user gave a row equal to it in every reported column but Source DB Path, each live row answering for one copy row, so a record that differs only in a column this artifact does not report is left out too. What remains from the copy appears under the copy's path in Source DB Path. On the 7 tested images that hold rollback snapshots, 6 of them a copy of this database, this removed 1,826 of 4,555 rows across the Emulated Storage Metadata artifacts (the legacy Files artifact had no rows on these images) and kept 90 rows from copies, 88 of them in Files (pixel3_a12 54, russell_a14 15, hickman_a13 12, hc_pixel8pro_a16 7). Reference: AOSP, 'InstalldNativeService::snapshotAppData', https://android.googlesource.com/platform/frameworks/native/+/2827a4a16b0340ecd07c2d5a6c89991799b362bb/cmds/installd/InstalldNativeService.cpp#1676 The Source DB Path column names the database each row came from, and the report's 'located at' line lists every database read, including any that returned no rows. Orientation (As Stored) reports the SQLite orientation value directly, including NULL and any other value it holds. It does not establish aspect ratio or displayed orientation. Original parser and research credit: @AlexisBrignoni. DATE_ADDED and DATE_MODIFIED are seconds since epoch and DATE_TAKEN is milliseconds, and this parser decodes them that way. Key Timestamp is not a stored column: it shows Date Added, or Date Modified when Date Added is zero or absent. Date Taken is shown in UTC; the Android reference says an image must carry both the EXIF original time and its offset for this value to be reliably placed in relation to the epoch, so where the file had no offset the instant is not established. Reference: Android Developers, 'MediaStore.MediaColumns.ORIENTATION', https://developer.android.com/reference/android/provider/MediaStore.MediaColumns#ORIENTATION",
-        "paths": ('*/com.google.android.providers.media.module/databases/external.db*', '*/com.android.providers.media/databases/external.db*'),
-        "output_types": "standard",
-        "artifact_icon": "photo",
-        "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.providers.media.module | 212 rows",
-            "galaxys10_a10": "Android 10 | com.android.providers.media | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.providers.media.module | 20 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.providers.media.module | 330 rows",
-            "pixel7a_a14": "Android 14 | com.google.android.providers.media.module | 193 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.providers.media.module | 2 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.providers.media.module | 16 rows",
-            "sharon_a14": "Android 14 | com.google.android.providers.media.module | 1410 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.providers.media.module | 96 rows",
-            "userb2_a13": "Android 13 | com.google.android.providers.media.module | 4 rows",
-            "emu_a15_oss2_v3": "Android 15 | com.google.android.providers.media.module | 15 rows",
-            "pixel3_a12": "Android 12 | com.google.android.providers.media.module | 86 rows",
-            "russell_a14": "Android 14 | com.google.android.providers.media.module | 315 rows",
-        },
-    },
     "get_emulatedSmeta_files": {
         "name": "Emulated Storage Metadata - Files",
-        "description": "Parses media store metadata (files)",
-        "author": "@AlexisBrignoni, Codex",
+        "description": "Files and folders Android's media database lists: pictures, videos, audio, documents and "
+                 "downloads, with their dates, the app recorded as the owner, any stored latitude and "
+                 "longitude, and whether they are marked as trash.",
+        "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2020-10-19",
-        "last_update_date": "2026-11-22",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Cloud & Files",
-        "notes": "Reads each com.google.android.providers.media.module external.db found, including a second Android user's, and takes one copy where one user's database appears under more than one of the data/data, data/user/N and data_mirror paths. In Downloads Collection? shows Yes when is_download is 1 and is blank otherwise. AOSP describes is_download as a flag that the item has been marked as part of the Downloads collection, so it does not show that the file was downloaded. Reference: AOSP MediaProvider, MediaStore.java, https://android.googlesource.com/platform/packages/providers/MediaProvider/+/4bc56dd095fb4ee2f754905316aa1ff8515b5ffa/apex/framework/java/android/provider/MediaStore.java#1679. A copy under data/misc_ce/N/rollback/, where installd's snapshotAppData copies an app's credential encrypted data, is read too unless its external.db file is byte identical to the live external.db of the same user. Only that main file is compared, so a copy whose main file matches is not read and rows held only in its -wal are not reported. A row from a copy that is read is left out when the live database of the same user gave a row equal to it in every reported column but Source DB Path, each live row answering for one copy row, so a record that differs only in a column this artifact does not report is left out too. What remains from the copy appears under the copy's path in Source DB Path. On the 7 tested images that hold rollback snapshots, 6 of them a copy of this database, this removed 1,826 of 4,555 rows across the Emulated Storage Metadata artifacts (the legacy Files artifact had no rows on these images) and kept 90 rows from copies, 88 of them in Files (pixel3_a12 54, russell_a14 15, hickman_a13 12, hc_pixel8pro_a16 7). Reference: AOSP, 'InstalldNativeService::snapshotAppData', https://android.googlesource.com/platform/frameworks/native/+/2827a4a16b0340ecd07c2d5a6c89991799b362bb/cmds/installd/InstalldNativeService.cpp#1676 The Source DB Path column names the database each row came from, and the report's 'located at' line lists every database read, including any that returned no rows. Orientation (As Stored) reports the SQLite orientation value directly, including NULL and any other value it holds. It does not establish aspect ratio or displayed orientation. Original parser and research credit: @AlexisBrignoni. DATE_ADDED and DATE_MODIFIED are seconds since epoch and DATE_TAKEN is milliseconds, and this parser decodes them that way. Key Timestamp is not a stored column: it shows Date Added, or Date Modified when Date Added is zero or absent. Date Taken is shown in UTC; the Android reference says an image must carry both the EXIF original time and its offset for this value to be reliably placed in relation to the epoch, so where the file had no offset the instant is not established. Reference: Android Developers, 'MediaStore.MediaColumns.ORIENTATION', https://developer.android.com/reference/android/provider/MediaStore.MediaColumns#ORIENTATION",
-        "paths": ('*/com.google.android.providers.media.module/databases/external.db*', '*/com.android.providers.media/databases/external.db*'),
-        "output_types": "standard",
+        "notes": "One row per row of the files table of MediaProvider's external.db, in the "
+                 "com.google.android.providers.media.module folder, the com.android.providers.media.module "
+                 "folder AOSP builds use (not on any tested image, "
+                 "https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/AndroidManifest.xml) "
+                 "and the com.android.providers.media folder, which the one Android 10 image tested uses. In "
+                 "the module database the downloads, images, video and audio views select from this table and "
+                 "had artifacts of their own until December 2026; on 25 images every row they gave was also a "
+                 "row here. Filter by Kind or In Downloads Collection? instead. Kind names media_type: 1 "
+                 "image, 2 audio, 3 video, 4 playlist, 5 subtitle, 6 document "
+                 "(https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#2296), "
+                 "Other for 0, any other number as stored, and Folder for the format MediaProvider gives a "
+                 "directory (0x3001, "
+                 "https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/src/com/android/providers/media/MediaProvider.java#4835 "
+                 "and "
+                 "https://android.googlesource.com/platform/frameworks/base/+/4e43ad12e1b211f15152e9c5b16b0fe88e6b93f3/media/java/android/mtp/MtpConstants.java#162). "
+                 "In Downloads Collection? shows Yes when is_download is 1: AOSP describes it as a flag that "
+                 "the item has been marked as part of the Downloads collection, so it does not show that the "
+                 "file was downloaded "
+                 "(https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#1860). "
+                 "Expires is date_expires, which AOSP says is set when an item is trashed or left pending, "
+                 "typically 30 days ahead for trash and 7 for pending; it says expired items are deleted "
+                 "automatically, typically at the next idle period "
+                 "(https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#1665). "
+                 "Owner Package Name is what AOSP calls the package that contributed the item, null when that "
+                 "cannot be reliably determined "
+                 "(https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#1712). "
+                 "Latitude and Longitude are the stored columns. AOSP describes them as where an image was "
+                 "captured and says they are no longer filled "
+                 "(https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#2720); "
+                 "they held values on 3 of the 26 tested images, on image and video rows, and what wrote them "
+                 "there is not established. Each point in the KML carries Key Timestamp, not Date Taken. XMP "
+                 "is metadata read from inside the file, which AOSP says has location details removed "
+                 "(https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#1926); "
+                 "bytes that are not UTF-8 are replaced. date_added, date_modified and date_expires are "
+                 "seconds since epoch and datetaken is milliseconds "
+                 "(https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#1586). "
+                 "Key Timestamp is not a stored column: it shows Date Added, or Date Modified when Date Added "
+                 "is zero or absent. Date Taken is shown in UTC; the Android reference says an image must "
+                 "carry both the EXIF original time and its offset for this value to be reliably placed in "
+                 "relation to the epoch. Orientation (As Stored) is the SQLite value and does not establish "
+                 "aspect ratio or displayed orientation. MediaStore ID is the row's _id, the number that ends its "
+                 "content://media address (https://android.googlesource.com/platform/packages/providers/MediaProvider/+/1dd3a03eae6dbf5c979e946c0ebae9b7196c23d0/apex/framework/java/android/provider/MediaStore.java#2202). A "
+                 "column the database lacks is blank. is_pending is "
+                 "not reported: on the 26 tested images 656 of the 662 rows marked with it have media_type 0. "
+                 "A row is a listing, so it does not show that the file is still on the device. Android User "
+                 "is the user whose storage holds the database. Copies of one user's database under several "
+                 "storage paths are read when they differ, and a row they share is reported once. A copy under "
+                 "data/misc_ce/N/rollback/, where Android's installd keeps snapshots of app data "
+                 "(https://android.googlesource.com/platform/frameworks/native/+/2827a4a16b0340ecd07c2d5a6c89991799b362bb/cmds/installd/InstalldNativeService.cpp#1676), "
+                 "is also read unless it is the same as the live one. Its rows appear only when the live "
+                 "database has no row equal in every column reported here, with Rollback Snapshot in Database "
+                 "Copy, so such a row can be an earlier state of a file or a file no longer listed.",
+        "paths": ('*/com.google.android.providers.media.module/databases/external.db*',
+                  '*/com.android.providers.media.module/databases/external.db*',
+                  '*/com.android.providers.media/databases/external.db*'),
+        "output_types": "all",
         "artifact_icon": "file",
         "sample_data": {
+            "adams_ss135dl_a13": "Android 13 | com.google.android.providers.media.module | 116 rows",
             "anne_a15": "Android 15 | com.google.android.providers.media.module | 369 rows",
-            "galaxys10_a10": "Android 10 | com.android.providers.media | 0 rows",
+            "cookbook_a11": "Android 11 | com.google.android.providers.media.module | 111 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.google.android.providers.media.module | 904 rows",
+            "emu_a15_oss_v10": "Android 15 | com.google.android.providers.media.module | 64 rows",
+            "emu_a15_oss_v3": "Android 15 | com.google.android.providers.media.module | 46 rows",
+            "emu_a15_oss_v7": "Android 15 | com.google.android.providers.media.module | 54 rows",
+            "emu_a15_oss_v9": "Android 15 | com.google.android.providers.media.module | 57 rows",
+            "falken_a326u_a13": "Android 13 | com.google.android.providers.media.module | 52 rows",
+            "galaxys10_a10": "Android 10 | com.android.providers.media | 64 rows",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.providers.media.module | 220 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.google.android.providers.media.module | 267 rows",
+            "hickman_a13": "Android 13 | com.google.android.providers.media.module | 297 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.providers.media.module | 660 rows",
+            "pixel3_a11": "Android 11 | com.google.android.providers.media.module | 220 rows",
+            "pixel3_a12": "Android 12 | com.google.android.providers.media.module | 299 rows",
             "pixel7a_a14": "Android 14 | com.google.android.providers.media.module | 364 rows",
+            "russell_a14": "Android 14 | com.google.android.providers.media.module | 529 rows",
+            "russell_pixel6a_a13": "Android 13 | com.google.android.providers.media.module | 226 rows",
+            "s20fe_a13": "Android 13 | com.google.android.providers.media.module | 249 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.google.android.providers.media.module | 12979 rows",
             "samsunga53_a14": "Android 14 | com.google.android.providers.media.module | 26 rows",
             "samsungs20_a13": "Android 13 | com.google.android.providers.media.module | 153 rows",
+            "sharon_a13": "Android 13 | com.google.android.providers.media.module | 775 rows",
             "sharon_a14": "Android 14 | com.google.android.providers.media.module | 1938 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.providers.media.module | 226 rows",
             "userb2_a13": "Android 13 | com.google.android.providers.media.module | 26 rows",
-            "emu_a15_oss2_v3": "Android 15 | com.google.android.providers.media.module | 197 rows",
-            "pixel3_a12": "Android 12 | com.google.android.providers.media.module | 299 rows",
-            "russell_a14": "Android 14 | com.google.android.providers.media.module | 529 rows",
         },
     },
-    "get_emulatedSmeta_videos": {
-        "name": "Emulated Storage Metadata - Videos",
-        "description": "Parses media store metadata (videos)",
-        "author": "@AlexisBrignoni, Codex",
-        "creation_date": "2020-10-19",
-        "last_update_date": "2026-11-22",
-        "requirements": "none",
-        "category": "Cloud & Files",
-        "notes": "Reads each com.google.android.providers.media.module external.db found, including a second Android user's, and takes one copy where one user's database appears under more than one of the data/data, data/user/N and data_mirror paths. In Downloads Collection? shows Yes when is_download is 1 and is blank otherwise. AOSP describes is_download as a flag that the item has been marked as part of the Downloads collection, so it does not show that the file was downloaded. Reference: AOSP MediaProvider, MediaStore.java, https://android.googlesource.com/platform/packages/providers/MediaProvider/+/4bc56dd095fb4ee2f754905316aa1ff8515b5ffa/apex/framework/java/android/provider/MediaStore.java#1679. A copy under data/misc_ce/N/rollback/, where installd's snapshotAppData copies an app's credential encrypted data, is read too unless its external.db file is byte identical to the live external.db of the same user. Only that main file is compared, so a copy whose main file matches is not read and rows held only in its -wal are not reported. A row from a copy that is read is left out when the live database of the same user gave a row equal to it in every reported column but Source DB Path, each live row answering for one copy row, so a record that differs only in a column this artifact does not report is left out too. What remains from the copy appears under the copy's path in Source DB Path. On the 7 tested images that hold rollback snapshots, 6 of them a copy of this database, this removed 1,826 of 4,555 rows across the Emulated Storage Metadata artifacts (the legacy Files artifact had no rows on these images) and kept 90 rows from copies, 88 of them in Files (pixel3_a12 54, russell_a14 15, hickman_a13 12, hc_pixel8pro_a16 7). Reference: AOSP, 'InstalldNativeService::snapshotAppData', https://android.googlesource.com/platform/frameworks/native/+/2827a4a16b0340ecd07c2d5a6c89991799b362bb/cmds/installd/InstalldNativeService.cpp#1676 The Source DB Path column names the database each row came from, and the report's 'located at' line lists every database read, including any that returned no rows. Orientation (As Stored) reports the SQLite orientation value directly, including NULL and any other value it holds. It does not establish aspect ratio or displayed orientation. Original parser and research credit: @AlexisBrignoni. DATE_ADDED and DATE_MODIFIED are seconds since epoch and DATE_TAKEN is milliseconds, and this parser decodes them that way. Key Timestamp is not a stored column: it shows Date Added, or Date Modified when Date Added is zero or absent. Date Taken is shown in UTC; the Android reference says an image must carry both the EXIF original time and its offset for this value to be reliably placed in relation to the epoch, so where the file had no offset the instant is not established. Reference: Android Developers, 'MediaStore.MediaColumns.ORIENTATION', https://developer.android.com/reference/android/provider/MediaStore.MediaColumns#ORIENTATION",
-        "paths": ('*/com.google.android.providers.media.module/databases/external.db*', '*/com.android.providers.media/databases/external.db*'),
-        "output_types": "standard",
-        "artifact_icon": "video",
-        "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.providers.media.module | 11 rows",
-            "galaxys10_a10": "Android 10 | com.android.providers.media | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.providers.media.module | 3 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.providers.media.module | 90 rows",
-            "pixel7a_a14": "Android 14 | com.google.android.providers.media.module | 9 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.providers.media.module | 0 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.providers.media.module | 0 rows",
-            "sharon_a14": "Android 14 | com.google.android.providers.media.module | 29 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.providers.media.module | 6 rows",
-            "userb2_a13": "Android 13 | com.google.android.providers.media.module | 0 rows",
-            "emu_a15_oss2_v3": "Android 15 | com.google.android.providers.media.module | 5 rows",
-            "pixel3_a12": "Android 12 | com.google.android.providers.media.module | 3 rows",
-            "russell_a14": "Android 14 | com.google.android.providers.media.module | 28 rows",
-        },
-    },
-    "get_emulatedSmeta_audio": {
-        "name": "Emulated Storage Metadata - Audio",
-        "description": "Parses media store metadata (audio)",
-        "author": "@AlexisBrignoni",
-        "creation_date": "2020-10-19",
-        "last_update_date": "2026-11-22",
-        "requirements": "none",
-        "category": "Cloud & Files",
-        "notes": "Reads each com.google.android.providers.media.module external.db found, including a second Android user's, and takes one copy where one user's database appears under more than one of the data/data, data/user/N and data_mirror paths. In Downloads Collection? shows Yes when is_download is 1 and is blank otherwise. AOSP describes is_download as a flag that the item has been marked as part of the Downloads collection, so it does not show that the file was downloaded. Reference: AOSP MediaProvider, MediaStore.java, https://android.googlesource.com/platform/packages/providers/MediaProvider/+/4bc56dd095fb4ee2f754905316aa1ff8515b5ffa/apex/framework/java/android/provider/MediaStore.java#1679. A copy under data/misc_ce/N/rollback/, where installd's snapshotAppData copies an app's credential encrypted data, is read too unless its external.db file is byte identical to the live external.db of the same user. Only that main file is compared, so a copy whose main file matches is not read and rows held only in its -wal are not reported. A row from a copy that is read is left out when the live database of the same user gave a row equal to it in every reported column but Source DB Path, each live row answering for one copy row, so a record that differs only in a column this artifact does not report is left out too. What remains from the copy appears under the copy's path in Source DB Path. On the 7 tested images that hold rollback snapshots, 6 of them a copy of this database, this removed 1,826 of 4,555 rows across the Emulated Storage Metadata artifacts (the legacy Files artifact had no rows on these images) and kept 90 rows from copies, 88 of them in Files (pixel3_a12 54, russell_a14 15, hickman_a13 12, hc_pixel8pro_a16 7). Reference: AOSP, 'InstalldNativeService::snapshotAppData', https://android.googlesource.com/platform/frameworks/native/+/2827a4a16b0340ecd07c2d5a6c89991799b362bb/cmds/installd/InstalldNativeService.cpp#1676 The Source DB Path column names the database each row came from, and the report's 'located at' line lists every database read, including any that returned no rows. MediaStore records DATE_ADDED and DATE_MODIFIED in seconds since epoch and DATE_TAKEN in milliseconds, and this parser decodes them that way. Key Timestamp is not a stored column: it shows Date Added, or Date Modified when Date Added is zero or absent. Date Taken is shown in UTC; the Android reference says an image must carry both the EXIF original time and its offset for this value to be reliably placed in relation to the epoch, so where the file had no offset the instant is not established. Reference: Android Developers, 'MediaStore.MediaColumns', https://developer.android.com/reference/android/provider/MediaStore.MediaColumns",
-        "paths": ('*/com.google.android.providers.media.module/databases/external.db*', '*/com.android.providers.media/databases/external.db*'),
-        "output_types": "standard",
-        "artifact_icon": "music",
-        "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.providers.media.module | 2 rows",
-            "galaxys10_a10": "Android 10 | com.android.providers.media | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.providers.media.module | 1 row",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.providers.media.module | 0 rows",
-            "pixel7a_a14": "Android 14 | com.google.android.providers.media.module | 14 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.providers.media.module | 1 row",
-            "samsungs20_a13": "Android 13 | com.google.android.providers.media.module | 1 row",
-            "sharon_a14": "Android 14 | com.google.android.providers.media.module | 2 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.providers.media.module | 0 rows",
-            "userb2_a13": "Android 13 | com.google.android.providers.media.module | 0 rows",
-            "emu_a15_oss2_v3": "Android 15 | com.google.android.providers.media.module | 8 rows",
-            "pixel3_a12": "Android 12 | com.google.android.providers.media.module | 2 rows",
-            "russell_a14": "Android 14 | com.google.android.providers.media.module | 0 rows",
-        },
-    },
-    "get_emulatedSmeta_files_legacy": {
-        "name": "Emulated Storage Metadata - Files (Legacy)",
-        "description": "Parses media store metadata (files, com.android.providers.media)",
-        "author": "@AlexisBrignoni, Codex",
-        "creation_date": "2020-10-19",
-        "last_update_date": "2026-11-22",
-        "requirements": "none",
-        "category": "Cloud & Files",
-        "notes": "Reads each com.android.providers.media external.db found and takes one copy where one user's database appears under more than one of the data/data, data/user/N and data_mirror paths. A row from a copy of the database under data/misc_ce/N/rollback/ is left out when the live database of the same user gave a row equal to it in every column but Source DB Path; none of the 22 registered Android images (member listings, 2026-10-27) holds such a copy of this provider's database, so that path is unexercised. The Source DB Path column names the database each row came from, and the report's 'located at' line lists every database read, including any that returned no rows. Orientation (As Stored) reports the SQLite orientation value directly, including NULL and any other value it holds. It does not establish aspect ratio or displayed orientation. Original parser and research credit: @AlexisBrignoni. DATE_ADDED and DATE_MODIFIED are seconds since epoch and DATE_TAKEN is milliseconds, and this parser decodes them that way. Timestamp Taken is shown in UTC; the Android reference says an image must carry both the EXIF original time and its offset for this value to be reliably placed in relation to the epoch, so where the file had no offset the instant is not established. Reference: Android Developers, 'MediaStore.MediaColumns.ORIENTATION', https://developer.android.com/reference/android/provider/MediaStore.MediaColumns#ORIENTATION",
-        "paths": ('*/com.google.android.providers.media.module/databases/external.db*', '*/com.android.providers.media/databases/external.db*'),
-        "output_types": "standard",
-        "artifact_icon": "file",
-        "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.providers.media.module | 0 rows",
-            "galaxys10_a10": "Android 10 | com.android.providers.media | 64 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.providers.media.module | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.providers.media.module | 0 rows",
-            "pixel7a_a14": "Android 14 | com.google.android.providers.media.module | 0 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.providers.media.module | 0 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.providers.media.module | 0 rows",
-            "sharon_a14": "Android 14 | com.google.android.providers.media.module | 0 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.providers.media.module | 0 rows",
-            "userb2_a13": "Android 13 | com.google.android.providers.media.module | 0 rows",
-            "emu_a15_oss2_v3": "Android 15 | com.google.android.providers.media.module | 0 rows",
-            "pixel3_a12": "Android 12 | com.google.android.providers.media.module | 0 rows",
-            "russell_a14": "Android 14 | com.google.android.providers.media.module | 0 rows",
-        },
-    }
 }
 
 import datetime
-import re
+import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import unique_files, without_snapshot_repeats
+from scripts.artifacts.storagePathViews import android_user, snapshot_key, union_view_rows, unique_files, \
+    without_snapshot_repeats
 
-# Retain the SQLite orientation value without a parser interpretation.
-ORIENTATION = 'orientation'
-YESNO = "case {0} when 0 then '' when 1 then 'Yes' end"
+COLUMNS = ('date_added', 'date_modified', 'datetaken', 'date_expires', 'media_type', 'format', 'mime_type',
+           '_display_name', '_data', 'title', '_size', 'duration', 'width', 'height', 'latitude', 'longitude',
+           'orientation', 'owner_package_name', 'bucket_display_name', 'referer_uri', 'download_uri',
+           'relative_path', 'is_download', 'is_favorite', 'is_trashed', 'xmp', '_id')
+KINDS = {0: 'Other', 1: 'Image', 2: 'Audio', 3: 'Video', 4: 'Playlist', 5: 'Subtitle', 6: 'Document'}
+FOLDER_FORMAT = 0x3001
 
 
-def _sec_to_utc(value):
+def _to_utc(value, per_second=1):
     if not value:
         return ''
     try:
-        return datetime.datetime.fromtimestamp(int(value), datetime.timezone.utc)
+        return datetime.datetime.fromtimestamp(int(value) / per_second, datetime.timezone.utc)
     except (ValueError, OverflowError, OSError, TypeError):
         return ''
 
 
-def _ms_to_utc(value):
-    if not value:
-        return ''
+def _yes(value):
+    return 'Yes' if value == 1 else ''
+
+
+def _external_dbs(context):
+    """Every external.db to read: each Android user's, storage copies that differ, and rollback snapshots."""
+    return [str(path) for path in unique_files(context, keep_differing_views=True)
+            if str(path).endswith('external.db')]
+
+
+def _records(context, path):
+    """One dict per files row, up to the first unreadable one, whatever columns this version has."""
+    records = []
+    db = open_sqlite_db_readonly(path)
+    if db is None:
+        return records
     try:
-        return datetime.datetime.fromtimestamp(int(value) / 1000, datetime.timezone.utc)
-    except (ValueError, OverflowError, OSError, TypeError):
-        return ''
+        present = {row[1] for row in db.execute('PRAGMA table_info(files)')}
+        wanted = [column for column in COLUMNS if column in present]
+        if wanted:
+            for row in db.execute(f'SELECT {", ".join(wanted)} FROM files'):
+                records.append({**dict.fromkeys(COLUMNS), **dict(zip(wanted, row))})
+        else:
+            logfunc(f'Emulated Storage Metadata: no files table in {context.get_relative_path(path)}')
+    except sqlite3.DatabaseError as error:
+        logfunc(f'Emulated Storage Metadata: could not read all of {context.get_relative_path(path)}: {error}')
+    finally:
+        db.close()
+    return records
 
 
-def _keytime(date_added, date_modified):
-    return _sec_to_utc(date_added if date_added else date_modified)
+def _kind(record):
+    if record['format'] == FOLDER_FORMAT:
+        return 'Folder'
+    media_type = record['media_type']
+    return KINDS.get(media_type, '' if media_type is None else str(media_type))
 
 
-def _is_media_module(path):
-    '''Whether the package folder holding this database is the MediaProvider module.'''
-    return re.split(r'[\\/]', path)[-3:-2] == ['com.google.android.providers.media.module']
+def _user(relative):
+    """The Android user of a live database, or of the live database a rollback snapshot copies."""
+    key = snapshot_key(relative)
+    return key.split('\x00')[1].split(':')[1] if key else android_user(relative)
 
 
-def _external_dbs(context, media_module):
-    '''Every distinct external.db for the given provider.
-
-    unique_files collapses the storage-view copies of one user's database and keeps
-    different users apart, because canonical_path keeps the Android user id in its key.
-    '''
-    dbs = []
-    for file_found in unique_files(context):
-        file_found = str(file_found)
-        if not file_found.endswith('external.db'):
-            continue
-        if media_module != _is_media_module(file_found):
-            continue
-        dbs.append(file_found)
-    return dbs
-
-
-def _run(source_path, sql):
-    if not source_path:
-        return []
-    db = open_sqlite_db_readonly(source_path)
-    cursor = db.cursor()
-    try:
-        cursor.execute(sql)
-        rows = cursor.fetchall()
-    except Exception as e:
-        logfunc(str(e))
-        rows = []
-    db.close()
-    return rows
-
-
-@artifact_processor
-def get_emulatedSmeta(context):
-    data_list = []
-    source_paths = []
-    for source_path in _external_dbs(context, True):
-        source_paths.append(source_path)
-        source_db = context.get_relative_path(source_path)
-        for r in _run(source_path, f'''
-            SELECT date_added, date_modified, datetaken, _data, title, _display_name, _size,
-            owner_package_name, bucket_display_name, referer_uri, download_uri, relative_path,
-            {YESNO.format('is_download')}, {YESNO.format('is_favorite')}, {YESNO.format('is_trashed')}, xmp
-            FROM downloads
-        '''):
-            xmp = str(r[15])[2:-1] if isinstance(r[15], bytes) else r[15]
-            data_list.append((_keytime(r[0], r[1]), _sec_to_utc(r[0]), _sec_to_utc(r[1]), _ms_to_utc(r[2]),
-                              r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], xmp, source_db))
-    data_headers = (('Key Timestamp', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), ('Date Taken', 'datetime'),
-                    'Path', 'Title', 'Display Name', 'Size', 'Owner Package Name', 'Bucket Display Name', 'Referer URI', 'Download URI',
-                    'Relative Path', 'In Downloads Collection?', 'Is Favorited?', 'Is Trashed?', 'XMP', 'Source DB Path')
-    return data_headers, without_snapshot_repeats(data_list), '\n'.join(source_paths)
-
-
-@artifact_processor
-def get_emulatedSmeta_images(context):
-    data_list = []
-    source_paths = []
-    for source_path in _external_dbs(context, True):
-        source_paths.append(source_path)
-        source_db = context.get_relative_path(source_path)
-        for r in _run(source_path, f'''
-            SELECT date_added, date_modified, datetaken, _data, title, _display_name, _size, latitude, longitude,
-            {ORIENTATION}, owner_package_name, bucket_display_name, relative_path,
-            {YESNO.format('is_download')}, {YESNO.format('is_favorite')}, {YESNO.format('is_trashed')}
-            FROM images
-        '''):
-            data_list.append((_keytime(r[0], r[1]), _sec_to_utc(r[0]), _sec_to_utc(r[1]), _ms_to_utc(r[2]),
-                              r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], r[15], source_db))
-    data_headers = (('Key Timestamp', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), ('Date Taken', 'datetime'),
-                    'Path', 'Title', 'Display Name', 'Size', 'Latitude', 'Longitude', 'Orientation (As Stored)', 'Owner Package Name',
-                    'Bucket Display Name', 'Relative Path', 'In Downloads Collection?', 'Is Favorited?', 'Is Trashed?', 'Source DB Path')
-    return data_headers, without_snapshot_repeats(data_list), '\n'.join(source_paths)
+def _row(record, source):
+    xmp = record['xmp']
+    return (
+        _to_utc(record['date_added'] or record['date_modified']), _to_utc(record['date_added']),
+        _to_utc(record['date_modified']), _to_utc(record['datetaken'], 1000), _to_utc(record['date_expires']),
+        _kind(record), record['mime_type'], record['_display_name'], record['_data'], record['title'],
+        record['_size'], record['duration'], record['width'], record['height'], record['latitude'],
+        record['longitude'], record['orientation'], record['owner_package_name'],
+        record['bucket_display_name'], record['referer_uri'], record['download_uri'], record['relative_path'],
+        _yes(record['is_download']), _yes(record['is_favorite']), _yes(record['is_trashed']),
+        xmp.decode('utf-8', 'replace') if isinstance(xmp, bytes) else xmp, record['_id'], source)
 
 
 @artifact_processor
 def get_emulatedSmeta_files(context):
-    data_list = []
-    source_paths = []
-    for source_path in _external_dbs(context, True):
-        source_paths.append(source_path)
-        source_db = context.get_relative_path(source_path)
-        for r in _run(source_path, f'''
-            SELECT date_added, date_modified, datetaken, _data, title, _display_name, _size, latitude, longitude,
-            {ORIENTATION}, owner_package_name, bucket_display_name, referer_uri, download_uri, relative_path,
-            {YESNO.format('is_download')}, {YESNO.format('is_favorite')}, {YESNO.format('is_trashed')}
-            FROM files
-        '''):
-            data_list.append((_keytime(r[0], r[1]), _sec_to_utc(r[0]), _sec_to_utc(r[1]), _ms_to_utc(r[2]),
-                              r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], r[15], r[16], r[17], source_db))
-    data_headers = (('Key Timestamp', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), ('Date Taken', 'datetime'),
-                    'Path', 'Title', 'Display Name', 'Size', 'Latitude', 'Longitude', 'Orientation (As Stored)', 'Owner Package Name',
-                    'Bucket Display Name', 'Referer URI', 'Download URI', 'Relative Path', 'In Downloads Collection?', 'Is Favorited?', 'Is Trashed?', 'Source DB Path')
-    return data_headers, without_snapshot_repeats(data_list), '\n'.join(source_paths)
+    data_headers = (
+        ('Key Timestamp', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'),
+        ('Date Taken', 'datetime'), ('Expires', 'datetime'), 'Kind', 'MIME Type', 'Display Name', 'Path', 'Title',
+        'Size', ('Duration (ms)', 'number'), ('Width', 'number'), ('Height', 'number'),
+        ('Latitude', 'latitude'), ('Longitude', 'longitude'), 'Orientation (As Stored)', 'Owner Package Name',
+        'Bucket Display Name', 'Referer URI', 'Download URI', 'Relative Path', 'In Downloads Collection?',
+        'Is Favorited?', 'Is Trashed?', 'XMP', 'MediaStore ID', 'Android User', 'Database Copy')
+    source_index = len(data_headers) - 2
 
+    file_rows = []
+    for path in _external_dbs(context):
+        source = context.get_relative_path(path)
+        file_rows.append((path, [_row(record, source) for record in _records(context, path)]))
+    rows = without_snapshot_repeats(union_view_rows(context, file_rows, ignore=(source_index,)))
 
-@artifact_processor
-def get_emulatedSmeta_videos(context):
-    data_list = []
-    source_paths = []
-    for source_path in _external_dbs(context, True):
-        source_paths.append(source_path)
-        source_db = context.get_relative_path(source_path)
-        for r in _run(source_path, f'''
-            SELECT date_added, date_modified, datetaken, _data, title, _display_name, _size, latitude, longitude,
-            {ORIENTATION}, owner_package_name, bucket_display_name, relative_path,
-            {YESNO.format('is_download')}, {YESNO.format('is_favorite')}, {YESNO.format('is_trashed')}
-            FROM video
-        '''):
-            data_list.append((_keytime(r[0], r[1]), _sec_to_utc(r[0]), _sec_to_utc(r[1]), _ms_to_utc(r[2]),
-                              r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], r[15], source_db))
-    data_headers = (('Key Timestamp', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), ('Date Taken', 'datetime'),
-                    'Path', 'Title', 'Display Name', 'Size', 'Latitude', 'Longitude', 'Orientation (As Stored)', 'Owner Package Name',
-                    'Bucket Display Name', 'Relative Path', 'In Downloads Collection?', 'Is Favorited?', 'Is Trashed?', 'Source DB Path')
-    return data_headers, without_snapshot_repeats(data_list), '\n'.join(source_paths)
-
-
-@artifact_processor
-def get_emulatedSmeta_audio(context):
-    data_list = []
-    source_paths = []
-    for source_path in _external_dbs(context, True):
-        source_paths.append(source_path)
-        source_db = context.get_relative_path(source_path)
-        for r in _run(source_path, f'''
-            SELECT date_added, date_modified, datetaken, _data, title, _display_name, _size,
-            owner_package_name, bucket_display_name, relative_path,
-            {YESNO.format('is_download')}, {YESNO.format('is_favorite')}, {YESNO.format('is_trashed')}
-            FROM audio
-        '''):
-            data_list.append((_keytime(r[0], r[1]), _sec_to_utc(r[0]), _sec_to_utc(r[1]), _ms_to_utc(r[2]),
-                              r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], source_db))
-    data_headers = (('Key Timestamp', 'datetime'), ('Date Added', 'datetime'), ('Date Modified', 'datetime'), ('Date Taken', 'datetime'),
-                    'Path', 'Title', 'Display Name', 'Size', 'Owner Package Name', 'Bucket Display Name', 'Relative Path',
-                    'In Downloads Collection?', 'Is Favorited?', 'Is Trashed?', 'Source DB Path')
-    return data_headers, without_snapshot_repeats(data_list), '\n'.join(source_paths)
-
-
-@artifact_processor
-def get_emulatedSmeta_files_legacy(context):
-    data_list = []
-    source_paths = []
-    for source_path in _external_dbs(context, False):
-        source_paths.append(source_path)
-        source_db = context.get_relative_path(source_path)
-        for r in _run(source_path, f'''
-            SELECT date_added, date_modified, datetaken, _data, title, _display_name, _size, latitude, longitude,
-            {ORIENTATION}, bucket_display_name, width, height, _id
-            FROM files
-        '''):
-            data_list.append((_sec_to_utc(r[0]), _sec_to_utc(r[1]), _ms_to_utc(r[2]),
-                              r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], source_db))
-    data_headers = (('Timestamp Added', 'datetime'), ('Timestamp Modified', 'datetime'), ('Timestamp Taken', 'datetime'),
-                    'Path', 'Title', 'Display Name', 'Size', 'Latitude', 'Longitude', 'Orientation (As Stored)', 'Bucket Display Name',
-                    'Width', 'Height', 'ID', 'Source DB Path')
-    return data_headers, without_snapshot_repeats(data_list), '\n'.join(source_paths)
+    # The database path separated the copies above; the report shows whose it is and whether it is a snapshot.
+    data_list = [row[:-1] + (_user(row[-1]), 'Rollback Snapshot' if snapshot_key(row[-1]) else '') for row in rows]
+    return data_headers, data_list, '\n'.join(path for path, _rows in file_rows)

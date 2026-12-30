@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Parses the article reading history recorded by the Wikipedia Android client.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-30",
-        "last_update_date": "2026-08-30",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Music, Video & News",
         "notes": "One row per article visit in the HistoryEntry table of databases/wikipedia.db, "
@@ -24,7 +24,11 @@ __artifacts_v2__ = {
                  "lang, namespace, apiTitle; "
                  "app/src/main/java/org/wikipedia/pageimages/db/PageImage.kt at 07777215), so "
                  "every visit row of the same article shows the same values. What period Time "
-                 "Spent covers is not established here. Coordinates of 0 are reported as stored. "
+                 "Spent covers is not established here. Latitude and Longitude are left blank "
+                 "when both are 0. 0 is the columns' default, and the app also stores it when it has no "
+                 "coordinates for the article (https://github.com/wikimedia/apps-android-wikipedia/blob/605cf785dcf36a1f429582e40fc72d99e2f35376/app/src/main/java/org/wikipedia/pageimages/db/PageImage.kt#L14-L27 and "
+                 "https://github.com/wikimedia/apps-android-wikipedia/blob/605cf785dcf36a1f429582e40fc72d99e2f35376/app/src/main/java/org/wikipedia/pageimages/db/PageImageDao.kt#L39-L53). "
+                 "A blank does not show that the article has no coordinates. "
                  "Namespace is the namespace column, reported as stored. The database runs in WAL "
                  "mode and on the tested device held every row in the -wal sidecar with an empty "
                  "main file, so the sidecar is in the paths and is required. Whether the history "
@@ -128,9 +132,10 @@ def wikipedia_reading_history(context):
         if not records:
             continue
         for r in records:
+            place = r[9:11] if r[9] or r[10] else ('', '')
             data_list.append((
                 _ms(r[0]), _strip(r[1]), r[2] or '', r[3] or '', r[4] or '',
-                _source(r[5]), r[6] or '', r[7], r[8] or '', r[9], r[10], r[11] or '',
+                _source(r[5]), r[6] or '', r[7], r[8] or '', *place, r[11] or '',
                 context.get_relative_path(db_path),
             ))
         if db_path not in sources:

@@ -19,31 +19,31 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 703 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
-| 503 | `logfunc` | `logfunc(message='')` | (no docstring) |
-| 265 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
-| 193 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
-| 156 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
-| 116 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
-| 80 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
-| 64 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
+| 705 | `artifact_processor` | `artifact_processor(func)` | (no docstring) |
+| 516 | `logfunc` | `logfunc(message='')` | (no docstring) |
+| 257 | `open_sqlite_db_readonly` | `open_sqlite_db_readonly(path)` | Opens a sqlite db in read-only mode, so original db (and -wal/journal are intact) |
+| 197 | `get_sqlite_db_records` | `get_sqlite_db_records(path, query, attach_query=None)` | Run a query and return its rows as a SqliteRecords, or [] when it fails. |
+| 158 | `convert_unix_ts_to_utc` | `convert_unix_ts_to_utc(ts)` | (no docstring) |
+| 122 | `check_in_media` | `check_in_media(file_path, name='', converted_file_path=False, force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in media. |
+| 76 | `is_sqlite_sidecar` | `is_sqlite_sidecar(path)` | True for the -wal, -shm or -journal file SQLite keeps beside a database. |
+| 68 | `does_table_exist_in_db` | `does_table_exist_in_db(path, table_name)` | Checks if a table with specified name exists in an sqlite db |
+| 48 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
 | 44 | `check_in_embedded_media` | `check_in_embedded_media(source_file, data, name='', force_type=None, force_extension=None, force_creation_date=None, force_modification_date=None)` | Check in embedded media. |
-| 44 | `null_absent_columns` | `null_absent_columns(path, query)` | Replace references to columns the database lacks with NULL. |
-| 39 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
+| 41 | `abxread` | `abxread(in_path, multi_root)` | Copyright 2021-2022, CCL Forensics |
+| 38 | `checkabx` | `checkabx(in_path)` | (no docstring) |
 | 38 | `decode_protobuf` | `decode_protobuf(data, typedef=None)` | Decode schemaless protobuf data via the vendored blackboxprotobuf. |
-| 36 | `checkabx` | `checkabx(in_path)` | (no docstring) |
 | 25 | `does_column_exist_in_db` | `does_column_exist_in_db(path, table_name, col_name)` | Checks if a specific col exists |
 | 22 | `convert_human_ts_to_utc` | `convert_human_ts_to_utc(ts)` | (no docstring) |
-| 19 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
-| 14 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
+| 18 | `get_file_path` | `get_file_path(files_found, filename, skip=False)` | Returns the path of the searched filename if exists or returns None |
+| 17 | `get_sqlite_db_path` | `get_sqlite_db_path(path)` | (no docstring) |
 | 8 | `is_platform_windows` | `is_platform_windows()` | Returns True if running on Windows |
 | 7 | `sqlite_databases` | `sqlite_databases(files_found)` | The found files that are not SQLite sidecars, as strings, in their original order. |
 | 6 | `logdevinfo` | `logdevinfo(message='')` | (no docstring) |
-| 5 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
-| 5 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
 | 4 | `device_info` | `device_info(category, label, value, source_file='')` | Stores device information in the identifiers dictionary |
 | 3 | `alex_default_row_filter` | `alex_default_row_filter(path, table, alias=None)` | A SQL condition that leaves out the rows of an ALEX rebuild that are not records. |
 | 3 | `attach_sqlite_db_readonly` | `attach_sqlite_db_readonly(path, db_name)` | Return the query to attach a sqlite db in read-only mode. |
+| 3 | `convert_ts_human_to_utc` | `convert_ts_human_to_utc(ts)` | (no docstring) |
+| 3 | `convert_utc_human_to_timezone` | `convert_utc_human_to_timezone(utc_time, time_offset)` | (no docstring) |
 | 3 | `get_txt_file_content` | `get_txt_file_content(file_path)` | (no docstring) |
 | 2 | `get_file_path_list_checking_uid` | `get_file_path_list_checking_uid(files_found, filename, position, skip=False)` | Returns a list containing the paths of the searched filename after checking |
 | 1 | `convert_local_to_utc` | `convert_local_to_utc(local_timestamp_str)` | (no docstring) |
@@ -64,6 +64,8 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 | 0 | class `GuiWindow` | | This only exists to hold window handle if script is run from GUI |
 | | `GuiWindow.end_worker_run` | `end_worker_run()` | Called on the main thread once the worker is finished. |
 | | `GuiWindow.SetProgressBar` | `SetProgressBar(n, total)` | (no docstring) |
+| 0 | `heic_state` | `heic_state(media_item)` | What is known of the conversion of a HEIC media item. |
+| 0 | `heic_state_text` | `heic_state_text(state)` | The sentence for the report, or an empty text when the whole image was read. |
 | 0 | `html_media_tag` | `html_media_tag(media_path, mimetype, style, title='')` | (no docstring) |
 | 0 | `is_alex_rebuilt_provider_db` | `is_alex_rebuilt_provider_db(path)` | True when path is a provider database (mmssms.db, calllog.db, contacts2.db or |
 | 0 | `is_platform_linux` | `is_platform_linux()` | Returns True if running on Linux |
@@ -93,15 +95,16 @@ for the rest. `admin/docs/helper_functions.md` explains where the five cores' he
 
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
-| 372 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
-| 129 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
-| 94 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
-| 80 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
-| 52 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
-| 9 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
-| 5 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
-| 2 | `app_folders` | `app_folders(relative_path, package)` | Where to look for an app's other files, given one of them: its own data folder, the same for |
-| 2 | `shared_storage_files` | `shared_storage_files(context, recorded)` | The staged copies of a shared-storage file an app recorded by its on-device path. |
+| 376 | `unique_files` | `unique_files(context, files=None, keep_differing_views=False, snapshot_copies=None)` | The context's files with the duplicate storage views of each file removed. |
+| 159 | `android_user` | `android_user(relative_path)` | The Android user whose storage holds a path under an app data directory. |
+| 102 | `canonical_path` | `canonical_path(relative_path)` | (key, rank) for a path under an app data directory, else (path, 0). |
+| 97 | `union_view_rows` | `union_view_rows(context, file_rows, ignore=())` | Rows read from every kept copy of each store, with the rows the copies share once. |
+| 60 | `user_files` | `user_files(context, name, files=None, keep_differing_views=False)` | [(path, Android user)] of the files called name, one per user and storage class. |
+| 14 | `store_user` | `store_user(relative_path)` | The Android user whose storage holds a path, naming the rollback snapshot it sits in. |
+| 12 | `snapshot_key` | `snapshot_key(relative_path)` | The canonical_path key of the live file a rollback snapshot copies, or None. |
+| 8 | `without_snapshot_repeats` | `without_snapshot_repeats(rows, source_index=-1)` | rows without the ones from a rollback snapshot that repeat a row the live copy gave. |
+| 4 | `shared_storage_files` | `shared_storage_files(context, recorded)` | The staged copies of a shared-storage file an app recorded by its on-device path. |
+| 3 | `app_folders` | `app_folders(relative_path, package)` | Where to look for an app's other files, given one of them: its own data folder, the same for |
 
 ## `scripts.dumpstate_reader`
 
@@ -172,19 +175,6 @@ Imported as a module by 14 artifact module(s), whose uses of its names are not c
 | | `ZoneClock.known` | property | (no docstring) |
 | | `ZoneClock.to_utc` | `to_utc(self, text)` | UTC datetime for a printed wall time, or None when the zone is unknown or the text is not a time. |
 
-## `scripts.html_safe`
-
-`scripts/html_safe.py`
-
-| Used by | Name | Signature | First docstring line |
-| ---: | --- | --- | --- |
-| 14 | `esc` | `esc(value)` | HTML-escape a single evidence value for safe use in text or an attribute. |
-| 1 | `safe_source` | `safe_source(text)` | Escape an evidence text/document body for display as source on the HTML page. |
-| 1 | `safe_url` | `safe_url(url, text=None, target=None)` | Render an evidence URL as escaped text. **Never returns a link.** |
-| 0 | `safe_join` | `safe_join(values, sep='<br>')` | Escape each evidence value and join with a tool-controlled separator. |
-| 0 | `safe_local_link` | `safe_local_link(path, text=None)` | Build an ``<a href>`` to a file inside the report folder. |
-| 0 | `safe_local_path` | `safe_local_path(path)` | Percent-encode a report-relative path for use in an ``href``/``src`` attribute. |
-
 ## `scripts.context`
 
 `scripts/context.py`
@@ -218,6 +208,14 @@ Imported as a module by 14 artifact module(s), whose uses of its names are not c
 | | `Context.get_artifact_result` | `get_artifact_result()` | Return the ArtifactResult the current artifact created, or None. |
 | | `Context.get_relative_path` | `get_relative_path(full_path)` | Converts a full on-disk path into one that carries none of the |
 | | `Context.clear` | `clear()` | Resets all context-related class variables to None, effectively |
+
+## `scripts.artifacts.fcmQueuedRecords`
+
+`scripts/artifacts/fcmQueuedRecords.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 9 | `fcm_records` | `fcm_records(context, packages=None)` | ([FcmPush], store folders read as newline joined text). |
 
 ## `scripts.filetype`
 
@@ -288,6 +286,20 @@ Imported as a module by 7 artifact module(s), whose uses of its names are not co
 | Used by | Name | Signature | First docstring line |
 | ---: | --- | --- | --- |
 | 6 | `decrypt_sqlcipher_db` | `decrypt_sqlcipher_db(encrypted_path, passphrase, output_path, page_size=DEFAULT_PAGE_SIZE, kdf_iterations=1, hmac_algorithm='sha1', kdf_algorithm='sha1', raw_key=False, apply_wal=True, plaintext_header_size=0, external_salt=None)` | Decrypt a SQLCipher database to a plaintext SQLite file. |
+
+## `scripts.html_safe`
+
+`scripts/html_safe.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 4 | `esc` | `esc(value)` | HTML-escape a single evidence value for safe use in text or an attribute. |
+| 1 | `safe_source` | `safe_source(text)` | Escape an evidence text/document body for display as source on the HTML page. |
+| 0 | `is_linked_media` | `is_linked_media(name)` | True when a report cell may link to a media file with this name. |
+| 0 | `safe_join` | `safe_join(values, sep='<br>')` | Escape each evidence value and join with a tool-controlled separator. |
+| 0 | `safe_local_link` | `safe_local_link(path, text=None)` | Build an ``<a href>`` to a file inside the report folder. |
+| 0 | `safe_local_path` | `safe_local_path(path)` | Percent-encode a report-relative path for use in an ``href``/``src`` attribute. |
+| 0 | `safe_url` | `safe_url(url, text=None, target=None)` | Render an evidence URL as escaped text. **Never returns a link.** |
 
 ## `scripts.mmkv_parser`
 
@@ -903,8 +915,10 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `clbx_metadata_members` | `clbx_metadata_members(zip_file)` | {filesystem&lt;suffix&gt;/: metadata&lt;suffix&gt;/metadata.msgpack} for a CLBX zip, else None. |
 | 0 | class `FileInfo` | `FileInfo(source_path, creation_date, modification_date, kind='file', times=None)` | A class to store file metadata information. |
 | 0 | class `FileSeekerBase` | `FileSeekerBase()` | Abstract base class for file seeking operations. |
-| | `FileSeekerBase.search` | `search(self, filepattern, return_on_first_hit=False)` | Returns a list of paths for files/folders that matched |
+| | `FileSeekerBase.search` | `search(self, filepattern, return_on_first_hit=False)` | Returns a list of paths for files/folders that matched. A link with no file or folder of |
 | | `FileSeekerBase.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | A PeekedFile for each file filepattern matches, holding its first size bytes, |
+| | `FileSeekerBase.lost_files` | property | How many files of the evidence could not be read or written. A file is counted once, |
+| | `FileSeekerBase.losses` | property | A sentence for each kind of loss: folders of the evidence that could not be listed, names |
 | | `FileSeekerBase.cleanup` | `cleanup(self)` | close any open handles |
 | 0 | class `FileSeekerTar` | `FileSeekerTar(tar_file_path, data_folder)` | This is a class that extends FileSeekerBase to facilitate searching and extracting files |
 | | `FileSeekerTar.peek` | `peek(self, filepattern, size=PEEK_SIZE)` | Each file member filepattern matches, as search() matches it, read only as far |
@@ -964,8 +978,8 @@ artifact modules importing any one name from it, or the module itself.
 | 14 | `scripts.artifacts.chrome` | artifact module |
 | 11 | `scripts.blackboxprotobuf` | vendored or generated |
 | 10 | `scripts.vendor.ccl.ccl_leveldb` | vendored or generated |
-| 9 | `scripts.ccl.ccl_android_fcm_queued_messages` | vendored or generated |
 | 7 | `scripts.artifacts.settingsSecure` | artifact module |
+| 6 | `scripts.artifacts.firefox` | artifact module |
 | 4 | `scripts.artifacts.burner` | artifact module |
 | 4 | `scripts.artifacts.gmailEmails` | artifact module |
 | 3 | `scripts.artifacts.ChessComGames` | artifact module |
@@ -980,6 +994,7 @@ artifact modules importing any one name from it, or the module itself.
 | 1 | `scripts.artifacts.WhatsApp` | artifact module |
 | 1 | `scripts.artifacts.accounts_ce` | artifact module |
 | 1 | `scripts.artifacts.androidDropbox` | artifact module |
+| 1 | `scripts.artifacts.appOpsHistoryDb` | artifact module |
 | 1 | `scripts.artifacts.chromeSyncSessions` | artifact module |
 | 1 | `scripts.artifacts.chromiumHttpCache` | artifact module |
 | 1 | `scripts.artifacts.cmh` | artifact module |
@@ -993,6 +1008,7 @@ artifact modules importing any one name from it, or the module itself.
 | 1 | `scripts.artifacts.recentactivity_pb.task_snapshot_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.sRecoveryhist` | artifact module |
 | 1 | `scripts.artifacts.samsungMessageLogs` | artifact module |
+| 1 | `scripts.artifacts.uriPermissionGrants` | artifact module |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_pb2` | vendored or generated |
 | 1 | `scripts.artifacts.usagestats_pb.usagestatsservice_v2_pb2` | vendored or generated |
 | 1 | `scripts.vendor.c2pareader` | vendored or generated |

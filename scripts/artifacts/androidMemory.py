@@ -509,7 +509,7 @@ __artifacts_v2__ = {
             "task's last_time_moved, and the snapshot details."),
         "author": "@charpy4n6, Claude",
         "creation_date": "2026-12-08",
-        "last_update_date": "2026-12-13",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Android Memory",
         "notes": (
@@ -519,7 +519,9 @@ __artifacts_v2__ = {
             "dumps only. Without the kernel's process list (as on one test dump) most artifacts report an error, not rows. Read from files "
             "cached in RAM: /data/system_ce/<user>/snapshots/<task id>.jpg and _reduced.jpg (the screenshots), <task id>.proto "
             "(orientation, windowing mode, and on Android 10+ the top activity) and recent_tasks/<task id>_task.xml (activity, uid, "
-            "last_time_moved, calling_package). When neither names the app, Activity Manager events with the same task id are used (App "
+            "last_time_moved, calling_package). Last Time Moved is last_time_moved as a time with its sign dropped: AOSP's code at the "
+            "android-9.0.0_r1 tag makes it negative when a task moves to the back (https://android.googlesource.com/platform/frameworks/"
+            "base/+/6549309f6c473b792ec62d1aebadec62bcf07827/services/core/java/com/android/server/am/ActivityStack.java#4530). When neither names the app, Activity Manager events with the same task id are used (App "
             "From). Pages of a screenshot missing from RAM are filled with zeros, and SHA-256 is of the bytes as rebuilt. No test dump had "
             "a screenshot with a missing page or a task named only by Activity Manager events. Tasks with a record or details but no "
             "screenshot in RAM are listed too.")),

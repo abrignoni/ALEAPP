@@ -1,16 +1,18 @@
 # pylint: disable=W0718
 __artifacts_v2__ = {
     "get_citymapperLocationHistory" : {
-        "name": "Citymapper - Location History",
-        "description": "Parses the locationhistoryentry table of the Citymapper app database (address, date, coordinates, name and role, as stored); what action adds an entry is not established",
+        "name": "Citymapper - Searched or Picked Places",
+        "description": "Parses the locationhistoryentry table of the Citymapper app database (address, date, coordinates, name and role, as stored)",
         "author": "Funeoz, @AlexisBrignoni, Codex, Claude",
         "creation_date":"2025-12-12",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category" : "Locations & Maps",
-        "notes": "Interactive online folium map removed; locations are exported to KML by the framework. The "
-                 "Date column holds the table's date value as stored, with no conversion: its unit and epoch "
-                 "are not established, no source for them was found and no registered test image holds this "
+        "notes": "A published analysis with test data on Citymapper 10.43 and 10.44 describes this table as previously searched for or selected places, and does not describe them as positions of the phone (https://andyjsmith.pages.dev/posts/Forensic-Analysis-of-Citymapper-for-Android/). Other "
+                 "versions were not checked. "
+                 "Interactive online folium map removed; locations are exported to KML by the framework. The "
+                 "Date column holds the table's date value as stored, with no conversion: the analysis cited "
+                 "here describes it as local time text with no time zone. No registered test image holds this "
                  "database. Where an extraction carries the same database under more than one storage path "
                  "(data/data, data/user/N, data_mirror), one copy per Android user is read, and Android User "
                  "names that user; it is blank for a copy outside those paths, such as a rollback snapshot.",
@@ -23,13 +25,11 @@ __artifacts_v2__ = {
         "description": "Parses the savedtripentry table of the Citymapper app database (commute type, created value, home and work coordinates and region code, as stored)",
         "author": "Funeoz, @AlexisBrignoni, Codex, Claude",
         "creation_date":"2025-12-12",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category" : "Locations & Maps",
         "notes": "Interactive online folium map removed; home/work coordinates are shown in the table. The "
-                 "Created column holds the table's created value as stored, with no conversion: its unit and "
-                 "epoch are not established, no source for them was found and no registered test image holds "
-                 "this database. Where an extraction carries the same database under more than one storage "
+                 "Created column holds the table's created value as stored, with no conversion. A published analysis of versions 10.43 and 10.44 describes the times in this database as local time text with no time zone (https://andyjsmith.pages.dev/posts/Forensic-Analysis-of-Citymapper-for-Android/). No registered test image holds this database. Where an extraction carries the same database under more than one storage "
                  "path (data/data, data/user/N, data_mirror), one copy per Android user is read, and Android "
                  "User names that user; it is blank for a copy outside those paths, such as a rollback "
                  "snapshot.",
@@ -134,8 +134,8 @@ def get_citymapperLocationHistory(context):
 
             db.close()
 
-    # 'Date' is the stored column's own name: the value is reported as stored, and its
-    # unit and epoch are not established.
+    # 'Date' is the stored column's own name: the value is reported as stored, with
+    # no conversion.
     location_headers = ('ID', 'Address', 'Date', 'Latitude', 'Longitude', 'Name', 'Role', 'Android User')
 
     return location_headers, location_data_list, '\n'.join(sources)
@@ -179,8 +179,8 @@ def get_citymapperSavedTrips(context):
 
             db.close()
 
-    # 'Created' is the stored column's own name: the value is reported as stored, and
-    # its unit and epoch are not established.
+    # 'Created' is the stored column's own name: the value is reported as stored, with
+    # no conversion.
     trip_headers = ('ID', 'Commute Type', 'Created', 'Home Latitude', 'Home Longitude',
                     'Work Latitude', 'Work Longitude', 'Region Code', 'Android User')
 

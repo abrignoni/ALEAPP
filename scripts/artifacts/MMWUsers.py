@@ -1,10 +1,10 @@
 __artifacts_v2__ = {
     "get_map_users": {
         "name": "MapUsers",
-        "description": "Get Information related to the user from the Map My Walk app",
+        "description": "Parses the user_entity table of the Map My Walk app's mmdk_user database.",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}",
         "creation_date": "2023-03-25",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-24",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
         "notes": "Last Login and Date Joined are the last_login and date_joined values read as Unix "
@@ -13,13 +13,11 @@ __artifacts_v2__ = {
         "paths": ('*com.mapmywalk.android2/databases/mmdk_user*',),
         "output_types": "standard",
         "artifact_icon": "map-pin",
-        "html_columns": ['Profile Image URL'],
     }
 }
 
 import datetime
 
-from scripts.html_safe import esc
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly, is_sqlite_sidecar
 
 
@@ -54,8 +52,8 @@ def get_map_users(context):
         if row[12]:
             # The avatar URL is remote, so an <img> here would make opening the report
             # fetch it and disclose the examination to the service. Report the URL as
-            # escaped text instead; the evidence is preserved, nothing is fetched.
-            image = esc(row[12])
+            # text instead; the evidence is preserved, nothing is fetched.
+            image = row[12]
         else:
             image = 'N/A'
         data_list.append((_ms_to_utc(row[10]), row[4], _ms_to_utc(row[9]), row[0], row[1], row[2],

@@ -59,7 +59,7 @@ class TestReverbDeletedMessages(unittest.TestCase):
             self.assertEqual(second[col['Message Timestamp']], '')
             self.assertEqual(second[col['Deleted Message Payload Size']], '')
             self.assertEqual(second[col['Local Only (as stored)']], 1)
-            self.assertEqual(first[col['Source File']], f'{ORCA}/reverb_db_42.db')
+            self.assertEqual(first[-2:], ('com.facebook.orca', '0'))
 
     def test_older_table_without_added_columns(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -83,11 +83,11 @@ class TestReverbDeletedMessages(unittest.TestCase):
             user10 = store(root/'A/data/user/10/com.facebook.orca/databases', [row])
             _headers, rows = run(root, [katana, orca, user10], KEY)
             self.assertEqual(len(rows), 3)
-            merged = [r for r in rows if '; ' in r[-1]]
+            merged = [r for r in rows if '; ' in r[-2]]
             self.assertEqual(len(merged), 1)
-            self.assertIn('com.facebook.katana', merged[0][-1])
-            self.assertIn('com.facebook.orca', merged[0][-1])
-            self.assertEqual(sum('data/user/10/' in r[-1] for r in rows), 1)
+            self.assertIn('com.facebook.katana', merged[0][-2])
+            self.assertIn('com.facebook.orca', merged[0][-2])
+            self.assertEqual(sum(r[-1] == '10' for r in rows), 1)
 
     def test_copies_differing_in_deletion_time_and_payload_merge_with_both_values(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -117,7 +117,7 @@ class TestReverbDeletedMessages(unittest.TestCase):
             self.assertEqual(first[col['Deletion Timestamp']].timestamp(), 1700000005)
             self.assertEqual(first[col['Differing Values in Other Copies']],
                              f'deletion_timestamp_ms 1700000008000 in {KATANA}/reverb_db_42.db')
-            self.assertEqual(first[col['Source File']].count('; '), 2)
+            self.assertEqual(first[col['App']], 'com.facebook.orca; com.facebook.katana')
             second = by_id['o2'][0]
             self.assertEqual(second[col['Deletion Message Payload Size']], 10)
             self.assertEqual(second[col['Differing Values in Other Copies']],
@@ -152,8 +152,8 @@ class TestReverbDeletedMessages(unittest.TestCase):
             self.assertEqual(len(rows), 2)
             later = next(r for r in rows if r[col['Deletion Timestamp']].timestamp() == 1700000008)
             earlier = next(r for r in rows if r[col['Deletion Timestamp']].timestamp() == 1700000005)
-            self.assertIn('com.facebook.katana', later[col['Source File']])
-            self.assertNotIn('com.facebook.katana', earlier[col['Source File']])
+            self.assertIn('com.facebook.katana', later[col['App']])
+            self.assertNotIn('com.facebook.katana', earlier[col['App']])
             self.assertTrue(all(r[col['Differing Values in Other Copies']] == '' for r in rows))
 
     def test_two_accounts_of_one_user_stay_apart(self):
@@ -165,7 +165,7 @@ class TestReverbDeletedMessages(unittest.TestCase):
             headers, rows = run(root, [first, second], KEY)
             col = {h: i for i, h in enumerate(headers)}
             self.assertEqual(sorted(r[col['Account ID']] for r in rows), ['42', '77'])
-            self.assertFalse(any('; ' in r[-1] for r in rows))
+            self.assertFalse(any('; ' in r[-2] for r in rows))
 
     def test_a_differing_storage_view_is_read_and_merged(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -178,7 +178,7 @@ class TestReverbDeletedMessages(unittest.TestCase):
             headers, rows = run(root, [preferred, alias], KEY)
             col = {h: i for i, h in enumerate(headers)}
             self.assertEqual(sorted(r[col['Offline Threading ID']] for r in rows), ['o1', 'o2'])
-            self.assertEqual(sum('; ' in r[-1] for r in rows), 1)
+            self.assertEqual({r[-2:] for r in rows}, {('com.facebook.orca', '0')})
 
     def test_other_files_and_a_missing_table_give_nothing(self):
         with tempfile.TemporaryDirectory() as directory:

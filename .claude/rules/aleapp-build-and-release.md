@@ -230,8 +230,10 @@ self-check, and removes both. The dnf install gets three tries of at most six mi
 slower than 64 KiB/s for a minute, and names packages, never paths, so dnf does not fetch
 Fedora's large file lists: on 19 December 2026 a slow mirror held three x64 runs in dnf
 until the job's 30-minute limit, where a normal install takes about a minute. In `release.yml` the release job needs
-`linux-packages` but runs when only `build` succeeded and the run was not cancelled, with
-a warning. The steps that hand the folder build over may fail without failing `build`, so
+`linux-packages` but runs when only the three build jobs and `check-windows` succeeded and
+the run was not cancelled, with a warning. The builds are one job per system, so signing and
+the packages do not wait for the Macs. The steps that hand the folder build over may fail
+without failing `build-linux`, so
 a packaging failure leaves the two files out and never stops a release; the upload runs
 only when the tar step succeeded. `build_deb()` and `build_rpm()` write to a `.partial`
 file and swap it in once complete, so a failed rebuild leaves the previous package.

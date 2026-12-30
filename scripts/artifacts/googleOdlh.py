@@ -12,7 +12,7 @@ __artifacts_v2__ = {
                        "as a raw integer and is reported as-is.",
         "author": "@abrignoni, Heather Charpentier, Claude",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-10-16",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "Coordinates are read as E7 fixed-point integers inside the protobuf. "
@@ -46,10 +46,11 @@ __artifacts_v2__ = {
                  "the same images segment types 1, 2 and 3 were the only ones holding "
                  "paths 3.1, 3.2 and 3.3 respectively, Shown In Timeline and Is "
                  "Finalized held no value (NULL) on every row, and Obfuscated GAIA ID "
-                 "held one value per image. "
+                 "held one value per Android user; on russell_a14 user 0 and user 10 "
+                 "each carry a different value. "
                  "Reference: Cellebrite, 'Location Booklet 2025'; no URL or page is "
                  "recorded here for it."
-                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user, and an Android User column names the user whose storage held each row (blank for a row read from a rollback snapshot, whose user the column does not resolve; no row on the tested extractions was read from such a snapshot). On russell_a14 the column took the values 0 and 10, separating two Android users' rows; on russell_pixel6a_a13 user 10's odlh-storage.db was read as well but held no rows for this table, so every row is user 0. On the other tested extractions with rows Android User held 0 on every row.",
         "paths": ('*/com.google.android.gms/databases/odlh-storage.db*',),
         "output_types": "all",
         "artifact_icon": "map-pin",
@@ -58,6 +59,7 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 605 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 3251 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 2102 rows",
+            "russell_a14": "Android 14 | com.google.android.gms | 1529 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 393 rows",
             "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
             "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
@@ -72,10 +74,10 @@ __artifacts_v2__ = {
                        "they belong to and the is_edit_uploaded value as stored.",
         "author": "@abrignoni",
         "creation_date": "2026-07-30",
-        "last_update_date": "2026-07-30",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
-        "notes": "When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
+        "notes": "When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user, and an Android User column names the user whose storage held each row (blank for a row read from a rollback snapshot, whose user the column does not resolve; no row on the tested extractions was read from such a snapshot). Android User held 0 on every row; no tested extraction held a second user's edited segments.",
         "paths": ('*/com.google.android.gms/databases/odlh-storage.db*',),
         "output_types": "standard",
         "artifact_icon": "edit",
@@ -99,7 +101,7 @@ __artifacts_v2__ = {
                        "point's stored offset, read as minutes (see notes).",
         "author": "Heather Charpentier, Claude",
         "creation_date": "2026-10-14",
-        "last_update_date": "2026-10-16",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "Read from segments whose semantic_segment protobuf has path 3.3. Field "
@@ -115,10 +117,11 @@ __artifacts_v2__ = {
                  "segment end, and the median last offset fell between 0.62 and 0.96 of "
                  "the segment duration per image, which fits minutes and not seconds. "
                  "The protobuf's own start second (field 1.1) equalled "
-                 "start_timestamp_seconds on every path segment. Obfuscated GAIA ID held one value per image. The points "
+                 "start_timestamp_seconds on every path segment. Obfuscated GAIA ID held one value per Android "
+                 "user; on russell_a14 user 0 and user 10 each carry a different value. The points "
                  "are what the segment stores; whether they are every fix Google "
                  "recorded or a reduced route is not established here."
-                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user.",
+                 " When the extraction holds this database under more than one storage path for the same Android user (for example data/data, data/user/0 and data_mirror) and the copies differ in their bytes or in their -wal or -journal content, every differing copy is read. Rows are compared on the reported columns. A row the copies share is not repeated for each copy, a row only one copy holds is reported as well, and a row that differs between copies appears once per version. Each Android user's copy is read on its own, so a row two users both hold is reported for each user, and an Android User column names the user whose storage held each row (blank for a row read from a rollback snapshot, whose user the column does not resolve; no row on the tested extractions was read from such a snapshot). On russell_a14 the column took the values 0 and 10, separating two Android users' rows; on russell_pixel6a_a13 user 10's odlh-storage.db was read as well but held no rows for this table, so every row is user 0. On the other tested extractions with rows Android User held 0 on every row.",
         "paths": ('*/com.google.android.gms/databases/odlh-storage.db*',),
         "output_types": "all",
         "artifact_icon": "route",
@@ -127,6 +130,7 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 8056 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 15036 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 14207 rows",
+            "russell_a14": "Android 14 | com.google.android.gms | 3620 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 904 rows",
             "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
             "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
@@ -140,7 +144,7 @@ import struct
 
 import sqlite3
 
-from scripts.artifacts.storagePathViews import union_view_rows, unique_files
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records, \
     convert_unix_ts_to_utc, decode_protobuf, logfunc
 
@@ -333,6 +337,7 @@ def gmsOdlhSemanticSegments(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
         copy_rows = []
+        user = android_user(context.get_relative_path(file_found))
         try:
             db_records = get_sqlite_db_records(file_found, '''
                 SELECT start_timestamp_seconds, end_timestamp_seconds, segment_type,
@@ -358,6 +363,7 @@ def gmsOdlhSemanticSegments(context):
                     row[6],
                     row[7],
                     row[8],
+                    user,
                 ))
         except sqlite3.Error as ex:
             logfunc(f'gmsOdlhSemanticSegments: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
@@ -386,6 +392,7 @@ def gmsOdlhSemanticSegments(context):
         'Hierarchy Level',
         'Segment ID',
         'Obfuscated GAIA ID',
+        'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -397,6 +404,7 @@ def gmsOdlhPathPoints(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
         copy_rows = []
+        user = android_user(context.get_relative_path(file_found))
         try:
             db_records = get_sqlite_db_records(file_found, '''
                 SELECT start_timestamp_seconds, end_timestamp_seconds, semantic_segment,
@@ -425,6 +433,7 @@ def gmsOdlhPathPoints(context):
                         len(points),
                         row[3],
                         row[4],
+                        user,
                     ))
         except sqlite3.Error as ex:
             logfunc(f'gmsOdlhPathPoints: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
@@ -444,6 +453,7 @@ def gmsOdlhPathPoints(context):
         'Points In Segment',
         'Segment ID',
         'Obfuscated GAIA ID',
+        'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)
 
@@ -455,6 +465,7 @@ def gmsOdlhEditedSegments(context):
 
     for file_found in [f for f in unique_files(context, keep_differing_views=True) if f.endswith('odlh-storage.db')]:
         copy_rows = []
+        user = android_user(context.get_relative_path(file_found))
         try:
             db_records = get_sqlite_db_records(file_found, '''
                 SELECT start_timestamp_seconds, end_timestamp_seconds,
@@ -474,6 +485,7 @@ def gmsOdlhEditedSegments(context):
                     row[5],
                     row[6],
                     row[7],
+                    user,
                 ))
         except sqlite3.Error as ex:
             logfunc(f'gmsOdlhEditedSegments: stopped reading {context.get_relative_path(file_found)} after {len(copy_rows)} row(s): {type(ex).__name__}: {ex}')
@@ -491,5 +503,6 @@ def gmsOdlhEditedSegments(context):
         'Is Edit Uploaded',
         'Segment ID',
         'Obfuscated GAIA ID',
+        'Android User',
     )
     return data_headers, data_list, '\n'.join(sources)

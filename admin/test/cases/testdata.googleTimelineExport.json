@@ -1,0 +1,254 @@
+{
+  "casesynthetic_android16": {
+    "description": "Synthetic Google Timeline export shaped like one written by Android 16 from the Timeline screen of the location settings on a device without root, saved as sdcard/Download/Rutas.json: five days of visits, activities (with and without probability, some with parking), two-hour timelinePath segments without offset fields, trip summaries with and without offset fields and one without destinations, a visit whose offset minutes differ from the offset in its time text, positions with and without altitude and speed, activity records, Wi-Fi scans with and without devicesRecords, and a profile with labelled and unlabelled places, frequent trips and a persona. Beside it, Download/other.json and an older Takeout-style Download/Records.json, which are not exports and give no rows. Built by admin/test/scripts/google_timeline_export_fixture.py. Invented values, contains no real evidence.",
+    "maker": "@Maxitelmo",
+    "make_data": {
+      "input_data_path": "google_timeline_export_synthetic_android16.zip",
+      "os": "Windows-11-10.0.26200-SP0",
+      "timestamp": "2026-12-02T22:04:11.329793",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-02T22:04:11.023975",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "googleTimelineExportVisits": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportActivities": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportPathPoints": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportTrips": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportRawPositions": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportRawActivity": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportRawWifi": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportFrequentPlaces": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportFrequentTrips": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  },
+  "casesynthetic_two_accounts": {
+    "description": "Two synthetic Google Timeline exports of one device, one per Google account, saved as sdcard/Download/Timeline.json and sdcard/Documents/Timeline (1).json. As on the real device, the second account's export holds only rawSignals, the device's own (all of them also in the first export), and an empty userLocationProfile: its raw signals are reported once, under the first export, with Also In naming the second, and it adds no visits, activities or profile rows. The second file is found outside Download by its name. Built by admin/test/scripts/google_timeline_export_fixture.py. Invented values, contains no real evidence.",
+    "maker": "@Maxitelmo",
+    "make_data": {
+      "input_data_path": "google_timeline_export_synthetic_two_accounts.zip",
+      "os": "Windows-11-10.0.26200-SP0",
+      "timestamp": "2026-12-02T23:39:10.602606",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-02T23:39:10.428429",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "googleTimelineExportVisits": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportActivities": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportPathPoints": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportTrips": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportRawPositions": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportRawActivity": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportRawWifi": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportFrequentPlaces": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "googleTimelineExportFrequentTrips": {
+        "search_patterns": [
+          "*/Timeline*.json",
+          "*/Rutas*.json",
+          "*/Download/*.json"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

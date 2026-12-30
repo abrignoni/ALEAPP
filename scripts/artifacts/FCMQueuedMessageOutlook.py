@@ -1,27 +1,50 @@
 __artifacts_v2__ = {
     "fcm_outlook": {
         "name": "FCM-Outlook Notifications",
-        "description": "Outlook Notifications from FCM",
+        "description": "Outlook (com.microsoft.office.outlook) new mail push messages from "
+                       "fcm_queued_messages.ldb, with sender, topic and preview",
         "author": "Alex Caithness & @jfhyla",
         "creation_date": "2022-07-28",
-        "last_update_date": "2026-12-17",
+        "last_update_date": "2026-12-22",
         "last_updated": "2025-07-31",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data. FCM Timestamp is the number in the queue record's key, read as microseconds since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it was 0.02 to 0.4 seconds later than the 13-digit Unix-millisecond value in the payload fields sent_ts, push_ts and sts of three apps, in all 531 records read that carry one (528 distinct keys). What those payload values mark is not established. None of the three is Outlook. Received / Renew Time is the notification's ReceivedOrRenewTime value as stored.",
+        "notes": "Not exercised: the artifact produced no rows on the images listed in "
+                 "sample_data. adams_ss135dl_a13 holds 135 Outlook records: 75 of type BadgeCount, "
+                 "which name no mail, and 60 of type OutlookPushNotification whose list of new "
+                 "mail is empty. 8 of the 60 also carry fields named encrypted, publicKeyId and "
+                 "symmetricKeyAndSigningKey. They are not read, and what they hold is not "
+                 "established. The log gives the count of each. Records are read from the store's "
+                 "table and log files without resolving its current state, so a record a later "
+                 "deletion marker removed is still listed. On pixel7a_a14, pixel3_a12 and "
+                 "hickman_a13 every record read has such a marker. A record found in more than one "
+                 "file of a store, or in more than one storage copy of it, is listed once for that "
+                 "store, when the part of its key before the % sign, its package and its payload "
+                 "are all equal. Stores are told apart by path, storage class and Android user. "
+                 "FCM Timestamp is the number in the queue record's key, read as microseconds "
+                 "since 1970-01-01 and shown in UTC. On hc_pixel8pro_a16 it was 0.02 to 0.4 "
+                 "seconds later than the 13-digit Unix-millisecond value in the payload fields "
+                 "sent_ts, push_ts and sts of three apps, on all 528 records that carry one. What "
+                 "those payload values mark is not established. None of the three is Outlook. "
+                 "Received / Renew Time is the notification's ReceivedOrRenewTime value as stored. "
+                 "Android User is the user whose Google Play services data holds the store; every "
+                 "store read on the images listed in sample_data was user 0's. FCM Key is the "
+                 "record's key; for a record read from a .log file of the store it lacks the last "
+                 "eight characters.",
         "paths": ("*/fcm_queued_messages.ldb/*"),
         "output_types": "standard",  # or ["html", "tsv", "timeline", "lava"]
         "artifact_icon": "database",
         "sample_data": {
+            "adams_ss135dl_a13": "Android 13 | com.google.android.gms | 0 rows",
             "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
             "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
             "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 0 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 0 rows",
+            "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
             "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
             "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
             "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.gms | 0 rows",
         },
     }
@@ -49,61 +72,45 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-
-
 import json
-import datetime
-import pathlib
-from scripts.ccl.ccl_android_fcm_queued_messages import FcmIterator
-__version__ = "0.2"
-__description__ = """
-Reads records from the fcm_queued_messages.ldb leveldb in com.google.android.gms related to 
-com.microsoft.office.outlook"""
-__contact__ = "Alex Caithness (research [at] cclsolutionsgroup.com)"
+from collections import Counter
 
-from scripts.ilapfuncs import logfunc, artifact_processor
-
-
-def _to_utc(value):
-    """The FCM reader returns a naive datetime counted from the Unix epoch; mark it UTC."""
-    if isinstance(value, datetime.datetime):
-        if value.tzinfo is None:
-            return value.replace(tzinfo=datetime.timezone.utc)
-        return value.astimezone(datetime.timezone.utc)
-    return None
+from scripts.artifacts.fcmQueuedRecords import fcm_records
+from scripts.ilapfuncs import artifact_processor, logfunc
 
 
 @artifact_processor
 def fcm_outlook(context):
-    files_found = context.get_files_found()
-    # we only need the input data dirs not every matching file
-    in_dirs = set(pathlib.Path(x).parent for x in files_found)
-    rows = []
-    failures = 0
-    for in_db_path in in_dirs:
-        with FcmIterator(in_db_path) as record_iterator:
-            for rec in record_iterator:
-                if rec.package == "com.microsoft.office.outlook":
-                    if rec.key_values.get("type") == "OutlookPushNotification":
-                        hx_message = json.loads(rec.key_values["HxMessage"])
-                        for notification in hx_message["NewMailNotifications"]:
-                            rows.append([
-                                _to_utc(rec.timestamp),
-                                notification["ReceivedOrRenewTime"],
-                                rec.key,
-                                [hx_message["TenantGuid"], hx_message["MailboxGuid"]],
-                                notification["Sender"],
-                                notification["Topic"],
-                                notification["Preview"]
-                            ])
-                    else:
-                        failures += 1
+    records, sources = fcm_records(context, ('com.microsoft.office.outlook',))
+    data_list = []
+    other_types = Counter()
+    without_mail = unreadable = 0
+    for record in records:
+        if record.key_values.get('type') != 'OutlookPushNotification':
+            other_types[str(record.key_values.get('type') or 'no type')] += 1
+            continue
+        try:
+            message = json.loads(record.key_values['HxMessage'])
+            notifications = message['NewMailNotifications'] or []
+            mailbox = f"{message.get('TenantGuid', '')} / {message.get('MailboxGuid', '')}"
+            rows = [(record.timestamp, notification.get('ReceivedOrRenewTime'), notification.get('Sender'),
+                     notification.get('Topic'), notification.get('Preview'), mailbox, record.key, record.user)
+                    for notification in notifications]
+        except (KeyError, TypeError, ValueError, AttributeError):
+            unreadable += 1
+            continue
+        if not rows:
+            without_mail += 1
+        data_list.extend(rows)
 
-    if failures > 0:
-        logfunc(f'{failures} records could not be parsed')
+    if other_types:
+        listed = ', '.join(f'{kind}: {count}' for kind, count in sorted(other_types.items()))
+        logfunc(f'FCM Outlook: records of other types are not listed ({listed})')
+    if without_mail:
+        logfunc(f'FCM Outlook: {without_mail} OutlookPushNotification records list no new mail')
+    if unreadable:
+        logfunc(f'FCM Outlook: {unreadable} OutlookPushNotification records could not be read')
 
-    data_headers = [("FCM Timestamp", "datetime"), "Received / Renew Time", "FCM Key", "Tenant / Mailbox GUID", "Sender", "Topic", "Preview"]
-    source_files = "\n".join(str(x) for x in in_dirs)
-
-
-    return data_headers, rows, source_files
+    data_headers = (('FCM Timestamp', 'datetime'), 'Received / Renew Time', 'Sender', 'Topic', 'Preview',
+                    'Tenant / Mailbox GUID', 'FCM Key', 'Android User')
+    return data_headers, data_list, sources

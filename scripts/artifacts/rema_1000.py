@@ -19,7 +19,7 @@ __artifacts_v2__ = {
         "author": "Nicolai Martini",
         "version": "1.2",
         "creation_date": "2026-04-17",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-28",
         "requirements": "Cellebrite UFED After First Unlock data acquisition, or similar",
         "category": "Shopping & Marketplaces",
         "notes": "Date and time is paymentDate read as a Unix epoch in milliseconds and converted to "
@@ -38,7 +38,9 @@ __artifacts_v2__ = {
 }
 
 from datetime import datetime
-from zoneinfo import ZoneInfo
+
+import pytz
+
 from scripts.ilapfuncs import artifact_processor, get_file_path, get_sqlite_db_records
 
 
@@ -104,7 +106,7 @@ def rema1000_receipt_prettified(context):
             if item is None:
                 list_receipt[index] = "None"
         payment_date = datetime.fromtimestamp(list_receipt[0] / 1000,
-                                              tz=ZoneInfo('Europe/Copenhagen'))
+                                              tz=pytz.timezone('Europe/Copenhagen'))
         prettified_list[0] = payment_date.strftime('%Y-%m-%d %H:%M:%S')
         prettified_list[1] = f"{list_receipt[3].split(';')[1].capitalize()}, {list_receipt[4]}, "\
             f"{list_receipt[3].split(';')[2].capitalize()}"

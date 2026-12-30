@@ -5,10 +5,14 @@ __artifacts_v2__ = {
         "description": "Notifications recorded in the system_ce notification_history protobufs.",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2024-07-02",
-        "last_update_date": "2026-11-24",
+        "last_update_date": "2026-12-24",
         "requirements": "",
         "category": "Device Activity",
-        "notes": "Coverage is limited to the protobuf files still present under "
+        "notes": "History Record Time (posted_time_ms): AOSP at the android-14.0.0_r1 tag fills it "
+                 "with the phone's clock at the moment it records the notification, which can be later than the "
+                 "post "
+                 "(https://android.googlesource.com/platform/frameworks/base/+/299fe6f5d6fc6f1af7c3411dcf4e5efdf7217368/services/core/java/com/android/server/notification/NotificationManagerService.java#3162). "
+                 "Coverage is limited to the protobuf files still present under "
                  "notification_history/history at the time of extraction, which is not the "
                  "device's full notification history. In AOSP at the android-14.0.0_r1 tag, "
                  "NotificationHistoryDatabase.prune() deletes history files whose file name "
@@ -350,7 +354,7 @@ def get_notificationHistory(context):
             logfunc(f'Error while opening notification pb files. The error message was: "{e}"')
 
     data_headers = (
-        ('Posted Time', 'datetime'), ('Timestamp From Protobuf File Name', 'datetime'), 'Title', 'Text', 'Package Name', 'User ID', 'UID', 'Package Index',
+        ('History Record Time (posted_time_ms)', 'datetime'), ('Timestamp From Protobuf File Name', 'datetime'), 'Title', 'Text', 'Package Name', 'User ID', 'UID', 'Package Index',
         'Channel Name', 'Channel Name Index', 'Channel ID', 'Channel ID Index', 'Conversation ID',
         'Conversation ID Index', 'Major Version', 'Image Type', 'Image Bitmap Filename', 'Image Resource ID',
         'Image Resource ID Package', 'Image Data Length', 'Image Data Offset', 'Image URI', ('Icon Image', 'media'),

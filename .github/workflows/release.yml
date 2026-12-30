@@ -38,7 +38,10 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  # One job per system, so signing Windows and wrapping the Linux packages start when their
+  # own builds end and not when the Macs do, which take longest. The steps are written once
+  # here; build-windows and build-linux below repeat them.
+  build-macos:
     strategy:
       fail-fast: false
       matrix:
@@ -46,12 +49,6 @@ jobs:
         # `platform` goes into the asset names; the architecture there comes from the
         # runner itself, never from these labels.
         include:
-          - os: windows-latest
-            name: windows-x64
-            platform: windows
-          - os: windows-11-arm
-            name: windows-11-arm
-            platform: windows
           - os: macos-latest
             name: macos-apple_silicon
             platform: macos
@@ -61,13 +58,6 @@ jobs:
           - os: macos-15-intel
             name: macos-15-intel
             platform: macos
-          # 22.04 for its glibc 2.35; see test_builds.yml.
-          - os: ubuntu-22.04
-            name: ubuntu-22.04-x64
-            platform: linux
-          - os: ubuntu-22.04-arm
-            name: ubuntu-22.04-arm
-            platform: linux
     name: build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     # Room for Apple's notarisation to answer.
@@ -75,7 +65,7 @@ jobs:
     # A step's `if` cannot read `secrets`, so whether macOS can be signed is decided here.
     env:
       MACOS_SIGN: ${{ secrets.MACOS_CERT_P12 != '' && 'yes' || '' }}
-    steps:
+    steps: &build_steps
       # A tag must not ship an unsigned Mac build by accident: Gatekeeper refuses its first
       # launch, and an examiner is left clearing a warning on a forensic tool. Checked
       # first, so a tag that cannot be signed stops before a build nobody can publish. A
@@ -335,6 +325,39 @@ jobs:
           path: release-assets/*
           if-no-files-found: error
 
+  build-windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+            platform: windows
+          - os: windows-11-arm
+            name: windows-11-arm
+            platform: windows
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps: *build_steps
+
+  build-linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04 for its glibc 2.35; see test_builds.yml.
+          - os: ubuntu-22.04
+            name: ubuntu-22.04-x64
+            platform: linux
+          - os: ubuntu-22.04-arm
+            name: ubuntu-22.04-arm
+            platform: linux
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps: *build_steps
+
   # One job signs for both architectures, because Azure's signing action does not run on
   # Windows on ARM. It checks out no code and runs nothing that was built: it holds the
   # sign-in, which Azure gives only to this repository's `signing` environment, and the
@@ -342,7 +365,7 @@ jobs:
   # can be moved to other code.
   sign-windows:
     name: sign Windows
-    needs: build
+    needs: build-windows
     if: vars.AZURE_SIGNING_ACCOUNT != ''
     runs-on: windows-latest
     environment: signing
@@ -485,7 +508,7 @@ jobs:
   # are installed and run (the .deb on the runner, the .rpm in a Fedora container) before
   # they become assets. A failure here leaves them out of the release; it does not stop it.
   linux-packages:
-    needs: build
+    needs: build-linux
     strategy:
       fail-fast: false
       matrix:
@@ -550,12 +573,13 @@ jobs:
           path: release-assets/*
           if-no-files-found: error
 
-  # Waits for the native packages but needs only the build and the signed Windows files:
+  # Waits for the native packages but needs only the builds and the signed Windows files:
   # without the packages the release is still made, and says so.
   release:
-    needs: [build, check-windows, linux-packages]
+    needs: [build-macos, build-windows, build-linux, check-windows, linux-packages]
     if: >-
-      !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' &&
+      !cancelled() && github.ref_type == 'tag' && needs.build-macos.result == 'success' &&
+      needs.build-windows.result == 'success' && needs.build-linux.result == 'success' &&
       needs.check-windows.result == 'success'
     runs-on: ubuntu-latest
     permissions:

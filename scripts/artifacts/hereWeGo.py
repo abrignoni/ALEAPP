@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Recent searches HERE WeGo kept, with the timestamp stored on each",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-10-04",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "sample_data": {
@@ -32,7 +32,12 @@ __artifacts_v2__ = {
                  "that names a resolved place was not exercised. The list is a recent-searches "
                  "list. Whether it is capped, and at what, was not established: the tested "
                  "device held two entries, which cannot reach a cap. Either way an absent term "
-                 "is not evidence it was never searched for.",
+                 "is not evidence it was never searched for. "
+                 "Android User names the user the store was read from, or the rollback snapshot "
+                 "it sits in; on the tested extractions the store was found only under user 0. "
+                 "last_location and last_map_view_center are kept in this same file and are "
+                 "reported by the Map Positions artifact. The remaining keys are not reported, "
+                 "and their meanings are not established.",
         "paths": ('*/com.here.app.maps/shared_prefs/FlutterSharedPreferences.xml',),
         "output_types": "standard",
         "artifact_icon": "search",
@@ -42,7 +47,7 @@ __artifacts_v2__ = {
         "description": "Place entries in the HERE WeGo collection.place.box.hive store, with their coordinates",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-05",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "sample_data": {
@@ -81,7 +86,12 @@ __artifacts_v2__ = {
                  "different entry keys with identical content, so a place can be counted twice. "
                  "Reference for the frame with a key and no value: hive v2.2.3, "
                  "BinaryWriterImpl.writeFrame, "
-                 "https://github.com/isar/hive/blob/v2.2.3/hive/lib/src/binary/binary_writer_impl.dart#L271-L300",
+                 "https://github.com/isar/hive/blob/v2.2.3/hive/lib/src/binary/binary_writer_impl.dart#L271-L300\n"
+                 "Android User names the user the box was read from, or the rollback snapshot it "
+                 "sits in; on the tested extractions the box was found only under user 0. "
+                 "Collection is resolved by the place's own entry id, so a place keeps its "
+                 "collection name even when its collection box was collapsed into an identical "
+                 "copy under another storage view or snapshot.",
         "paths": ('*/com.here.app.maps/app_flutter/collection.place.box.hive',
                   '*/com.here.app.maps/app_flutter/collection.box.hive'),
         "output_types": "all",
@@ -92,7 +102,7 @@ __artifacts_v2__ = {
         "description": "The last_location and last_map_view_center values HERE WeGo recorded",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-05",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "sample_data": {
@@ -112,41 +122,12 @@ __artifacts_v2__ = {
                  "On the tested device they differed, the two values sitting about 2.7 kilometres "
                  "apart. "
                  "Neither value carries a timestamp, so neither can be placed in time from this "
-                 "file. KML output is produced for both.",
+                 "file. KML output is produced for both. "
+                 "Android User names the user the store was read from, or the rollback snapshot "
+                 "it sits in; on the tested extractions the store was found only under user 0.",
         "paths": ('*/com.here.app.maps/shared_prefs/FlutterSharedPreferences.xml',),
         "output_types": ['html', 'tsv', 'lava', 'kml'],
         "artifact_icon": "map-pin",
-    },
-    "here_wego_settings": {
-        "name": "HERE WeGo Settings",
-        "description": "HERE WeGo preferences from FlutterSharedPreferences.xml",
-        "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
-        "creation_date": "2026-09-05",
-        "last_update_date": "2026-09-05",
-        "requirements": "none",
-        "category": "Locations & Maps",
-        "sample_data": {
-            "emu_a15_oss_v14": "HERE WeGo 4.21.100 | 28 rows",
-        },
-        "notes": "One row per key in "
-                 "com.here.app.maps/shared_prefs/FlutterSharedPreferences.xml, with the flutter. "
-                 "prefix the Flutter plugin adds stripped from the reported name. Type is the XML "
-                 "element the value was stored as. "
-                 "Setting names are the app's own. The meanings of "
-                 "is_terms_and_privacy_accepted, is_ftu_complete and prefs_app_version are not "
-                 "sourced beyond their names. first_session_monthly_date carries a timestamp "
-                 "that ends in Z, the ISO 8601 mark for UTC; it was not compared with a known "
-                 "time. The search timestamps in the Recent "
-                 "Searches artifact carry no zone. recentSearchResults, last_location and "
-                 "last_map_view_center "
-                 "are reported by the other three artifacts in this module and are skipped here, "
-                 "so that a long encoded value does not sit in this table. Every other key is "
-                 "reported as stored, including keys this module does not interpret, because an "
-                 "unrecognised key is still a stored "
-                 "setting.",
-        "paths": ('*/com.here.app.maps/shared_prefs/FlutterSharedPreferences.xml',),
-        "output_types": ['html', 'tsv', 'lava'],
-        "artifact_icon": "settings",
     },
 }
 
@@ -155,7 +136,7 @@ import os
 import xml.etree.ElementTree as ET
 
 from scripts.ilapfuncs import artifact_processor, convert_unix_ts_to_utc, logfunc
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import unique_files, store_user
 from scripts.artifacts.hiveReader import hive_entries
 
 PREFS_SUFFIX = 'shared_prefs/FlutterSharedPreferences.xml'
@@ -164,9 +145,6 @@ COLLECTION_BOX = 'app_flutter/collection.box.hive'
 
 # Flutter's shared_preferences plugin prefixes a string list with this marker.
 LIST_MARKER = 'VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu!'
-
-# Reported by the other artifacts in this module rather than in the settings table.
-SETTINGS_SKIP = ('recentSearchResults', 'last_location', 'last_map_view_center')
 
 
 # Field numbers of a saved place, named from data created for the purpose. Hive stores a
@@ -223,7 +201,10 @@ def _collection_names(context):
     """{place entry id: collection name}, the link the store itself records.
 
     A collection carries its places as a list of place objects, and each of those repeats
-    the entry id the place box stores the full record under, so the list is the join.
+    the entry id the place box stores the full record under, so the list is the join. The
+    entry id is the place's own opaque identifier, so it is the key: a snapshot place whose
+    collection box was collapsed into the identical live copy still finds its collection, and
+    a different user's place carries a different id.
     """
     names = {}
     for path in _box_files(context, COLLECTION_BOX):
@@ -246,6 +227,7 @@ def here_wego_recent_searches(context):
         raw = _prefs(path).get('recentSearchResults', ('', ''))[1]
         if not raw or LIST_MARKER not in raw:
             continue
+        user = store_user(context.get_relative_path(path))
         try:
             entries = json.loads(raw.split('!', 1)[1])
         except (ValueError, IndexError) as ex:
@@ -265,15 +247,14 @@ def here_wego_recent_searches(context):
                 item.get('address') or '', item.get('category') or '',
                 item.get('lat') if item.get('lat') is not None else '',
                 item.get('lon') if item.get('lon') is not None else '',
-                item.get('placeCategoryId') or '', item.get('href') or '',
-                context.get_relative_path(path)))
+                item.get('placeCategoryId') or '', item.get('href') or '', user))
             found = True
         if found and path not in sources:
             sources.append(path)
 
     data_headers = ('Timestamp (as stored)', 'Search Term', 'Type', 'Place ID',
                     'Address', 'Category', 'Latitude', 'Longitude',
-                    'Place Category ID', 'Href', 'Source File')
+                    'Place Category ID', 'Href', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -283,6 +264,7 @@ def here_wego_saved_places(context):
     data_list = []
     sources = []
     for path in _box_files(context, PLACE_BOX):
+        user = store_user(context.get_relative_path(path))
         live, earlier = hive_entries(path)
         found = False
         for key, value in live.items():
@@ -302,8 +284,7 @@ def here_wego_saved_places(context):
                 value.get(PLACE_CATEGORY) or '', value.get(PLACE_CATEGORY_ID) or '',
                 collections.get(entry_id, ''), entry_id,
                 area_text, value.get(PLACE_ID) or '',
-                earlier.get(key, 0), key,
-                context.get_relative_path(path)))
+                earlier.get(key, 0), key, user))
             found = True
         if found and path not in sources:
             sources.append(path)
@@ -311,7 +292,7 @@ def here_wego_saved_places(context):
     data_headers = (('Saved', 'datetime'), 'Title', 'Address',
                     'Latitude', 'Longitude',
                     'Category', 'Category ID', 'Collection', 'Place Entry ID',
-                    'Area', 'Place ID', 'Earlier Writes', 'Entry Key', 'Source File')
+                    'Area', 'Place ID', 'Earlier Writes', 'Entry Key', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -321,13 +302,13 @@ def here_wego_map_positions(context):
     sources = []
     for path in _prefs_files(context):
         values = _prefs(path)
-        relative = context.get_relative_path(path)
+        user = store_user(context.get_relative_path(path))
         found = False
         raw = values.get('last_location', ('', ''))[1]
         if raw and ',' in raw:
             latitude, _, longitude = raw.partition(',')
             data_list.append(('Last Location', latitude.strip(), longitude.strip(),
-                              '', '', relative))
+                              '', '', user))
             found = True
         raw = values.get('last_map_view_center', ('', ''))[1]
         if raw:
@@ -338,32 +319,11 @@ def here_wego_map_positions(context):
             position = str(centre.get('pos', ''))
             latitude, _, longitude = position.partition(',')
             data_list.append(('Last Map View Center', latitude.strip(), longitude.strip(),
-                              centre.get('distance', ''), centre.get('zoomLevel', ''),
-                              relative))
+                              centre.get('distance', ''), centre.get('zoomLevel', ''), user))
             found = True
         if found and path not in sources:
             sources.append(path)
 
     data_headers = ('Position', 'Latitude', 'Longitude',
-                    'Distance (as stored)', 'Zoom Level (as stored)', 'Source File')
-    return data_headers, data_list, '\n'.join(sources)
-
-
-@artifact_processor
-def here_wego_settings(context):
-    data_list = []
-    sources = []
-    for path in _prefs_files(context):
-        values = _prefs(path)
-        found = False
-        for name in sorted(values):
-            if name in SETTINGS_SKIP:
-                continue
-            tag, value = values[name]
-            data_list.append((name, value, tag, context.get_relative_path(path)))
-            found = True
-        if found and path not in sources:
-            sources.append(path)
-
-    data_headers = ('Setting', 'Value', 'Type', 'Source File')
+                    'Distance (as stored)', 'Zoom Level (as stored)', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

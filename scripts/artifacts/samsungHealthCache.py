@@ -62,7 +62,7 @@ __artifacts_v2__ = {
         "description": "The one-day step summary Samsung Health keeps in pedometer_setting.db.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-11-16",
-        "last_update_date": "2026-11-16",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Health & Fitness",
         "notes": (
@@ -70,7 +70,8 @@ __artifacts_v2__ = {
             'summary, read with a JSON parser. The mStepCount, mWalkStepCount and mRunStepCount values are '
             'shown under their stored names; mDistance, mCalorie and mTotalActiveTime are as stored and their '
             'units are not established. Day Start is mStartTime read as Unix milliseconds, and Day is that '
-            'instant as a calendar date in Time Zone, the tracker_pedometer_last_timezone value; on the '
+            'instant as a calendar date in Time Zone, the tracker_pedometer_last_timezone value, by the time '
+            'zone rules in the installed pytz, and blank when that zone is missing or unknown to it; on the '
             'known-data image Day Start was 05:00 UTC, local midnight in America/New_York. Last Step Logging '
             'Time is tracker_pedometer_last_allstep_logging_time read as Unix milliseconds; what event sets '
             'it is not established. This is a summary of one day, not a step history. On '
@@ -170,7 +171,8 @@ import json
 import os
 import sqlite3
 import xml.etree.ElementTree as ET
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import pytz
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
 from scripts.artifacts.storagePathViews import canonical_path, unique_files
@@ -270,8 +272,11 @@ def _local_day(start_ms, zone_name):
     if not start or not zone_name:
         return ''
     try:
-        return start.astimezone(ZoneInfo(zone_name)).date()
-    except (ZoneInfoNotFoundError, ValueError):
+        # pytz carries its own time zone list. zoneinfo needs the system's list or the tzdata
+        # package, and Windows has no list of its own.
+        return start.astimezone(pytz.timezone(zone_name)).date()
+    except (pytz.UnknownTimeZoneError, ValueError):
+        logfunc(f'Samsung Health: Day left blank, time zone {zone_name!r} is not known')
         return ''
 
 

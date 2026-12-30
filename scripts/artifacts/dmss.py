@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Available CCTV record channels from the Dahua DMSS app",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2023-04-13",
-        "last_update_date": "2023-04-13",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "",
@@ -17,7 +17,7 @@ __artifacts_v2__ = {
         "description": "Device records (name, channel count, UID, IP, port, username and password values as stored) from the devices table of the Dahua DMSS app",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2023-04-13",
-        "last_update_date": "2026-10-06",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "IP, Port, Username and Password are reported as stored. Their encrypted, "
@@ -32,7 +32,7 @@ __artifacts_v2__ = {
         "description": "Rows from the AlarmPartEntity table of the Dahua DMSS app databases, labelled with the database they came from",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2023-04-13",
-        "last_update_date": "2023-04-13",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Account is the database file name without its .db ending, or 'Without Account' "
@@ -50,7 +50,7 @@ __artifacts_v2__ = {
         "description": "Rows from the CloudDevices table of the Dahua DMSS app databases, labelled with the database they came from",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2023-04-13",
-        "last_update_date": "2023-04-13",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Account is the database file name without its .db ending, or 'Without Account' "
@@ -67,7 +67,7 @@ __artifacts_v2__ = {
         "description": "Cached IoT smart-home notifications from the Dahua DMSS app (per account)",
         "author": "Evangelos Dragonas (@theAtropos4n6)",
         "creation_date": "2023-04-13",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Smart Home & Connected Devices",
         "notes": "Alarm Notification renders the stored alarmTypeStr token as a readable label "
@@ -110,7 +110,8 @@ import datetime
 import os
 import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, check_in_media
+from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files, user_files
+from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly, check_in_media, does_table_exist_in_db, logfunc
 
 SENSORS_SQL = '''
     SELECT name, model, sn, type,
@@ -159,105 +160,92 @@ def _ms_to_utc(value):
 
 
 def _run(source_path, sql):
-    if not source_path:
-        return []
     db = open_sqlite_db_readonly(source_path)
-    cursor = db.cursor()
+    if db is None:
+        return []
     try:
-        cursor.execute(sql)
-        rows = cursor.fetchall()
-    except sqlite3.Error:
-        rows = []
-    db.close()
-    return rows
+        return db.execute(sql).fetchall()
+    except sqlite3.Error as error:
+        logfunc(f'Dahua DMSS: {os.path.basename(source_path)} not read: {error}')
+        return []
+    finally:
+        db.close()
 
 
-def _find_db(files_found, db_name):
-    for file_found in files_found:
-        file_found = str(file_found)
-        if os.path.basename(file_found) == db_name:
-            return file_found
-    return ''
+def _device_rows(context, sql):
+    """(rows, source paths) of a query on every user's devicechannel.db, the user last on each row."""
+    file_rows = [(path, [(*row, user) for row in _run(path, sql)])
+                 for path, user in user_files(context, 'devicechannel.db', keep_differing_views=True)]
+    return union_view_rows(context, file_rows), '\n'.join(path for path, _ in file_rows)
 
 
-def _iot_dbs(files_found):
-    """Yield (db_path, account_label) for the no-account .db and each per-account DB."""
-    for file_found in files_found:
+def _iot_dbs(context):
+    """Yield (db_path, account_label, Android user) for the no-account .db and each per-account DB."""
+    for file_found in unique_files(context, keep_differing_views=True):
         file_found = str(file_found)
         name = os.path.basename(file_found)
+        user = android_user(context.get_relative_path(file_found))
         if name == '.db':
-            yield file_found, 'Without Account'
+            yield file_found, 'Without Account', user
         elif (name.startswith('ez') or len(name) > 25) and name.endswith('.db'):
-            yield file_found, name[:-3]
+            yield file_found, name[:-3], user
+
+
+def _iot_rows(context, table, sql):
+    """(rows, source paths) of a query on the databases that hold the table, each row with its
+    account first and its Android user last."""
+    file_rows = [(path, [(account, *row, user) for row in _run(path, sql)])
+                 for path, account, user in _iot_dbs(context) if does_table_exist_in_db(path, table)]
+    return union_view_rows(context, file_rows), '\n'.join(path for path, _ in file_rows)
 
 
 @artifact_processor
 def get_dmss(context):
-    files_found = context.get_files_found()
-    source_path = _find_db(files_found, 'devicechannel.db')
-    rows = _run(source_path, '''
+    data_list, sources = _device_rows(context, '''
         SELECT devices.devicename, num, name,
         CASE WHEN isfavorite = '1' THEN 'Yes' ELSE 'No' END
         FROM channels LEFT JOIN devices ON did = devices.id
     ''')
-    data_headers = ('Device Name', 'Channel No.', 'Channel Name', 'Favorite')
-    return data_headers, [tuple(r) for r in rows], context.get_relative_path(source_path)
+    data_headers = ('Device Name', 'Channel No.', 'Channel Name', 'Favorite', 'Android User')
+    return data_headers, data_list, sources
 
 
 @artifact_processor
 def get_dmss_info(context):
-    files_found = context.get_files_found()
-    source_path = _find_db(files_found, 'devicechannel.db')
-    rows = _run(source_path, '''
+    data_list, sources = _device_rows(context, '''
         SELECT devicename, channelcount, uid, ip, port, username, password FROM devices
     ''')
     data_headers = ('Name/IP', 'Channels', 'UID', 'IP (As Stored)', 'Port (As Stored)',
-                    'Username (As Stored)', 'Password (As Stored)')
-    return data_headers, [tuple(r) for r in rows], context.get_relative_path(source_path)
+                    'Username (As Stored)', 'Password (As Stored)', 'Android User')
+    return data_headers, data_list, sources
 
 
 @artifact_processor
 def get_dmss_sensors(context):
-    files_found = context.get_files_found()
-    data_list = []
-    source_path = ''
-    for db_path, account in _iot_dbs(files_found):
-        for r in _run(db_path, SENSORS_SQL):
-            source_path = db_path
-            data_list.append((account,) + tuple(r))
+    data_list, sources = _iot_rows(context, 'AlarmPartEntity', SENSORS_SQL)
     data_headers = ('Account', 'Device Name', 'Device Model', 'Device SN', 'Device Type', 'Alarm State',
                     'Battery Percent', 'Associated Hub SN', 'Disable Delay', 'Enable Delay', 'Full Day Alarm',
-                    'Sensitivity', 'Capabilities', 'Tamper Status', 'Version')
-    return data_headers, data_list, context.get_relative_path(source_path)
+                    'Sensitivity', 'Capabilities', 'Tamper Status', 'Version', 'Android User')
+    return data_headers, data_list, sources
 
 
 @artifact_processor
 def get_dmss_cloud(context):
-    files_found = context.get_files_found()
-    data_list = []
-    source_path = ''
-    for db_path, account in _iot_dbs(files_found):
-        for r in _run(db_path, CLOUD_SQL):
-            source_path = db_path
-            data_list.append((account,) + tuple(r))
+    data_list, sources = _iot_rows(context, 'CloudDevices', CLOUD_SQL)
     data_headers = ('Account', 'Device Name', 'Device Model', 'Channels', 'Online', 'Shared Enabled',
                     'Receive Share From', 'Send Share To', 'Username', 'Abilities', 'Capabilities', 'Port',
-                    'RTSP Port', 'App Version')
-    return data_headers, data_list, context.get_relative_path(source_path)
+                    'RTSP Port', 'App Version', 'Android User')
+    return data_headers, data_list, sources
 
 
 @artifact_processor
 def get_dmss_notifications(context):
-    files_found = context.get_files_found()
-    data_list = []
-    source_path = ''
-    for db_path, account in _iot_dbs(files_found):
-        for r in _run(db_path, NOTIF_SQL):
-            source_path = db_path
-            data_list.append((_ms_to_utc(r[0]), r[1], account, r[2], r[3], r[4], r[5], r[6], r[7], r[8]))
+    rows, sources = _iot_rows(context, 'GeneralAlarmMessage', NOTIF_SQL)
+    data_list = [(_ms_to_utc(row[1]), row[2], row[0], *row[3:]) for row in rows]
     data_headers = (('Timestamp', 'datetime'), 'Device Reported Time', 'Account', 'Area Name', 'Nickname',
-                    'Device Name', 'Alarm Device ID', 'Alarm Message ID', 'Alarm Notification', 'Checked')
-    return data_headers, data_list, context.get_relative_path(source_path)
+                    'Device Name', 'Alarm Device ID', 'Alarm Message ID', 'Alarm Notification', 'Checked',
+                    'Android User')
+    return data_headers, data_list, sources
 
 
 @artifact_processor

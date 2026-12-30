@@ -4,18 +4,23 @@ __artifacts_v2__ = {
         "description": "Get Information from the table user_daily_summary from the cache-database in the Garmin Connect App",
         "author": "Fabian Nunes {fabiannunes12@gmail.com}, Claude",
         "creation_date": "2023-02-24",
-        "last_update_date": "2026-12-19",
+        "last_update_date": "2026-12-23",
         "requirements": "Python 3.7 or higher",
         "category": "Health & Fitness",
-        "notes": "Whether a given Garmin Connect version still populates cache-database is not "
+        "notes": "One row per calendar date with the daily wellness and activity values the app cached "
+                 "(totals, and also averages, minimums, maximums and percentages). "
+                 "Whether a given Garmin Connect version still populates cache-database is not "
                  "established here; gcm_cache.db and garmin.api files are parsed by the "
-                 "GarminJson, GarminGcmJsonActivities, garmin and Garmin*API modules.",
+                 "GarminJson, garmin and Garmin*API modules. Every Android user's cache-database is "
+                 "read and Android User names the user.",
         "paths": ('*/com.garmin.android.apps.connectmobile/databases/cache-database*',),
         "output_types": "standard",
         "artifact_icon": "activity",
         "sample_data": {
+            "hickman_a13": "Android 13 | com.garmin.android.apps.connectmobile vc 6998 | 14 rows",
             "pixel3_a11": "Android 11 | com.garmin.android.apps.connectmobile vc 5598 | 4 rows",
-            "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 0 rows",
+            "pixel3_a12": "Android 12 | com.garmin.android.apps.connectmobile vc 6255 | 0 rows live (user_daily_summary emptied once the WAL is applied; 6 rows remain in the pre-WAL main file)",
+            "pixel7a_a14": "Android 14 | com.garmin.android.apps.connectmobile vc 8806 | 0 rows (cache-database present, user_daily_summary table absent)",
         },
     }
 }
@@ -23,6 +28,7 @@ __artifacts_v2__ = {
 import sqlite3
 
 from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
+from scripts.artifacts.storagePathViews import user_files
 
 # (column, header) pairs - duplicates from the original query/headers removed so LAVA column names stay unique
 FIELDS = [
@@ -76,36 +82,39 @@ FIELDS = [
 
 @artifact_processor
 def get_garmin_dailies(context):
-    files_found = context.get_files_found()
     logfunc("Processing data for Garmin User Dailies")
-    files_found = [x for x in files_found if not str(x).endswith('wal') and not str(x).endswith('shm')
-                   and not str(x).endswith('journal')]
-    source_path = str(files_found[0])
-    db = open_sqlite_db_readonly(source_path)
-    all_rows = []
-    try:
-        cursor = db.cursor()
-        # Some Garmin Connect cache-databases lack some of these tables (pixel7a_a14, vc 8806).
-        present = {row[0] for row in cursor.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table'")}
-        missing = [table for table in ('user_daily_summary',) if table not in present]
-        if missing:
-            logfunc(f'Garmin Dailies: {context.get_relative_path(source_path)} holds no '
-                    f'{", ".join(missing)} {"table" if len(missing) == 1 else "tables"}, so nothing was read from it.')
-            all_rows = []
-        else:
-            cursor.execute(f'''
-                SELECT {", ".join(col for col, _ in FIELDS)}
-                from user_daily_summary
-            ''')
-            all_rows = cursor.fetchall()
-    except sqlite3.DatabaseError as ex:
-        logfunc(f'Garmin Dailies: could not query {context.get_relative_path(source_path)}, so no rows were read: {ex}')
-        all_rows = []
-    finally:
-        db.close()
-    logfunc(f"Found {len(all_rows)} entries")
+    data_list = []
+    sources = []
+    for source_path, user in user_files(context, 'cache-database'):
+        db = open_sqlite_db_readonly(source_path)
+        if db is None:
+            logfunc(f'Garmin Dailies: could not open {context.get_relative_path(source_path)}')
+            continue
+        # The file was found and opened, so record it even when it holds no rows.
+        sources.append(source_path)
+        try:
+            cursor = db.cursor()
+            # Some Garmin Connect cache-databases lack this table (pixel7a_a14, vc 8806).
+            present = {row[0] for row in cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'")}
+            if 'user_daily_summary' not in present:
+                logfunc(f'Garmin Dailies: {context.get_relative_path(source_path)} holds no '
+                        f'user_daily_summary table, so nothing was read from it.')
+                rows = []
+            else:
+                cursor.execute(f'''
+                    SELECT {", ".join(col for col, _ in FIELDS)}
+                    from user_daily_summary
+                ''')
+                rows = cursor.fetchall()
+        except sqlite3.DatabaseError as ex:
+            logfunc(f'Garmin Dailies: could not query {context.get_relative_path(source_path)}, so no rows were read: {ex}')
+            rows = []
+        finally:
+            db.close()
+        for row in rows:
+            data_list.append(tuple(row) + (user,))
+    logfunc(f"Found {len(data_list)} entries")
 
-    data_list = [tuple(row) for row in all_rows]
-    data_headers = tuple(header for _, header in FIELDS)
-    return data_headers, data_list, source_path
+    data_headers = tuple(header for _, header in FIELDS) + ('Android User',)
+    return data_headers, data_list, '\n'.join(sources)

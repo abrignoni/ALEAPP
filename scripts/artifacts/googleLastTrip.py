@@ -1,14 +1,14 @@
 # pylint: disable=W0718
 __artifacts_v2__ = {
     "get_googleLastTrip": {
-        "name": "Google Maps Last Trip",
+        "name": "Google Maps Saved Directions",
         "description": "Values decoded from Google Maps' saved_directions.data.cs and directions_as_changed_in_navigation.data.cs: for each file, two places with coordinates (rows marked Start and End) and two timestamps, protobuf field 5.1 on the Start row and field 4 on the End row, read as Unix milliseconds. No source for the field meanings is cited; what the times mark is not established.",
         "author": "@abrignoni, Claude",
         "creation_date": "2023-10-16",
-        "last_update_date": "2026-12-21",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
-        "notes": "Nothing here establishes that a trip was made; the artifact name is an older label. The unit "
+        "notes": "Nothing here establishes that a trip was made, or that these are the latest directions. The unit "
                  "of the times is the reading of this module, shown as UTC. Data is field 12 of the "
                  "message that holds the places, as stored; its meaning is not established. "
                  "Cache File names the file a row is from. On the 13 images in sample_data that hold both "
@@ -90,7 +90,7 @@ def get_googleLastTrip(context):
                 data = f.read()
             values, _ = decode_protobuf(data[8:], TYPEDEF)
         except Exception as ex:
-            logfunc(f'Google Maps Last Trip: {origin[0]} could not be read: {type(ex).__name__}')
+            logfunc(f'Google Maps Saved Directions: {origin[0]} could not be read: {type(ex).__name__}')
             continue
 
         timeofstart = ''
@@ -131,7 +131,7 @@ def get_googleLastTrip(context):
                 elif key == '5':
                     timeofstart = _ms_to_utc(value['1'])
             except (KeyError, TypeError, AttributeError, IndexError) as ex:
-                logfunc(f'Google Maps Last Trip: field {key} of {origin[0]} was not read in full: {ex!r}')
+                logfunc(f'Google Maps Saved Directions: field {key} of {origin[0]} was not read in full: {ex!r}')
                 continue
 
         if timeofstart or timeofstop or startloc or destination:

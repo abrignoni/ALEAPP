@@ -1,11 +1,11 @@
 # pylint: disable=W0718
 __artifacts_v2__ = {
     "get_googlemaplocation": {
-        "name": "Googlemaplocation",
+        "name": "Google Maps Destination History",
         "description": "Parses the destination_history table of Google Maps' da_destination_history database: time (read as Unix milliseconds), destination title and address, and destination and source coordinates. The four coordinate columns are reported as stored, under their column names, with no decimal point inserted; the scale of the stored values is not sourced. No tested image is recorded for this artifact.",
         "author": "@markmckinnon",
         "creation_date": "2021-03-17",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Locations & Maps",
         "notes": "",

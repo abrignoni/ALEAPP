@@ -25,28 +25,45 @@ __artifacts_v2__ = {
         "description": "Xbox (com.microsoft.xboxone.smartglass) message notifications from fcm_queued_messages.ldb",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2026-12-08",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data."
-                 " Message Timestamp is the message's timestamp value read as Unix milliseconds in "
-                 "UTC; FCM Timestamp is the number in the queue record's key, read as microseconds since "
-                 "1970-01-01 and shown in UTC. "
-                 "No source for either reading is recorded here.",
+        "notes": "No image listed in sample_data has a record this artifact reads, so its payload "
+                 "fields come from the module as first written and are not checked against a "
+                 "record. Message Time (as stored) is the message's timestamp value; no source for "
+                 "its unit is recorded here. Records are read from the store's table and log files "
+                 "without resolving its current state, so a record a later deletion marker removed "
+                 "is still listed. A record found in more than one file of a store, or in more "
+                 "than one storage copy of it, is listed once. FCM Timestamp is the number in the "
+                 "queue record's key, read as microseconds since 1970-01-01 and shown in UTC; what "
+                 "event it marks is not established. Android User is the user whose Google Play "
+                 "services data holds the store. A row is a record in the queued-messages store "
+                 "for the app. Whether the app received it or showed it is not established.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
+        "multiline_columns": ["Content"],
         "output_types": "standard",
         "artifact_icon": "message",
         "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
-            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.google.android.gms vc 253830035 | 0 rows",
+            "hickman_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.google.android.gms vc 263933035 | 0 rows",
+            "russell_a14": "Android 14 | com.google.android.gms vc 243233038 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.google.android.gms vc 262634035 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 262031035 | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 0 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
-            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "pixel3_a12": "Android 12 | com.google.android.gms vc 214516044 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
+            "pixel3_a11": "Android 11 | com.google.android.gms | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "cookbook_a11": "Android 11 | com.google.android.gms | 0 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
+            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "sharon_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.google.android.gms | 0 rows",
+            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "s20fe_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
+            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
         },
     },
     "get_fcm_xbox_party": {
@@ -54,24 +71,43 @@ __artifacts_v2__ = {
         "description": "Xbox party invite notifications from fcm_queued_messages.ldb",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
+        "notes": "No image listed in sample_data has a record this artifact reads, so its payload "
+                 "fields come from the module as first written and are not checked against a "
+                 "record. Records are read from the store's table and log files without resolving "
+                 "its current state, so a record a later deletion marker removed is still listed. "
+                 "A record found in more than one file of a store, or in more than one storage "
+                 "copy of it, is listed once. FCM Timestamp is the number in the queue record's "
+                 "key, read as microseconds since 1970-01-01 and shown in UTC; what event it marks "
+                 "is not established. Android User is the user whose Google Play services data "
+                 "holds the store. A row is a record in the queued-messages store for the app. "
+                 "Whether the app received it or showed it is not established.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
         "output_types": "standard",
         "artifact_icon": "user-plus",
         "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
-            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.google.android.gms vc 253830035 | 0 rows",
+            "hickman_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.google.android.gms vc 263933035 | 0 rows",
+            "russell_a14": "Android 14 | com.google.android.gms vc 243233038 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.google.android.gms vc 262634035 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 262031035 | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 0 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
-            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "pixel3_a12": "Android 12 | com.google.android.gms vc 214516044 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
+            "pixel3_a11": "Android 11 | com.google.android.gms | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "cookbook_a11": "Android 11 | com.google.android.gms | 0 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
+            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "sharon_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.google.android.gms | 0 rows",
+            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "s20fe_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
+            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
         },
     },
     "get_fcm_xbox_presence": {
@@ -79,52 +115,52 @@ __artifacts_v2__ = {
         "description": "Xbox presence notifications from fcm_queued_messages.ldb",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2026-12-07",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
+        "notes": "No image listed in sample_data has a record this artifact reads, so its payload "
+                 "fields come from the module as first written and are not checked against a "
+                 "record. Records are read from the store's table and log files without resolving "
+                 "its current state, so a record a later deletion marker removed is still listed. "
+                 "A record found in more than one file of a store, or in more than one storage "
+                 "copy of it, is listed once. FCM Timestamp is the number in the queue record's "
+                 "key, read as microseconds since 1970-01-01 and shown in UTC; what event it marks "
+                 "is not established. Android User is the user whose Google Play services data "
+                 "holds the store. A row is a record in the queued-messages store for the app. "
+                 "Whether the app received it or showed it is not established.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
         "output_types": "standard",
         "artifact_icon": "activity",
         "sample_data": {
-            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
-            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
-            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 0 rows",
-            "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "kevin_pocox7_a15": "Android 15 | com.google.android.gms vc 253830035 | 0 rows",
+            "hickman_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "dragna_pixel9a_a16": "Android 16 | com.google.android.gms vc 263933035 | 0 rows",
+            "russell_a14": "Android 14 | com.google.android.gms vc 243233038 | 0 rows",
+            "hc_pixel8pro_a17": "Android 17 | com.google.android.gms vc 262634035 | 0 rows",
+            "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 262031035 | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 0 rows",
-            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
-            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
-            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "pixel3_a12": "Android 12 | com.google.android.gms vc 214516044 | 0 rows",
             "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
+            "pixel3_a11": "Android 11 | com.google.android.gms | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "cookbook_a11": "Android 11 | com.google.android.gms | 0 rows",
+            "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
+            "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
+            "sharon_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "samsung_a166u_a16_known_20261117": "Android 16 | com.google.android.gms | 0 rows",
+            "anne_a15": "Android 15 | com.google.android.gms | 0 rows",
+            "s20fe_a13": "Android 13 | com.google.android.gms | 0 rows",
+            "galaxys10_a10": "Android 10 | com.google.android.gms vc 210915037 | 0 rows",
+            "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
         },
     }
 }
 
 import base64
-import datetime
 import json
-import pathlib
 
-from scripts.ccl.ccl_android_fcm_queued_messages import FcmIterator
+from scripts.artifacts.fcmQueuedRecords import fcm_records
 from scripts.ilapfuncs import artifact_processor, logfunc
-
-_CACHE = {}
-
-
-def _to_utc(value):
-    if isinstance(value, datetime.datetime):
-        if value.tzinfo is None:
-            return value.replace(tzinfo=datetime.timezone.utc)
-        return value.astimezone(datetime.timezone.utc)
-    return value if value else ''
-
-
-def _unix_ms(ms):
-    try:
-        return datetime.datetime.fromtimestamp(int(ms) / 1000, datetime.timezone.utc)
-    except (ValueError, TypeError, OverflowError, OSError):
-        return ''
 
 
 def _process_payload(payload):
@@ -150,67 +186,51 @@ def _process_payload(payload):
     return "\n".join(processed)
 
 
-def _load(files_found):
-    key = tuple(sorted(str(f) for f in files_found))
-    if key in _CACHE:
-        return _CACHE[key]
-    in_dirs = set(pathlib.Path(str(x)).parent for x in files_found)
-    source = " ".join(str(x) for x in in_dirs)
+def _load(context):
+    records, source = fcm_records(context, ("com.microsoft.xboxone.smartglass",))
     messages, parties, presence = [], [], []
-    for in_db_path in in_dirs:
+    for rec in records:
+        ntype = rec.key_values.get("type")
         try:
-            with FcmIterator(in_db_path) as record_iterator:
-                for rec in record_iterator:
-                    if rec.package != "com.microsoft.xboxone.smartglass":
-                        continue
-                    ntype = rec.key_values.get("type")
-                    try:
-                        if ntype == "MESSAGE":
-                            obj = json.loads(rec.key_values["xbl"])
-                            content = _process_payload(json.loads(obj["messagePayload"]))
-                            messages.append((_unix_ms(obj["timestamp"]),
-                                             _to_utc(rec.timestamp), rec.key,
-                                             obj["conversationId"],
-                                             f"{obj['senderGamerTag']} ({obj['senderXuid']})",
-                                             obj.get("text", ""), content))
-                        elif ntype == "partyInvite":
-                            obj = json.loads(rec.key_values["xbl"])["invite_handle"]
-                            if obj.get("type") != "invite":
-                                logfunc(f"Xbox FCM: unknown partyInvite type {obj.get('type')}")
-                                continue
-                            parties.append((_to_utc(rec.timestamp), rec.key,
-                                            f"{obj['inviteInfo']['senderUniqueModernGamertag']} ({obj['senderXuid']})"))
-                        elif ntype == "presence":
-                            presence.append((_to_utc(rec.timestamp), rec.key,
-                                             f"{rec.key_values['gamertag']} ({rec.key_values['xuid']})"))
-                    except (KeyError, ValueError, TypeError) as exc:
-                        logfunc(f"Xbox FCM: could not parse {ntype} record: {exc}")
-        except Exception as exc:  # pylint: disable=W0718
-            logfunc(f"Xbox FCM: error reading {in_db_path}: {exc}")
-    _CACHE[key] = (messages, parties, presence, source)
-    return _CACHE[key]
+            if ntype == "MESSAGE":
+                obj = json.loads(rec.key_values["xbl"])
+                content = _process_payload(json.loads(obj["messagePayload"]))
+                messages.append((rec.timestamp, obj["timestamp"], rec.key, obj["conversationId"],
+                                 f"{obj['senderGamerTag']} ({obj['senderXuid']})",
+                                 obj.get("text", ""), content, rec.user))
+            elif ntype == "partyInvite":
+                obj = json.loads(rec.key_values["xbl"])["invite_handle"]
+                if obj.get("type") != "invite":
+                    logfunc("Xbox FCM: a partyInvite record that is not an invite was not listed")
+                    continue
+                parties.append((rec.timestamp, rec.key,
+                                f"{obj['inviteInfo']['senderUniqueModernGamertag']} ({obj['senderXuid']})",
+                                rec.user))
+            elif ntype == "presence":
+                presence.append((rec.timestamp, rec.key,
+                                 f"{rec.key_values['gamertag']} ({rec.key_values['xuid']})", rec.user))
+        except (AttributeError, KeyError, ValueError, TypeError) as exc:
+            logfunc(f"Xbox FCM: could not parse {ntype} record: {type(exc).__name__}")
+    return messages, parties, presence, source
 
 
 @artifact_processor
 def get_fcm_xbox(context):
-    files_found = context.get_files_found()
-    messages, _parties, _presence, source = _load(files_found)
-    data_headers = (('Message Timestamp', 'datetime'), ('FCM Timestamp', 'datetime'), 'FCM Key',
-                    'Conversation ID', 'Sender', 'Text', 'Content')
+    messages, _parties, _presence, source = _load(context)
+    data_headers = (('FCM Timestamp', 'datetime'), 'Message Time (as stored)', 'FCM Key',
+                    'Conversation ID', 'Sender', 'Text', 'Content', 'Android User')
     return data_headers, messages, source
 
 
 @artifact_processor
 def get_fcm_xbox_party(context):
-    files_found = context.get_files_found()
-    _messages, parties, _presence, source = _load(files_found)
-    data_headers = (('FCM Timestamp', 'datetime'), 'FCM Key', 'Sender')
+    _messages, parties, _presence, source = _load(context)
+    data_headers = (('FCM Timestamp', 'datetime'), 'FCM Key', 'Sender', 'Android User')
     return data_headers, parties, source
 
 
 @artifact_processor
 def get_fcm_xbox_presence(context):
-    files_found = context.get_files_found()
-    _messages, _parties, presence, source = _load(files_found)
-    data_headers = (('FCM Timestamp', 'datetime'), 'FCM Key', 'User')
+    _messages, _parties, presence, source = _load(context)
+    data_headers = (('FCM Timestamp', 'datetime'), 'FCM Key', 'User', 'Android User')
     return data_headers, presence, source

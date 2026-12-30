@@ -4,10 +4,12 @@ __artifacts_v2__ = {
         "description": "Decodes the Google Digital Wellbeing AccountData.pb protobuf file, without a schema.",
         "author": "@ydkhatri, @AlexisBrignoni, Claude",
         "creation_date": "2020-02-25",
-        "last_update_date": "2026-11-07",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Device Activity",
-        "notes": ("One row per distinct AccountData.pb per Android user. The protobuf is decoded with "
+        "notes": ("One row per distinct AccountData.pb per Android user, where the user is read from "
+                  "the path. A copy under a path that is not recognised, such as data_mirror, has a "
+                  "blank user and is reported as its own row. The protobuf is decoded with "
                   "the vendored blackboxprotobuf, without a schema, so fields are named by their field "
                   "numbers and the meaning of each field is not established here. A length-delimited "
                   "value is first tried as a nested message. One that is not a message is shown as "
@@ -67,6 +69,7 @@ def _readable(value):
 @artifact_processor
 def get_wellbeingaccount(context):
     data_list = []
+    data_list_html = []
     source_paths = []
     seen = set()
     for file_found in sorted(str(path) for path in context.get_files_found()):
@@ -84,10 +87,10 @@ def get_wellbeingaccount(context):
             continue
         content = _readable(message)
         pretty = json.dumps(content, indent=4, sort_keys=True, ensure_ascii=False)
-        # <br> rather than newlines, so the cell stays on one line in the TSV export.
-        data_list.append((user, '<pre id="json">' + esc(pretty).replace('\n', '<br>') + '</pre>',
-                          json.dumps(content, sort_keys=True, ensure_ascii=False)))
+        compact = json.dumps(content, sort_keys=True, ensure_ascii=False)
+        data_list.append((user, pretty, compact))
+        data_list_html.append((user, '<pre id="json">' + esc(pretty).replace('\n', '<br>') + '</pre>', compact))
         source_paths.append(file_found)
 
     data_headers = ('Android User', 'Protobuf Parsed Data', 'Protobuf Data')
-    return data_headers, data_list, '\n'.join(source_paths)
+    return data_headers, (data_list, data_list_html), '\n'.join(source_paths)

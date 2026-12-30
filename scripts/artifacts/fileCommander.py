@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Entries in File Commander's recycle bin store (TrashBin.db), with the original name and location recorded for each",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -40,7 +40,7 @@ __artifacts_v2__ = {
         "description": "Rows of the bookmarks table in File Commander's bookmarks.db",
         "author": "@AlexisBrignoni, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-09-06",
-        "last_update_date": "2026-12-10",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Cloud & Files",
         "sample_data": {
@@ -72,7 +72,7 @@ __artifacts_v2__ = {
 import os
 
 from scripts.ilapfuncs import artifact_processor, get_sqlite_db_records
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import android_user, unique_files
 
 TRASH_DB = 'databases/TrashBin.db'
 BOOKMARKS_DB = 'databases/bookmarks.db'
@@ -114,13 +114,13 @@ def file_commander_recycle_bin(context):
         for r in records:
             data_list.append((r[0], r[1] or '', r[2] or '', r[3] or '',
                               _join(r[4], r[5], r[3]),
-                              context.get_relative_path(db_path)))
+                              android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
         ('Entry ID', 'number'), 'Original Name', 'Original Location', 'Name In Trash',
-        'Trash Path (built)', 'Source File')
+        'Trash Path (built)', 'Android User')
     return data_headers, data_list, '\n'.join(sources)
 
 
@@ -135,11 +135,11 @@ def file_commander_favorites(context):
         records = get_sqlite_db_records(db_path, query)
         for r in records:
             data_list.append(('' if r[0] is None else r[0], r[1] or '', r[2] or '', r[3] or '', r[4], r[5],
-                              r[6], r[7], r[8], r[9], context.get_relative_path(db_path)))
+                              r[6], r[7], r[8], r[9], android_user(context.get_relative_path(db_path))))
         if records and db_path not in sources:
             sources.append(db_path)
 
     data_headers = (
         'Time (as stored)', 'Name', 'URI', 'Extension', 'Is Directory', 'Size',
-        'Is Shared', 'Is Synced', 'Available Offline', 'User Deleted', 'Source File')
+        'Is Shared', 'Is Synced', 'Available Offline', 'User Deleted', 'Android User')
     return data_headers, data_list, '\n'.join(sources)

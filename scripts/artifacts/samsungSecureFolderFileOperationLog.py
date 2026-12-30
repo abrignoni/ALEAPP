@@ -57,7 +57,7 @@ __artifacts_v2__ = {
             "result message 1 item moved., destination container 150, the user 150 Download folder, "
             "launch application MyFiles and result SUCCESS. On the known data this log named the file "
             "moved and the folder it came from. The user 150 MediaStore also holds a row for the file "
-            "at its destination path (Emulated Storage Metadata artifacts), and the Samsung Secure "
+            "at its destination path (Emulated Storage Metadata - Files), and the Samsung Secure "
             "Folder - History Log artifact gives the destination folder, a source folder it derives, "
             "and the count. A move out of the Secure Folder, a failed move, more than one file, a "
             "copy and a message that continues on a second line are not exercised. On the other "

@@ -104,10 +104,14 @@ __artifacts_v2__ = {
                        "direction, content type and the text of text messages.",
         "author": "@prcharan592",
         "creation_date": "2026-12-18",
-        "last_update_date": "2026-12-18",
+        "last_update_date": "2026-12-24",
         "requirements": "pycryptodome",
         "category": "Messaging",
-        "notes": ('Each account folder\'s td.binlog is decrypted with TDLib\'s built-in key ("cucumber"), which TDLib '
+        "notes": ("Original Message Sent is the date in the forward information, which TDLib describes as when the "
+                 "message was originally sent "
+                 "(https://github.com/tdlib/td/blob/efc8bd090f5e26358dab9019714202c79ce5723e/td/generate/scheme/td_api.tl#L3794-L3800). "
+                 "It is not when it was forwarded. "
+                 'Each account folder\'s td.binlog is decrypted with TDLib\'s built-in key ("cucumber"), which TDLib '
                   'uses because Telegram X sets no key; db.sqlite is then decrypted with the sqlite_key the binlog '
                   'holds, and its -wal is replayed. A decrypted copy is written under the report folder '
                   "(telegram_x_decrypted) and read from there; the evidence is not changed. The binlog's events are "
@@ -1147,7 +1151,7 @@ def telegram_x_messages(context):
                 'are not listed')
     if no_chat:
         logfunc(f'Telegram X: {no_chat} message record(s) have no chat identifier and are not listed')
-    data_headers = (('Date', 'datetime'), ('Edited', 'datetime'), ('Forward Date', 'datetime'), 'Direction',
+    data_headers = (('Date', 'datetime'), ('Edited', 'datetime'), ('Original Message Sent', 'datetime'), 'Direction',
                     'Sender Name', 'Chat Name', 'Text', 'Account Folder', 'Android User', 'Chat ID', 'Chat Type',
                     'Message ID', 'Sender ID', 'Content Type', 'Forwarded From', 'Author Signature', 'Pinned',
                     'Send Failed', 'Decoding Note', 'Thread')

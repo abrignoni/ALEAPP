@@ -10,6 +10,8 @@ route KML for the examiner to open in their own mapping tool.
 import io
 import math
 
+from scripts.utf16_halves import storable
+
 try:
     from PIL import Image, ImageDraw, ImageFont
 except ImportError:  # pragma: no cover - Pillow is a project dependency
@@ -159,7 +161,7 @@ def build_track_kml(coords, name='Route'):
     except ImportError:  # pragma: no cover - simplekml is a project dependency
         return b''
     kml = simplekml.Kml()
-    line = kml.newlinestring(name=name, coords=[(lon, lat) for lat, lon in pts])
+    line = kml.newlinestring(name=storable(name), coords=[(lon, lat) for lat, lon in pts])
     line.style.linestyle.width = 3
     line.style.linestyle.color = simplekml.Color.blue
     return kml.kml().encode('utf-8')

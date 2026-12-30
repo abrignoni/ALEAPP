@@ -130,7 +130,7 @@ class GalleryVaultAccountProfileTest(unittest.TestCase):
         headers, rows, source_path = self._run()
 
         self.assertEqual(headers, ('Android User', 'Name', 'Value'))
-        self.assertEqual(len(rows), 16, 'expected 8 rows for each of the two users')
+        self.assertEqual(len(rows), 14, 'expected 7 rows for each of the two users')
         by_user = self._by_user(rows)
         self.assertEqual(set(by_user), {'0', '10'})
 
@@ -141,7 +141,8 @@ class GalleryVaultAccountProfileTest(unittest.TestCase):
         self.assertEqual(by_user['0']['Account ID'], USER0['id'])
         self.assertEqual(by_user['0']['Account Name'], 'Zero')
         self.assertEqual(by_user['0']['OAuth Provider'], 'google')
-        self.assertEqual(by_user['0']['Account Token'], '0000token0000')
+        # The token field is not reported; it is a sign-in credential.
+        self.assertNotIn('Account Token', by_user['0'])
         self.assertEqual(by_user['10']['Account Email'], USER10['email'])
         self.assertEqual(by_user['10']['Account ID'], USER10['id'])
         self.assertEqual(by_user['10']['Account Name'], 'Ten')
@@ -162,7 +163,7 @@ class GalleryVaultAccountProfileTest(unittest.TestCase):
         _headers, rows, _source_path = self._run()
         by_user = self._by_user(rows)
         self.assertEqual(set(by_user), {'0'})
-        self.assertEqual(len(rows), 8)
+        self.assertEqual(len(rows), 7)
         self.assertEqual(by_user['0']['Account Email'], USER0['email'])
 
     def test_duplicate_storage_views_collapse(self):
@@ -170,7 +171,7 @@ class GalleryVaultAccountProfileTest(unittest.TestCase):
         for view in ('data/data', 'data/user/0', 'data_mirror/data_ce/null/0'):
             self._add_account(view, USER0)
         _headers, rows, source_path = self._run()
-        self.assertEqual(len(rows), 8, 'the three storage views of one container must collapse')
+        self.assertEqual(len(rows), 7, 'the three storage views of one container must collapse')
         self.assertEqual(self._by_user(rows)['0']['Account Email'], USER0['email'])
         # Only the kept copy of each file is cited.
         self.assertEqual(len(source_path.split('\n')), 2)

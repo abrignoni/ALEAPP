@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "Device administrator and profile owner registrations by Android user",
         "author": "@G33KF, Claude, @AlexisBrignoni, Codex",
         "creation_date": "2026-10-30",
-        "last_update_date": "2026-12-12",
+        "last_update_date": "2026-12-29",
         "requirements": "none",
         "category": "Installed Apps",
         "notes": "Android stores device administrators in device_policies.xml under policies/admin. "
@@ -14,7 +14,13 @@ __artifacts_v2__ = {
                  "directly under system belongs to user 0. A registration does not show when the app used "
                  "a policy. This report excludes device_owner_2.xml. The layout follows DevicePolicyData "
                  "and OwnersData in AOSP android-14.0.0_r1. The cookbook_a11 files were XML and the "
-                 "samsung_a166u_a16_known_20261117 files were Android binary XML (ABX).",
+                 "samsung_a166u_a16_known_20261117 files were Android binary XML (ABX). "
+                 "An unpublished community report says that turning on Family Link parental controls for a "
+                 "child account on a test device added an admin named com.google.android.gms.supervision/"
+                 "com.google.android.gms.kids.account.receiver.ProfileOwnerReceiver to the "
+                 "device_policies.xml directly under system. The report did not give the Android version or "
+                 "the device model, and it has not been verified for this artifact. This entry alone does "
+                 "not establish that Family Link is active, and its absence does not establish that it is not.",
         "paths": ('*/system/device_policies.xml', '*/system/users/*/device_policies.xml',
                   '*/system/users/*/profile_owner.xml'),
         "output_types": ['html', 'tsv', 'lava'],

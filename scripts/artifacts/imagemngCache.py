@@ -1,10 +1,10 @@
 __artifacts_v2__ = {
     "get_imagemngCache": {
         "name": "Image Manager Cache",
-        "description": "Files from app image_manager_disk_cache (Glide) directories and files with a .cnt extension, reported whatever their content. On samsungs20_a13, 2,016 of the 2,109 .cnt files carried an image signature",
+        "description": "Files from app image_manager_disk_cache (Glide) directories, from the imo_glide folder of the IMO app and files with a .cnt extension, reported whatever their content. On samsungs20_a13, 2,016 of the 2,109 .cnt files carried an image signature",
         "author": "@abrignoni, @AlexisBrignoni, Codex",
         "creation_date": "2022-03-05",
-        "last_update_date": "2026-11-23",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "App Data Stores",
         "notes": "Timestamp Modified is the modification time the tool reads from the input for the file as a "
@@ -21,13 +21,19 @@ __artifacts_v2__ = {
                  "Timestamp Modified is the time the operating system reports for that file on the examiner's "
                  "machine, including any conversion it applied, and whatever copied the file there may have "
                  "set it. The staged copy's own time is not reported. What event sets the modification time of"
-                 " a cache file is not established here. The second path pattern matches a file with a .cnt "
-                 "extension in any folder of the extraction. Rows are not filtered by content: each file's "
+                 " a cache file is not established here. A .cnt file is matched "
+                 "in any folder of the extraction. Rows are not filtered by content: each file's "
                  "type is read to display it, and a file that is not an image is still reported. On "
                  "samsungs20_a13, of the 2,109 .cnt files, 2,016 carried an image signature, 11 a font header "
-                 "and 82 neither. Reference: Glide, 'DiskCache.Factory.DEFAULT_DISK_CACHE_DIR', "
+                 "and 82 neither. "
+                 "The IMO app (com.imo.android.imous) keeps image files under files/imo_glide, named the "
+                 "way Glide's DiskLruCache names its cache files. A file there "
+                 "does not say what it came from. Reference: Glide, 'DiskCache.Factory.DEFAULT_DISK_CACHE_DIR', "
                  "https://github.com/bumptech/glide/blob/36a7b2ecd75d84c86d4238240193ecd5e48d69ce/library/src/main/java/com/bumptech/glide/load/engine/cache/DiskCache.java",
-        "paths": ('*/cache/image_manager_disk_cache/*.*', '*/*.cnt'),
+        "paths": ('*/cache/image_manager_disk_cache/*.*',
+                  '*/com.imo.android.imous/files/imo_glide/*.*',
+                  '*/com.imo.android.imoim/files/imo_glide/*.*',
+                  '*/*.cnt'),
         "output_types": "standard",
         "artifact_icon": "photo",
         "sample_data": {
@@ -35,7 +41,7 @@ __artifacts_v2__ = {
             "galaxys10_a10": "Android 10 | 1140 rows",
             "hc_pixel8pro_a16": "Android 16 | 1219 rows",
             "kevin_pocox7_a15": "Android 15 | 19294 rows",
-            "pixel7a_a14": "Android 14 | 6018 rows",
+            "pixel7a_a14": "Android 14 | 6076 rows (58 under imo_glide)",
             "samsunga53_a14": "Android 14 | 2348 rows",
             "samsungs20_a13": "Android 13 | 3164 rows",
             "sharon_a14": "Android 14 | 2597 rows",

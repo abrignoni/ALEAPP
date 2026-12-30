@@ -5,14 +5,20 @@ __artifacts_v2__ = {
         "description": "Rows of topic_messages in dynamite.db joined to Groups and users; a message whose group or creator is not in those tables is not reported. Messages and earlier message text another state in the write-ahead log holds and the current state does not are reported too. Direction is derived, not stored: Outgoing when the creator id equals the user id of the account e-mail named in the database path, Incoming otherwise, and blank when that account cannot be resolved.",
         "author": "Josh Hickman & Alexis Brignoni",
         "creation_date": "2021-02-05",
-        "last_update_date": "2026-10-26",
+        "last_update_date": "2026-12-24",
         "requirements": "blackboxprotobuf",
         "category": "Messaging",
         "notes": "Record Origin. Live rows come from a normal read of the query. A message is the unique index of topic_messages on (group_id, topic_id, id), not row_id: on hickman_a13 12 of 39 messages held a different row_id in different states. A Recovered row is a message another state in the database's write-ahead log holds and the current topic_messages table does not. An Earlier version row is a non-empty text_body another state held for a message whose current text_body differs, one row per distinct text. A row whose message and text the current state still holds is not reported again. The whole query is run in each state, so a Recovered or Earlier version row's sender and conversation come from the same state as its text. Recovery Method and Recovery Location are filled in only on those rows. Why a message is absent or its text changed is not established here. States are read by scripts/sqlite_wal.py: each readable earlier committed state of the log's current generation (state n is the database after the first n committed transactions, and state 0 the database file without its log; states the reader cannot rebuild exactly are skipped and counted in the run log), the previous generation's left-over frames where its checks pass, and frames after the last commit where SQLite's quick_check passes. Each row is reported as the newest committed state holding it stored it, else the previous generation's newest left-over commit, else the frames after the last commit. Recovery Location names the committed states the row was read in, with their first and last numbers, and the previous log generation with the first and last numbers of its left-over commits; for a row read only after the last commit it names the log's frames after the last commit. Recovery Method is WAL committed states, or WAL uncommitted frames for a row read only after the last commit. On pixel7a_a14 the reader read 4 of the previous generation's 17 left-over commits and no row came from them. No row on the tested images or in the unit test went through the previous-generation or uncommitted-frame wording of Recovery Method and Recovery Location. "
                  "On the tested images no Recovered or Earlier version row was returned, so Record "
                  "Origin held Live on every row and Recovery Method and Recovery Location were empty "
                  "on every row. The Recovered and Earlier version paths are exercised by a unit test "
-                 "and by the same code in iLEAPP's Google Chat artifact, not by these images.",
+                 "(admin/test/scripts/test_wal_recovery_paths.py) and by the same code in iLEAPP's Google Chat artifact, not by these images. "
+                 "Source File names the dynamite.db a row came from. The Gmail "
+                 "(com.google.android.gm) and Google Chat (com.google.android.apps.dynamite) "
+                 "packages can each hold a store for one account. The located-at line names "
+                 "every dynamite.db the artifact opened, including one that gave no rows. "
+                 "On hickman_a13, pixel7a_a14 and samsunga53_a14 both packages' stores are "
+                 "listed and every row came from the Google Chat package's store.",
         "paths": ('*/com.google.android.gm/databases/user_accounts/*/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/dynamite.db*',
                   '*/com.google.android.apps.dynamite/databases/user_accounts/*/dynamite.db*'),
@@ -104,7 +110,7 @@ __artifacts_v2__ = {
         "description": "Rows of the Groups table in dynamite.db with the creator's name from the users table. A group whose creator is not in users is not reported.",
         "author": "Josh Hickman & Alexis Brignoni",
         "creation_date": "2021-02-05",
-        "last_update_date": "2021-02-05",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "",
@@ -131,7 +137,7 @@ __artifacts_v2__ = {
         "description": "Google Chat draft messages (dynamite.db)",
         "author": "Josh Hickman & Alexis Brignoni",
         "creation_date": "2021-02-05",
-        "last_update_date": "2021-02-05",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "",
@@ -158,7 +164,7 @@ __artifacts_v2__ = {
         "description": "Google Chat users (dynamite.db)",
         "author": "Josh Hickman & Alexis Brignoni",
         "creation_date": "2021-02-05",
-        "last_update_date": "2021-02-05",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
         "notes": "",
@@ -406,8 +412,8 @@ def _rows_in_log(db_file, query, text_index, live_texts):
 def get_googleChat(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
-    for source_path in _dbs(files_found):
+    sources = _dbs(files_found)
+    for source_path in sources:
         query = '''
             SELECT topic_messages.create_time, Groups.name, users.name, topic_messages.text_body,
                    topic_messages.annotation, topic_messages.group_id, topic_messages.creator_id,
@@ -442,15 +448,15 @@ def get_googleChat(context):
                     'Record Origin', 'Meeting Code', 'Meeting URL', 'Meeting Sender',
                     'Meeting Sender Profile Pic URL', 'Filename', 'File Type', 'Width', 'Height',
                     'Source File', 'Group ID', 'Recovery Method', 'Recovery Location')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def get_googleChat_groups(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
-    for source_path in _dbs(files_found):
+    sources = _dbs(files_found)
+    for source_path in sources:
         rows = _run(source_path, '''
             SELECT Groups.create_time, Groups.name, users.name, Groups.last_view_time
             FROM Groups
@@ -462,15 +468,15 @@ def get_googleChat_groups(context):
 
     data_headers = (('Group Created Time', 'datetime'), 'Group Name', 'Group Creator',
                     ('Group Last Viewed', 'datetime'), 'Source File')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def get_googleChat_drafts(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
-    for source_path in _dbs(files_found):
+    sources = _dbs(files_found)
+    for source_path in sources:
         rows = _run(source_path, '''
             SELECT drafts.group_id, drafts.topic_id, drafts.text, Groups.name, drafts.group_type
             FROM drafts
@@ -480,15 +486,15 @@ def get_googleChat_drafts(context):
             data_list.append((r[0], r[1], r[2], r[3], r[4], Context.get_relative_path(source_path)))
 
     data_headers = ('Group ID', 'Topic ID', 'Message', 'Group Name', 'Group Type', 'Source File')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor
 def get_googleChat_users(context):
     files_found = unique_files(context)
     data_list = []
-    source_path = ''
-    for source_path in _dbs(files_found):
+    sources = _dbs(files_found)
+    for source_path in sources:
         rows = _run(source_path, '''
             SELECT last_updated_time_micros, user_id, name, email, avatar_url, dasher_customer_id
             FROM users
@@ -498,7 +504,7 @@ def get_googleChat_users(context):
 
     data_headers = (('Last Updated Time', 'datetime'), 'User ID', 'Name', 'Email', 'Avatar URL',
                     'Dasher Customer ID', 'Source File')
-    return data_headers, data_list, source_path
+    return data_headers, data_list, '\n'.join(sources)
 
 
 @artifact_processor

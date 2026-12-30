@@ -19,11 +19,14 @@ from scripts.raw_image import FileSeekerRaw, cli_raw_input, input_text, logical_
 from scripts.ilapfuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.html_safe import esc
 from leapp_functions.app.output import validate_output_folder_available
+from leapp_functions.app.platform import full_path, long_path, short_path
 from leapp_functions import leapp
+from leapp_functions.app import heic_check
 from scripts.version_info import check_runtime_dependencies
 from time import process_time, gmtime, strftime, perf_counter
 from scripts.lavafuncs import *  # pylint: disable=wildcard-import,unused-wildcard-import
 from scripts.context import Context
+from scripts.utf16_halves import HALVES
 from scripts import signal_backup
 
 # How many of the slowest artifacts to list at the end of a run. Enough to show a
@@ -68,7 +71,7 @@ def validate_args(args):
     if not output_folder_valid:
         raise argparse.ArgumentError(None, output_folder_error)
 
-    if args.t in ('file', 'ram') and not os.path.isfile(os.path.abspath(args.input_path)):
+    if args.t in ('file', 'ram') and not os.path.isfile(args.input_path):
         raise argparse.ArgumentError(None, f'INPUT path \'{args.input_path}\' is not a file. Type "{args.t}" requires a '
                                            f'single file input. Run the program again.')
 
@@ -279,7 +282,7 @@ def main():
 
     args = parser.parse_args()
     # -i takes one path, or with -t raw the several images of a RAID set
-    args.input_paths = list(args.input_path or [])
+    args.input_paths = [full_path(path) for path in args.input_path or []]
     args.input_path = args.input_paths[0] if args.input_paths else None
     if args.html_row_limit < 0:
         parser.error('--html_row_limit must be 0 or a positive number of rows')
@@ -410,10 +413,11 @@ def main():
     custom_output_folder = args.custom_output_folder
 
     # Android file system extractions contain paths > 260 char, which causes problems
-    # This fixes the problem by prefixing \\?\ on each windows path.
+    # This fixes the problem by prefixing \\?\ (\\?\UNC\ for a share) on each windows path.
     if is_platform_windows():
-        if input_path[1] == ':' and extracttype =='fs': input_path = '\\\\?\\' + input_path.replace('/', '\\')
-        if output_path[1] == ':': output_path = '\\\\?\\' + output_path.replace('/', '\\')
+        if extracttype == 'fs':
+            input_path = long_path(input_path)
+        output_path = long_path(output_path)
 
     # An encrypted image opens only with what locked it, and a BitLocker, APFS or LUKS
     # volume in an image with its own key: from a file, an environment variable or the options
@@ -448,6 +452,8 @@ def main():
     except ValueError as exc:
         print(exc)
         sys.exit(1)
+
+    heic_check.start(heic_check.print_steps)
 
     out_params = OutputParameters(output_path, custom_output_folder)
     Context.set_output_params(out_params)
@@ -497,6 +503,81 @@ def staged_file_record(seeker, staged, file_info, hash_files):
             return None, kind
         file_info.sha256 = digest.hexdigest()
     return file_info.sha256, kind
+
+
+class FilesFoundLog:
+    """Records what each search staged, for the artifact it was made for: in ProcessedFilesLog,
+    in LAVA's file list and, when files are hashed, in the list of hashes.
+
+    An artifact can also search for files itself while it runs. follow_artifact_searches()
+    has those recorded as they are staged, before the artifact gets them to open. Only the
+    ones that find something are: an artifact may look for many names and expect few."""
+
+    def __init__(self, seeker, log, hashes, hash_files):
+        self.seeker = seeker
+        self.search = seeker.search
+        self.log = log
+        self.hashes = hashes
+        self.hash_files = hash_files
+        self.hash_counts = {}
+        self.plugin = None              # the artifact running; None records no search
+        self.pattern_id = 0
+        self.recorded = {}              # id: FileInfo, kept so that no id is used twice
+        self.listed = {}                # {pattern: paths listed} of the artifact running
+
+    def follow_artifact_searches(self):
+        self.seeker.search = self._artifact_search
+
+    def artifact_starts(self, plugin):
+        self.plugin = plugin
+        self.listed = {}
+
+    def artifacts_done(self):
+        self.plugin = None
+
+    def _artifact_search(self, filepattern, *args, **kwargs):
+        found = self.search(filepattern, *args, **kwargs)
+        if found and self.plugin is not None:
+            # one path with return_on_first_hit, or else a list of them
+            paths = [found] if isinstance(found, str) else found
+            listed = self.listed.setdefault(filepattern, set())
+            new = [path for path in paths if path not in listed]
+            if new:
+                listed.update(new)
+                self.add(self.plugin, filepattern, new, "found by the artifact's own search for")
+        return found
+
+    def add(self, plugin, pattern, found, how='for regex'):
+        """ Records one search of an artifact and the files it found, if any. """
+        self.pattern_id += 1
+        lava_insert_sqlite_artifact_search_pattern(
+            self.pattern_id, plugin.module_name, plugin.name, pattern)
+        if not found:
+            self.log.write(f'<ul><li>No file found for regex <i>{esc(pattern)}</i></li></ul>')
+            return
+        self.log.write(f'<ul><li>{len(found)} {"files" if len(found) > 1 else "file"} {how} '
+                       f'<i>{esc(pattern)}</i> located at:')
+        for path in found:
+            # Strip \\?\ only for log display; file_infos is keyed with the
+            # original long-path form on Windows.
+            display_path = short_path(path)
+            self.log.write(f'<ul><li>{esc(Context.get_relative_path(display_path))}</li></ul>')
+            file_info = self.seeker.file_infos.get(path)
+            if file_info:
+                self._add_file(path, file_info)
+                lava_insert_sqlite_artifact_link_pattern_to_file(self.pattern_id, id(file_info))
+        self.log.write('</li></ul>')
+
+    def _add_file(self, path, file_info):
+        if id(file_info) in self.recorded:
+            return
+        digest, kind = staged_file_record(self.seeker, path, file_info, self.hash_files)
+        lava_insert_sqlite_file_path(id(file_info), file_info.source_path, digest, kind,
+                                     staged_time_values(file_info) if self.hash_files else None)
+        if self.hashes is not None:
+            self.hashes.write(staged_files_tsv_line(file_info, kind, digest))
+            self.hash_counts[digest is not None] = self.hash_counts.get(digest is not None, 0) + 1
+        self.recorded[id(file_info)] = file_info
 
 
 @screen_log_session
@@ -564,7 +645,8 @@ def crunch_artifacts(
         if profile_filename:
             logfunc(f'  Profile: {profile_filename}')
         logfunc(f'  Artifact categories to parse: {selected_count:,}')
-        input_path = input_text(input_path, found_members)
+        # From here on it is only shown: the seeker has its own.
+        input_path = short_path(input_text(input_path, found_members))
         logfunc(f'  Input: {input_path}')
         hashes = None
         if hash_files:
@@ -575,19 +657,18 @@ def crunch_artifacts(
             tsv_folder = os.path.join(out_params.output_folder_base, '_TSV Exports')
             os.makedirs(tsv_folder, exist_ok=True)
             hashes = open(os.path.join(tsv_folder, '_Staged files SHA-256.tsv'), 'w',
-                          encoding='utf8', newline='')
+                          encoding='utf8', errors=HALVES, newline='')
             hashes.write(STAGED_FILES_TSV_HEADER)
             lava_add_file_path_columns(STAGED_TIME_SQL_COLUMNS)
-        hash_counts = {}
         logfunc('\n--------------------------------------------------------------------------------------')
 
-        log = open(os.path.join(out_params.output_folder_base, '_HTML', '_Script_Logs', 'ProcessedFilesLog.html'), 'w+', encoding='utf8')
+        log = open(os.path.join(out_params.output_folder_base, '_HTML', '_Script_Logs', 'ProcessedFilesLog.html'), 'w+', encoding='utf8', errors=HALVES)
         log.write(f'Extraction/Path selected: {esc(input_path)}<br><br>')
         
         plugin_run_times = []
         stopped_note = ''
-        artifact_search_pattern_id = 0
-        file_path_ids = set()
+        files_log = FilesFoundLog(seeker, log, hashes, hash_files)
+        files_log.follow_artifact_searches()
         # usagestatsVersion is added before the artifacts chosen, which alone are numbered, as
         # in the window
         added_first = len(plugins) - selected_count
@@ -620,39 +701,11 @@ def crunch_artifacts(
             found_already = set()
             log.write(f'<b>For {esc(plugin.name)} module</b>')
             for artifact_search_regex in search_regexes:
-                artifact_search_pattern_id += 1
-                lava_insert_sqlite_artifact_search_pattern(
-                    artifact_search_pattern_id, plugin.module_name, plugin.name, artifact_search_regex)
-                pattern_already_searched = artifact_search_regex in seeker.searched
-                found = seeker.search(artifact_search_regex)
-                if not found:
-                    log.write(f'<ul><li>No file found for regex <i>{esc(artifact_search_regex)}</i></li></ul>')
-                else:
-                    log.write(f'<ul><li>{len(found)} {"files" if len(found) > 1 else "file"} for regex <i>{esc(artifact_search_regex)}</i> located at:')
-                    for pathh in found:
-                        # Strip \\?\ only for log display; file_infos is keyed with the
-                        # original long-path form on Windows.
-                        display_path = pathh[4:] if pathh.startswith('\\\\?\\') else pathh
-                        log.write(f'<ul><li>{esc(Context.get_relative_path(display_path))}</li></ul>')
-                        if seeker.file_infos.get(pathh):
-                            file_path_id = id(seeker.file_infos.get(pathh))
-                            if not pattern_already_searched and file_path_id not in file_path_ids:
-                                file_info = seeker.file_infos.get(pathh)
-                                digest, kind = staged_file_record(seeker, pathh, file_info,
-                                                                  hash_files)
-                                lava_insert_sqlite_file_path(file_path_id, file_info.source_path,
-                                                             digest, kind,
-                                                             staged_time_values(file_info) if hash_files else None)
-                                if hashes is not None:
-                                    hashes.write(staged_files_tsv_line(file_info, kind, digest))
-                                    hash_counts[digest is not None] = \
-                                        hash_counts.get(digest is not None, 0) + 1
-                                file_path_ids.add(file_path_id)
-                            lava_insert_sqlite_artifact_link_pattern_to_file(artifact_search_pattern_id, file_path_id)
-                    log.write('</li></ul>')
-                    # a file two of the artifact's patterns match is handed to it once
-                    files_found.extend(path for path in found if path not in found_already)
-                    found_already.update(found)
+                found = files_log.search(artifact_search_regex)
+                files_log.add(plugin, artifact_search_regex, found)
+                # a file two of the artifact's patterns match is handed to it once
+                files_found.extend(path for path in found if path not in found_already)
+                found_already.update(found)
             if files_found:
                 category_folder = os.path.join(out_params.output_folder_base, '_HTML',
                                                sanitize_report_name(plugin.category, 'category'))
@@ -665,6 +718,7 @@ def crunch_artifacts(
                         lava_add_module(plugin.module_name, "Error", len(files_found), plugin.name)
                         continue  # cannot do work
                 try:
+                    files_log.artifact_starts(plugin)
                     plugin.method(files_found, category_folder, seeker, wrap_text)
                     lava_commit()
                 except Exception as ex:  # pylint: disable=broad-exception-caught
@@ -689,11 +743,12 @@ def crunch_artifacts(
             log.flush()
         if not GuiWindow.stopped:
             GuiWindow.SetProgressBar(len(plugins), len(plugins))
+        files_log.artifacts_done()
         log.close()
         if hashes is not None:
             hashes.close()
-            logfunc(f'Staged files hashed: {hash_counts.get(True, 0):,}; recorded without a '
-                    f'digest (folders, links): {hash_counts.get(False, 0):,}')
+            logfunc(f'Staged files hashed: {files_log.hash_counts.get(True, 0):,}; recorded without a '
+                    f'digest (folders, links): {files_log.hash_counts.get(False, 0):,}')
 
         write_device_info()
         logfunc('')
@@ -707,6 +762,7 @@ def crunch_artifacts(
         run_time_HMS = strftime('%H:%M:%S', gmtime(run_time_secs))
         logfunc("Run time (wall clock) = {}".format(run_time_HMS))
         GuiWindow.run_time = run_time_HMS
+        GuiWindow.losses = seeker.losses
 
         # Filtered on the rounded value so the list holds exactly what the per-artifact
         # lines showed as 1.0s or more, with no artifact visible above the cut but missing here.
@@ -720,21 +776,24 @@ def crunch_artifacts(
 
         logfunc('')
         logfunc('Report generation started.')
-        # What is shown goes without the \\?\ prefix added to the input and output paths. The
-        # output folder itself keeps it to the end of the run: on Windows its files can pass
-        # 260 characters, which only the prefix opens.
-        if is_platform_windows():
-            if input_path.startswith('\\\\?\\'):
-                input_path = input_path[4:]
-        
+        # The output folder keeps the \\?\ prefix to the end of the run: on Windows its files can
+        # pass 260 characters, which only the prefix opens. What is shown goes without it.
         report.generate_report(out_params.output_folder_base, run_time_secs, run_time_HMS,
                                extracttype, input_path, casedata, profile_filename, icons,
-                               stopped_note)
+                               stopped_note, seeker.losses)
         logfunc('Report generation Completed.')
 
         logfunc('')
-        report_location = out_params.output_folder_base.removeprefix('\\\\?\\')
+        report_location = short_path(out_params.output_folder_base)
         logfunc(f'Report location: {report_location}')
+        for loss in seeker.losses:
+            logfunc(f'{loss} The lines above name them.')
+        if GuiWindow.heic_in_part:
+            logfunc(f'HEIC photos shown only in part: {GuiWindow.heic_in_part:,}. '
+                    'The missing parts are striped.')
+        if GuiWindow.heic_not_converted:
+            logfunc('HEIC photos that could not be converted: '
+                    f'{GuiWindow.heic_not_converted:,}. The report links the originals.')
 
         return True
     finally:

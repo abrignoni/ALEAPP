@@ -17,11 +17,14 @@ from scripts.html_parts import nav_bar_script, nav_bar_script_footer, \
     body_sidebar_dynamic_data_placeholder
 from scripts.ilapfuncs import logfunc, html_tables_held_back
 import scripts.artifact_report as artifact_report
+from scripts.utf16_halves import HALVES
 from scripts.version_info import aleapp_contributors
 
 from leapp_functions.data_sources.text_files import get_txt_file_content
 from leapp_functions.data_sources.json_files import get_json_file_content
 from leapp_functions import leapp
+from leapp_functions.app.platform import short_path
+from leapp_functions.catalog import CATALOG_TEXT, CATALOG_WEBSITE, catalog_note
 
 
 def get_tabler_icon_names():
@@ -32,11 +35,12 @@ def get_tabler_icon_names():
 
 
 def generate_report(reportfolderbase, time_in_secs, time_hms, extraction_type, image_input_path,
-                    casedata, profile_filename, icons, stopped_note=''):
+                    casedata, profile_filename, icons, stopped_note='', losses=()):
     """
     Builds the full HTML report by assembling sidebar navigation from .temphtml artifact files,
     writing final .html pages, and generating the index.html summary page.
     stopped_note says why the run left artifacts unparsed, when it did.
+    losses says what of the evidence could not be read or written, a sentence each.
     """
 
     tabler_icon_names = get_tabler_icon_names()
@@ -136,7 +140,7 @@ def generate_report(reportfolderbase, time_in_secs, time_hms, extraction_type, i
 
     # Create index.html's page content
     create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type, image_input_path,
-                      nav_list_data, casedata, profile_filename, stopped_note)
+                      nav_list_data, casedata, profile_filename, stopped_note, losses)
     elements_folder = os.path.join(reportfolderbase, '_HTML', '_elements')
     __location__ = os.path.dirname(os.path.abspath(__file__))
 
@@ -165,7 +169,8 @@ INDEX_TAB_PATHS_PER_PATTERN = 200  # paths kept per search pattern in a summaris
 _ARTIFACT_BLOCK = re.compile(r'<b>For (.*?) module</b>(.*?)(?=<b>For |\Z)', re.S)
 _PATTERN_BLOCK = re.compile(
     r'<ul><li>(?:No file found for regex <i>(.*?)</i>'
-    r'|(\d+) files? for regex <i>(.*?)</i> located at:((?:<ul><li>.*?</li></ul>)*))</li></ul>', re.S)
+    r"|(\d+) files? (for regex|found by the artifact's own search for) "
+    r'<i>(.*?)</i> located at:((?:<ul><li>.*?</li></ul>)*))</li></ul>', re.S)
 _PATH_ITEM = re.compile(r'<ul><li>(.*?)</li></ul>', re.S)
 
 
@@ -205,7 +210,7 @@ def processed_files_tab_content(path):
     for block in _ARTIFACT_BLOCK.finditer(text):
         out.append(f'<b>For {block.group(1)} module</b>')
         for pattern in _PATTERN_BLOCK.finditer(block.group(2)):
-            missing, count, regex, items = pattern.groups()
+            missing, count, how, regex, items = pattern.groups()
             if missing is not None:
                 out.append(f'<ul><li>No file found for regex <i>{missing}</i></li></ul>')
                 continue
@@ -215,7 +220,7 @@ def processed_files_tab_content(path):
             if more:
                 shown += f'<ul><li><i>{more:,} more in the full list</i></li></ul>'
             noun = 'file' if count == '1' else 'files'
-            out.append(f'<ul><li>{count} {noun} for regex <i>{regex}</i> located at:{shown}</li></ul>')
+            out.append(f'<ul><li>{count} {noun} {how} <i>{regex}</i> located at:{shown}</li></ul>')
     return ''.join(out)
 
 
@@ -228,7 +233,7 @@ def get_file_content(path):
 
 
 def create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type, image_input_path,
-                      nav_list_data, casedata, profile_filename, stopped_note=''):
+                      nav_list_data, casedata, profile_filename, stopped_note='', losses=()):
     '''Write out the index.html page to the report folder'''
     case_list = []
     agency_logo_mimetype = ''
@@ -238,6 +243,9 @@ def create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type,
         content += (f'<div class="note note-warning mb-4"><b>Incomplete report.</b> '
                     f'{html.escape(stopped_note)} An artifact missing from this report may still '
                     f'have data in the extraction.</div>')
+    if losses:
+        content += ('<div class="note note-warning mb-4"><b>Incomplete report.</b> '
+                    f'{" ".join(losses)} The run log names them.</div>')
     content += """
                    <div class="card bg-white" style="padding: 20px;">
                    <h2 class="card-title">Case Information</h2>
@@ -260,7 +268,7 @@ def create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type,
     case_list += [
         ['Extraction location', image_input_path],
         ['Extraction type', extraction_type],
-        ['Report directory', reportfolderbase.removeprefix('\\\\?\\')],
+        ['Report directory', short_path(reportfolderbase)],
         ['Run time (wall clock)', f'{time_hms} (Total {time_in_secs} seconds)']
     ]
 
@@ -280,6 +288,9 @@ def create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type,
             All dates and times are in UTC unless noted otherwise!
             </p>
         """
+    tab1_content += (f'<p class="mb-0"><a href="{CATALOG_WEBSITE}" target="_blank" '
+                     f'rel="noopener noreferrer">{CATALOG_TEXT}</a><br><small>'
+                     f'{catalog_note("the version that made this report")}</small></p>')
 
     # Get script run log (this will be tab2)
     devinfo_files_path = os.path.join(reportfolderbase, '_HTML', '_Script_Logs', 'DeviceInfo.html')
@@ -309,7 +320,7 @@ def create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type,
 
     html_reportfolderbase = Path(reportfolderbase).joinpath('_HTML')
     html_reportfolderbase.mkdir(exist_ok=True)
-    with html_reportfolderbase.joinpath(filename).open('w', encoding='utf8') as f:
+    with html_reportfolderbase.joinpath(filename).open('w', encoding='utf8', errors=HALVES) as f:
         f.write(page_header.format(page_title))
         f.write(body_start.format(f"{leapp.name} {leapp.version}"))
         f.write(body_sidebar_setup + active_nav_list_data + body_sidebar_trailer)
@@ -329,7 +340,7 @@ def create_index_html(reportfolderbase, time_in_secs, time_hms, extraction_type,
             </head>
         </html>
         """
-    f = open(os.path.join(reportfolderbase, filename), 'w', encoding='utf8')
+    f = open(os.path.join(reportfolderbase, filename), 'w', encoding='utf8', errors=HALVES)
     f.write(redirection)
     f.close()
 

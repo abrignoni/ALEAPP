@@ -4,7 +4,7 @@ __artifacts_v2__ = {
         "description": "GroupMe group information",
         "author": "Josh Hickman (josh@thebinaryhick.blog)",
         "creation_date": "2021-02-01",
-        "last_update_date": "2026-10-19",
+        "last_update_date": "2026-12-24",
         "requirements": "None",
         "category": "Messaging",
         "notes": "Message Count (stored) and Attachment Count (stored) are the counter values held in "
@@ -16,9 +16,11 @@ __artifacts_v2__ = {
                  "the members table is reported with both cells empty; no tested image held such a "
                  "group, and this was exercised on a constructed copy of the pixel7a_a14 database "
                  "with the creator's members row removed. " "Every groupme.db found is read once per storage location: the views of one app "
-                 "directory (data/data, data/user/0, data_mirror) are read once, a second Android "
-                 "user's copy is read as well, and Source File names the database each row came "
-                 "from. The -journal, -wal and -shm files are never opened as the database. On "
+                 "directory (data/data, data/user/0, data_mirror) are read once, and a second Android "
+                 "user's copy is read as well. Android User names the user the store was read "
+                 "from, or the rollback snapshot it sits in, from the storage path; on the tested "
+                 "images the store was found only under user 0. "
+                 "The -journal, -wal and -shm files are never opened as the database. On "
                  "pixel3_a12 the database sits under three views and is read once; no tested image "
                  "holds a second user's copy.",
         "paths": ('*/com.groupme.android/databases/groupme.db*',),
@@ -37,7 +39,7 @@ __artifacts_v2__ = {
         "description": "GroupMe chat information",
         "author": "Josh Hickman (josh@thebinaryhick.blog), @AlexisBrignoni, Codex, Claude",
         "creation_date": "2021-02-01",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "None",
         "category": "Messaging",
         "notes": "Direction is Outgoing when the message's user_id is the logged-in account's user ID and Incoming "
@@ -65,7 +67,8 @@ __artifacts_v2__ = {
                  "followed: on the tested images it held a content:// or file:// address, and its meaning is "
                  "not established. The tested images hold no message with a Video URL and none marked as a "
                  "GIF. "
-                 "Conversation Key is the Android user number from the path, a colon and the Conversation "
+                 "Conversation Key is the user the store was read from (or the rollback snapshot it "
+                 "sits in), a colon and the Conversation "
                  "ID, so two users' chats with the same ID stay apart in LAVA's conversation view. "
                  "Message Deletion Time and Message Deletion Actor (as stored) are the messages table's "
                  "deleted_at and deletion_actor columns. deleted_at is 0 where no deletion timestamp is "
@@ -86,9 +89,10 @@ __artifacts_v2__ = {
                  "has them "
                  "read as NULL, which was exercised on a constructed copy with the two columns dropped "
                  "and not on any tested image. " "Every groupme.db found is read once per storage location: the views of one app "
-                 "directory (data/data, data/user/0, data_mirror) are read once, a second Android "
-                 "user's copy is read as well, and Source File names the database each row came "
-                 "from. The -journal, -wal and -shm files are never opened as the database. On "
+                 "directory (data/data, data/user/0, data_mirror) are read once, and a second Android "
+                 "user's copy is read as well; Conversation Key carries the Android user, so rows from "
+                 "two users stay apart in the conversation view. The -journal, -wal and -shm files are "
+                 "never opened as the database. On "
                  "pixel3_a12 the database sits under three views and is read once; no tested image "
                  "holds a second user's copy.",
         "paths": ('*/com.groupme.android/databases/groupme.db*',
@@ -195,7 +199,7 @@ from pathlib import Path
 
 from scripts.artifacts.FCMQueuedMessagesGroupMe import _RENDITIONS, _java_string_hash_code
 from scripts.artifacts.TorBrowser import _file_times, _utc
-from scripts.artifacts.storagePathViews import android_user, app_folders, canonical_path, snapshot_key, unique_files
+from scripts.artifacts.storagePathViews import android_user, app_folders, canonical_path, snapshot_key, store_user, unique_files
 from scripts.ilapfuncs import (
     artifact_processor, check_in_media, does_table_exist_in_db, get_sqlite_db_records, logfunc, null_absent_columns)
 from scripts.mmkv_parser import MMKVError, read_dict
@@ -325,15 +329,15 @@ def get_groupMe(context):
 
     data_list = []
     for source_path in store_paths:
-        source_file = context.get_relative_path(source_path)
+        user = store_user(context.get_relative_path(source_path))
         for row in get_sqlite_db_records(source_path, query):
             data_list.append((_sec_to_utc(row[0]), row[1], row[2], row[3], row[4], row[5], row[6],
-                              _sec_to_utc(row[7]), _sec_to_utc(row[8]), source_file))
+                              _sec_to_utc(row[7]), _sec_to_utc(row[8]), user))
 
     data_headers = (('Group Creation Time', 'datetime'), 'Group Name', 'Group Type', 'Group Creator', 'Creator Role',
                     'Message Count (stored)', 'Attachment Count (stored)',
                     ('Time of Last Message in Group', 'datetime'), ('Time Group Last Updated', 'datetime'),
-                    'Source File')
+                    'Android User')
     return data_headers, data_list, '\n'.join(store_paths)
 
 
@@ -376,7 +380,7 @@ def get_groupMe_chat(context):
     source_paths = []
     for source_path in store_paths:
         source_file = context.get_relative_path(source_path)
-        user = android_user(source_file)
+        user = store_user(source_file)
         places = _cache_places(context, source_path)
         entries, account_path = accounts.get(_app_folder(context, source_path), ({}, None))
         owner = str(entries.get(ACCOUNT_KEY + 'USER_ID', ''))
@@ -391,7 +395,7 @@ def get_groupMe_chat(context):
             data_list.append((_sec_to_utc(row[0]), _sec_to_utc(row[1]), direction, row[3], row[22] or chats.get(row[21]) or row[21],
                               row[9], _picture(row[10], places, cached), row[2], row[4], row[5], row[6], row[7], row[8], row[10], row[11], row[12],
                               row[13], row[14], row[15], row[16], row[17], row[18],
-                              f'{user}:{row[21]}', row[21], source_file))
+                              f'{user}:{row[21]}', row[21]))
 
     data_headers = (('Message Time', 'datetime'), ('Message Deletion Time', 'datetime'),
                     'Direction', 'Message Sender', 'Conversation', 'Message', ('Picture', 'media'), 'Group Name', 'Message Sender Type',
@@ -399,7 +403,7 @@ def get_groupMe_chat(context):
                     'Message Deletion Actor (as stored)', 'Picture URL',
                     'Picture URI', 'Picture Width', 'Picture Height', 'Picture Is GIF',
                     'Video URL', 'Message Latitude', 'Message Longitude', 'Location Name',
-                    'Conversation Key', 'Conversation ID', 'Source File')
+                    'Conversation Key', 'Conversation ID')
     return data_headers, data_list, '\n'.join(source_paths)
 
 

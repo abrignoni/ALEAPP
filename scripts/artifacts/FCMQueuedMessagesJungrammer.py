@@ -25,10 +25,22 @@ __artifacts_v2__ = {
         "description": "Jungrammer chat-app records (kr.jungrammer.bluetalk, randomchat, superranchat, talkchat) of type CONNECT, MESSAGE, DISCONNECT or NOTICE that carry a fromToken, from fcm_queued_messages.ldb",
         "author": "Alex Caithness (research [at] cclsolutionsgroup.com)",
         "creation_date": "2022-07-28",
-        "last_update_date": "2022-07-28",
+        "last_update_date": "2026-12-22",
         "requirements": "none",
         "category": "Firebase Cloud Messaging",
-        "notes": "Not exercised: the artifact produced no rows on the ten images listed in sample_data.",
+        "notes": "Not exercised: the artifact produced no rows on the ten images listed in "
+                 "sample_data. Records are read from the store's table and log files without "
+                 "resolving its current state, so a record a later deletion marker removed is "
+                 "still listed. On pixel7a_a14, pixel3_a12 and hickman_a13 every record read has "
+                 "such a marker. A record found in more than one file of a store, or in more than "
+                 "one storage copy of it, is listed once for that store, when the part of its key "
+                 "before the % sign, its package and its payload are all equal. Stores are told "
+                 "apart by path, storage class and Android user. Android User is the user whose "
+                 "Google Play services data holds the store; every store read on the images listed "
+                 "in sample_data was user 0's. Conversation Key is the package and fromToken "
+                 "joined by the parser. It is not a stored value. Other Party Details holds the "
+                 "userId, userKey, nickname, countryCode and clientType fields of CONNECT records. "
+                 "Whose details they are was not checked against data or a source.",
         "paths": ('*/fcm_queued_messages.ldb/*',),
         "output_types": "standard",
         "artifact_icon": "message",
@@ -38,20 +50,17 @@ __artifacts_v2__ = {
             "hc_pixel8pro_a16": "Android 16 | com.google.android.gms vc 253830035 | 0 rows",
             "kevin_pocox7_a15": "Android 15 | com.google.android.gms | 0 rows",
             "pixel7a_a14": "Android 14 | com.google.android.gms vc 242632038 | 0 rows",
+            "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
             "samsunga53_a14": "Android 14 | com.google.android.gms | 0 rows",
             "samsungs20_a13": "Android 13 | com.google.android.gms | 0 rows",
             "sharon_a14": "Android 14 | com.google.android.gms vc 242835039 | 0 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.gms vc 232316044 | 0 rows",
             "userb2_a13": "Android 13 | com.google.android.gms | 0 rows",
         },
     }
 }
 
-import datetime
-import pathlib
-
-from scripts.ccl.ccl_android_fcm_queued_messages import FcmIterator
-from scripts.ilapfuncs import artifact_processor, logfunc
+from scripts.artifacts.fcmQueuedRecords import fcm_records
+from scripts.ilapfuncs import artifact_processor
 
 KNOWN_JUNGRAMMERS = {
     "kr.jungrammer.bluetalk",
@@ -60,14 +69,6 @@ KNOWN_JUNGRAMMERS = {
     "kr.jungrammer.talkchat",
 }
 _RELEVANT_TYPES = {"CONNECT", "MESSAGE", "DISCONNECT", "NOTICE"}
-
-
-def _to_utc(value):
-    if isinstance(value, datetime.datetime):
-        if value.tzinfo is None:
-            return value.replace(tzinfo=datetime.timezone.utc)
-        return value.astimezone(datetime.timezone.utc)
-    return value if value else ''
 
 
 def _annotation(kv):
@@ -80,41 +81,31 @@ def _annotation(kv):
 
 @artifact_processor
 def get_fcm_jungrammer(context):
-    files_found = context.get_files_found()
-    in_dirs = set(pathlib.Path(str(x)).parent for x in files_found)
-    source = "\n".join(str(x) for x in in_dirs)
-    conversations = {}  # conv_key -> {package, from_token, parties: [], messages: [(ts, type, text)]}
+    records, sources = fcm_records(context, KNOWN_JUNGRAMMERS)
+    # (Android user, package and token) -> {package, from_token, parties: [], messages: [(ts, type, text)]}
+    conversations = {}
 
-    for in_db_path in in_dirs:
-        try:
-            with FcmIterator(in_db_path) as record_iterator:
-                for rec in record_iterator:
-                    if rec.package not in KNOWN_JUNGRAMMERS:
-                        continue
-                    rtype = rec.key_values.get("type")
-                    from_token = rec.key_values.get("fromToken")
-                    if rtype not in _RELEVANT_TYPES or not from_token:
-                        continue
-                    conv_key = f"{rec.package}-{from_token}"
-                    conv = conversations.setdefault(
-                        conv_key, {"package": rec.package, "from_token": from_token,
-                                   "parties": [], "messages": []})
-                    ts = _to_utc(rec.timestamp)
-                    if rtype == "CONNECT":
-                        annotation = _annotation(rec.key_values)
-                        conv["parties"].append(annotation)
-                        conv["messages"].append((ts, rtype, annotation))
-                    else:
-                        conv["messages"].append((ts, rtype, rec.key_values.get("message")))
-        except Exception as exc:  # pylint: disable=W0718
-            logfunc(f"Jungrammer FCM: error reading {in_db_path}: {exc}")
+    for rec in records:
+        rtype = rec.key_values.get("type")
+        from_token = rec.key_values.get("fromToken")
+        if rtype not in _RELEVANT_TYPES or not from_token:
+            continue
+        conv = conversations.setdefault(
+            (rec.user, f"{rec.package}-{from_token}"),
+            {"package": rec.package, "from_token": from_token, "parties": [], "messages": []})
+        if rtype == "CONNECT":
+            annotation = _annotation(rec.key_values)
+            conv["parties"].append(annotation)
+            conv["messages"].append((rec.timestamp, rtype, annotation))
+        else:
+            conv["messages"].append((rec.timestamp, rtype, rec.key_values.get("message")))
 
     data_list = []
-    for conv_key, conv in conversations.items():
+    for (user, conv_key), conv in conversations.items():
         parties = "\n".join(conv["parties"])
         for ts, mtype, message in conv["messages"]:
-            data_list.append((ts, conv_key, conv["package"], parties, conv["from_token"], mtype, message))
+            data_list.append((ts, conv_key, conv["package"], parties, conv["from_token"], mtype, message, user))
 
     data_headers = (('Timestamp', 'datetime'), 'Conversation Key', 'Package', 'Other Party Details',
-                    'From Token', 'Message Type', 'Message')
-    return data_headers, data_list, source
+                    'From Token', 'Message Type', 'Message', 'Android User')
+    return data_headers, data_list, sources

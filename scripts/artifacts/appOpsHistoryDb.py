@@ -44,7 +44,7 @@ __artifacts_v2__ = {
                  "sqlite3 outside ALEAPP. An ALEAPP run on dragna_pixel9a_a16 gave the same 50,877 rows in the "
                  "TSV, timeline and LAVA outputs. No other device or Android version was examined. This artifact "
                  "does not read the other App Ops stores: appops_accesses.xml (App Ops Recent Accesses), "
-                 "appops.xml (App Ops Permission Modes) and appops/discrete (DiscreteNative); the XML files in "
+                 "appops.xml (App Ops Permission Modes) and appops/discrete (App Camera, Microphone and Location Use); the XML files in "
                  "appops/history are read by none of the App Ops artifacts.\n"
                  "Access Time is milliseconds since the Unix epoch, shown in UTC. Access Time (ms As Stored) is the stored number. Access Time is left empty "
                  "when the stored value is not a whole number, is below zero or is past the year 9999. None of "

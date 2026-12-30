@@ -83,10 +83,18 @@ sudo dnf install ./ALEAPP-<version>-linux-x64.rpm
 Before a release is made, the `.deb` is installed and run on Ubuntu 22.04 and the `.rpm` on
 the current Fedora. Remove them with `sudo apt remove aleapp` or `sudo dnf remove aleapp`.
 
+## HEIC images
+
+ALEAPP shows HEIC images with the decoder of the computer it runs on. Without one, the original
+file is attached instead and the log says so. macOS has one. On Windows, install the HEIF Image
+Extensions and the HEVC Video Extensions from the Microsoft Store. On Linux, install libheif 1.x
+with its HEVC plugin (Ubuntu 24.04, Debian 13 and newer: `libheif1` and `libheif-plugin-libde265`.
+Ubuntu 22.04 and Debian 12: `libheif1`. Fedora: `libheif-freeworld`, from RPM Fusion).
+
 ## Third-party licences
 
 ALEAPP's own code is MIT. To show HEIC images the packaged programs include heicreader, which is
-MIT and built from MIT and BSD-3-Clause code. The licence texts are in the `LICENSES` folder
+MIT and built from MIT, BSD-3-Clause and Apache-2.0 code. The licence texts are in the `LICENSES` folder
 inside every download and in `LICENSES/THIRD-PARTY-NOTICES.md` in the repository.
 `LICENSES/bundled/` in every download holds the licence of each Python package the program
 carries and of each library it takes from the build machine, and its index names the ones under copyleft terms, such as simplekml (LGPL), with a

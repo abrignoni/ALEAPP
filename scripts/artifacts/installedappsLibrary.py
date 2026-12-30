@@ -1,28 +1,34 @@
 __artifacts_v2__ = {
     "get_installedappsLibrary": {
         "name": "InstalledappsLibrary",
-        "description": "Parses rows of the ownership table (purchase_time, account and doc_id) from the Play Store library.db. A row does not establish that the item is an application or that it was installed on the device.",
+        "description": "Parses rows of the ownership table (purchase_time, account, library_id and doc_id) from the Play Store library.db. A row does not establish that the item is an application or that it was installed on the device.",
         "author": "@abrignoni",
         "creation_date": "2020-03-01",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Installed Apps",
-        "notes": "Known data (Android 16 emulator, com.android.vending vc 85441140, one free app, "
-                 "one Google account): the row was created at the first install, with Purchase "
-                 "Time 1.5 seconds before First Download in the InstalledappsVending artifact. "
-                 "Its row and its Purchase Time did not change across two sequences, uninstalled "
+        "notes": "Library Entry Time is ownership.purchase_time. A free app has one too, so it does not show a "
+                 "payment. "
+                 "Library ID is library_id as stored; its meaning is not established. On the tested "
+                 "images it was '3' on all but 58 of 2,420 rows, and each of those 58 held 'licensing' "
+                 "or 'u-tpl' and repeated the User, Account and Doc ID of a '3' row that carried a "
+                 "Library Entry Time, while the 58 themselves had a blank one. "
+                 "Known data (Android 16 emulator, com.android.vending vc 85441140, one free app, "
+                 "one Google account): the row was created at the first install, with Library "
+                 "Entry Time 1.5 seconds before First Download in the InstalledappsVending artifact. "
+                 "Its row and its Library Entry Time did not change across two sequences, uninstalled "
                  "from the Play Store page and reinstalled from that page, then uninstalled with "
                  "adb shell pm uninstall and reinstalled from the Play Store's Manage apps list of "
                  "apps not installed. After the Play Store's own data was cleared (adb shell pm "
-                 "clear), the rebuilt library.db held a row for the app with the same Purchase "
-                 "Time to the millisecond. After a second clear done with no network, the table "
+                 "clear), the rebuilt library.db held a row for the app with the same Library "
+                 "Entry Time to the millisecond. After a second clear done with no network, the table "
                  "had no rows. It stayed empty after the network returned and was filled again, "
                  "with the same value, once the Play Store was force-stopped and started online. "
                  "Source (decompiled base APK of the same build, read, not stepped through): on "
                  "the paths traced (library sync and app acquire), the Play Store copies the value "
                  "unchanged from a field of the library entry in Google's server response and "
                  "does not compute it. Licensing and Play Pass rows are the exception: the app "
-                 "writes 0 for them, shown here as a blank Purchase Time. Other update paths and "
+                 "writes 0 for them, shown here as a blank Library Entry Time. Other update paths and "
                  "the split APKs were not traced. A library update replaces the row of each entry "
                  "it carries, so the stored value is the one from the most recent update that "
                  "carried the entry. How the server sets the value (which event, which clock) is "
@@ -33,7 +39,7 @@ __artifacts_v2__ = {
                  "itself within seconds of that check, so the two events are not separated. After "
                  "a second account signed in, the table held only rows for that account. An app "
                  "installed and uninstalled under the first account, then reinstalled under the "
-                 "second, got a row for the second account with Purchase Time during the "
+                 "second, got a row for the second account with Library Entry Time during the "
                  "reinstall, about 13 seconds before Android's install time for it. That is later "
                  "than its First Download, which kept the value from the install under the first "
                  "account. An app left installed had no row for the second account at any check, "
@@ -61,10 +67,10 @@ __artifacts_v2__ = {
 }
 
 import datetime
-from pathlib import Path
+import sqlite3
 
-from scripts.ilapfuncs import artifact_processor, open_sqlite_db_readonly
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.ilapfuncs import artifact_processor, logfunc, open_sqlite_db_readonly
+from scripts.artifacts.storagePathViews import store_user, unique_files
 
 
 @artifact_processor
@@ -79,23 +85,29 @@ def get_installedappsLibrary(context):
         if not file_found.endswith('library.db'):
             continue
 
-        user = Path(file_found).parts[-4]
-        if user == 'data':
-            user = '0'
+        user = store_user(context.get_relative_path(file_found))
 
-        source_paths.append(file_found)
         db = open_sqlite_db_readonly(file_found)
-        cursor = db.cursor()
-        cursor.execute('''
-            SELECT purchase_time, account, doc_id
-            FROM ownership
-        ''')
-        all_rows = cursor.fetchall()
-        db.close()
+        if db is None:
+            logfunc(f'InstalledappsLibrary: could not open {context.get_relative_path(file_found)}')
+            continue
+        source_paths.append(file_found)
+        try:
+            cursor = db.cursor()
+            cursor.execute('''
+                SELECT purchase_time, account, library_id, doc_id
+                FROM ownership
+            ''')
+            all_rows = cursor.fetchall()
+        except sqlite3.Error as ex:
+            logfunc(f'InstalledappsLibrary: could not query {context.get_relative_path(file_found)}: {type(ex).__name__}')
+            all_rows = []
+        finally:
+            db.close()
 
         for row in all_rows:
             purchase_time = datetime.datetime.fromtimestamp(int(row[0]) / 1000, datetime.timezone.utc) if row[0] else ''
-            data_list.append((purchase_time, user, row[1], row[2]))
+            data_list.append((purchase_time, user, row[1], row[2], row[3]))
 
-    data_headers = (('Purchase Time', 'datetime'), 'User', 'Account', 'Doc ID')
+    data_headers = (('Library Entry Time', 'datetime'), 'User', 'Account', 'Library ID', 'Doc ID')
     return data_headers, data_list, '\n'.join(source_paths)

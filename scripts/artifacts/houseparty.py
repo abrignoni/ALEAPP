@@ -101,7 +101,7 @@ __artifacts_v2__ = {
                        "to it.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-02",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-28",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "Read from class_RealmRoom in the app's Realm store, with the session joined "
@@ -115,18 +115,19 @@ __artifacts_v2__ = {
                  "invitedUsers list on every room row and the users list on every session row were "
                  "empty on the tested extraction. The Contacts artifact reports the room id a "
                  "presence record carries, which on the tested extraction matched one room for the "
-                 "class_RealmUser account. Locked, Video Tech and Secret Version are reported as stored. The "
-                 "session's latestTicketString and createdAt, and the endpoint's port and processId, "
-                 "are not reported. Locking User is lockingUserId shown as the userName "
+                 "class_RealmUser account. Locked is reported as stored. The "
+                 "session's latestTicketString and createdAt, the endpoint's port and processId, and "
+                 "the room's color and the session's videoTech and secretVersion are not reported. On "
+                 "pixel3_a11 color was a # followed by six hex digits, different on each of the 4 rows, "
+                 "and videoTech and secretVersion each held one value on all 4 rows; their meaning is "
+                 "not established. Locking User is lockingUserId shown as the userName "
                  "class_RealmPublicUser records for it, or the fullName when userName is empty, or "
-                 "the id as stored when the store holds no name for it. On the tested extraction no "
-                 "room was locked and lockingUserId was empty on all 4 rows, so Locking User is "
+                 "the id as stored when the store holds no name for it. On the tested extraction "
+                 "isLocked was False and lockingUserId was empty on all 4 rows, so Locking User is "
                  "empty. The "
                  "media server host is joined from the session's own mediaServerEndpoint link "
                  "and is the host the store records for that session, not an address the device "
-                 "is shown to have reached. Colour is the color value the room row carries, reported "
-                 "as stored. On the tested extraction it was a # followed by six hex digits on all "
-                 "4 rows.",
+                 "is shown to have reached.",
         "paths": ('*/com.herzick.houseparty/files/default.realm',),
         "output_types": ["html", "tsv", "lava"],
         "artifact_icon": "video",
@@ -450,10 +451,7 @@ def housepartyRooms(context):
         'Room ID',
         'Locked',
         'Locking User',
-        'Colour',
         'Media Server',
-        'Video Tech (as stored)',
-        'Secret Version (as stored)',
         'Session ID',
     )
     data_list = []
@@ -473,10 +471,7 @@ def housepartyRooms(context):
                 _text(row.get('id')),
                 _text(row.get('isLocked')),
                 _who(row.get('lockingUserId'), names),
-                _text(row.get('color')),
                 host,
-                _text(session.get('videoTech')) if session else '',
-                _text(session.get('secretVersion')) if session else '',
                 _text(session.get('id')) if session else '',
             ))
             read_any = True

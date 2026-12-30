@@ -103,7 +103,8 @@ class GoogleMapsGmmTests(unittest.TestCase):
         database = self._database('data/data')
         (headers, rows, source), log = self._run([database, self._database('data/user/0')])
 
-        self.assertEqual(headers, ('Directions URL', 'Latitude', 'Longitude', 'To Latitude', 'To Longitude',
+        self.assertEqual(headers, ('Directions URL', 'First Route Point Latitude', 'First Route Point Longitude',
+                                   'To Latitude', 'To Longitude',
                                    'Row ID', 'Type', 'Android User'))
         self.assertEqual(rows, [
             ('https://google.com/maps' + FIRST, '40.1', '-73.2', '41.5', '-74.0', 1, 'bundled', '0'),

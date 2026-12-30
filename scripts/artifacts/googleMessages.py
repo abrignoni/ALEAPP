@@ -4,10 +4,29 @@ __artifacts_v2__ = {
         "description": "Message parts from the Google Messages bugle_db: one row per part (text or attachment) with its message's sender and conversation.",
         "author": "Josh Hickman (josh@thebinaryhick.blog)",
         "creation_date": "2021-01-30",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "None",
         "category": "Messaging",
-        "notes": ("Direction comes from the sending participant's sub_id. AOSP treats -2 as the "
+        "notes": ("Android User is the user whose storage held the row, read from the bugle_db path. "
+                  "The artifact reads the bugle_db of each Android user the extraction holds, and each "
+                  "row shows the user whose store it was read from. On russell_a14 the column took the "
+                  "values 0 (212 rows) and 10 (193 rows) and on russell_pixel6a_a13 0 (19 rows) and 10 "
+                  "(17 rows); the rows with 10 were read from the bugle_db under data/user/10. The two "
+                  "stores can hold the same message: on russell_a14 133 of the 193 user 10 rows had the "
+                  "same Message Timestamp and Message as a user 0 row, and on russell_pixel6a_a13 11 of "
+                  "17. Those rows are reported once per store. Android User does not show which person "
+                  "sent or read a message. On every other image run with rows the only bugle_db was user "
+                  "0's and Android User held 0 on every row. A row from an Android rollback snapshot names "
+                  "the snapshot it sits in; no image run held a bugle_db snapshot, so that wording is from "
+                  "the path-reading code and was not exercised. When an extraction holds copies of one "
+                  "bugle_db that read differently, each is read and a row they share is reported once; on "
+                  "the images run one copy per user was read, so this was not exercised here.\n"
+                  "Conversation Key is the Android user and the Conversation ID joined by a colon. The "
+                  "conversation view groups on it so one user's thread stays apart from another user's "
+                  "thread that carries the same per-database Conversation ID: on russell_a14 53 of the 82 "
+                  "Conversation IDs were held by both users, so grouping on Conversation ID alone would "
+                  "have merged those threads.\n"
+                  "Direction comes from the sending participant's sub_id. AOSP treats -2 as the "
                   "marker for a participant other than the device's own, so a sender whose sub_id "
                   "is anything else is the self participant and the message is outgoing. A row "
                   "whose sub_id is NULL is left blank rather than assigned a direction, because a "
@@ -72,15 +91,16 @@ __artifacts_v2__ = {
             "samsunga53_a14": "Android 14 | com.google.android.apps.messaging vc 292971900 | 45 rows",
             "samsungs20_a13": "Android 13 | com.google.android.apps.messaging vc 293261063 | 40 rows",
             "sharon_a14": "Android 14 | com.google.android.apps.messaging vc 161637900 | 0 rows",
-            "russell_pixel6a_a13": "Android 13 | com.google.android.apps.messaging vc 186597063 | 36 rows",
-            "russell_a14": "Android 14 | com.google.android.apps.messaging vc 242498063 | 405 rows",
+            "russell_pixel6a_a13": "Android 13 | com.google.android.apps.messaging vc 186597063 | 36 rows across 2 Android users (0: 19, 10: 17)",
+            "russell_a14": "Android 14 | com.google.android.apps.messaging vc 242498063 | 405 rows across 2 Android users (0: 212, 10: 193)",
+            "hickman_a13": "Android 13 | com.google.android.apps.messaging | 123 rows",
             "emu_a15_messages_seen_known_20261206": "Android 15 | com.google.android.apps.messaging vc 242498063 (known data) | 3 rows",
             "userb2_a13": "Android 13 | com.google.android.apps.messaging vc 259818063 | 21 rows",
             "emu_a15_messages_scheduled_known_20261222": "Android 15 | com.google.android.apps.messaging vc 311755063 (known data) | 3 rows",
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation ID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Other Participant/Conversation Name",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
@@ -180,7 +200,7 @@ import re
 import sqlite3
 
 from scripts.ilapfuncs import (artifact_processor, does_table_exist_in_db, get_sqlite_db_records,
-                               is_sqlite_sidecar, logfunc, null_absent_columns)
+                               logfunc, null_absent_columns)
 from scripts.artifacts.storagePathViews import android_user, union_view_rows, unique_files
 
 # AOSP Messaging MessageData names 1 to 9 and 100 to 107. The rest are the names in the
@@ -257,22 +277,10 @@ def _table_rows(context, table, query, build_row):
 
 @artifact_processor
 def get_googleMessages(context):
-    files_found = unique_files(context)
-
-    data_list = []
-    source_paths = []
-    for file_found in files_found:
-        file_found = str(file_found)
-        if is_sqlite_sidecar(file_found):
-            continue
-        if not file_found.endswith('bugle_db'):
-            continue  # Skip all other files
-
-        source_paths.append(file_found)
-        # Older bugle_db generations lack file_size_bytes and local_cache_path
-        # on parts (community report, PR #638/#633); absent columns are read
-        # as NULL so the query works across generations.
-        all_rows = _read(context, file_found, '''
+    # Older bugle_db generations lack file_size_bytes and local_cache_path on parts
+    # (community report, PR #638/#633); absent columns are read as NULL so the query
+    # works across generations.
+    query = '''
         SELECT
         parts.timestamp,
         parts.content_type AS "Message Type",
@@ -300,13 +308,32 @@ def get_googleMessages(context):
         JOIN participants ON participants._id=messages.sender_id
         JOIN conversations ON conversations._id=parts.conversation_id
         ORDER BY parts.timestamp ASC, parts.rowid, messages.rowid, participants.rowid, conversations.rowid
-        ''')
+        '''
 
-        for row in all_rows:
-            timestamp = datetime.datetime.fromtimestamp(int(row[0]) / 1000, datetime.timezone.utc) if row[0] else ''
-            data_list.append((timestamp, row[8], row[3], row[2], row[4], _label(MESSAGE_STATUS, row[11]), row[9], row[10], row[1], row[5], row[6], row[12], row[7]))
+    source_paths = [str(path) for path in unique_files(context, keep_differing_views=True)
+                    if str(path).endswith('bugle_db')]
+    file_rows = []
+    for file_found in source_paths:
+        relative_path = context.get_relative_path(file_found)
+        if not does_table_exist_in_db(file_found, 'parts'):
+            logfunc(f'No readable parts table in {relative_path}')
+            continue
+        user = _store_user(relative_path)
+        rows = []
+        for record in _read(context, file_found, query):
+            timestamp = _utc(record[0])
+            conversation_id = record[7]
+            rows.append((timestamp, record[8], record[3], record[2], record[4],
+                         _label(MESSAGE_STATUS, record[11]), record[9], record[10],
+                         record[1], record[5], record[6], record[12],
+                         f'{user}:{conversation_id}', conversation_id, user))
+        file_rows.append((file_found, rows))
 
-    data_headers = (('Message Timestamp', 'datetime'), 'Direction', ('Message Sender', 'phonenumber'), 'Other Participant/Conversation Name', 'Message', 'Message Status', 'Read', 'Seen', 'Message Type', 'Attachment Byte Size', 'Attachment Location', 'Web ID', 'Conversation ID')
+    data_list = union_view_rows(context, file_rows)
+    data_headers = (('Message Timestamp', 'datetime'), 'Direction', ('Message Sender', 'phonenumber'),
+                    'Other Participant/Conversation Name', 'Message', 'Message Status', 'Read', 'Seen',
+                    'Message Type', 'Attachment Byte Size', 'Attachment Location', 'Web ID',
+                    'Conversation Key', 'Conversation ID', 'Android User')
     return data_headers, data_list, '\n'.join(source_paths)
 
 

@@ -23,7 +23,7 @@ from scripts.artifacts import telegramX as module
 
 ACCOUNT_HEADERS = ('Account Folder', 'Android User', 'User ID', 'Name', 'Phone', 'Database', 'Chats', 'Messages',
                    'Location')
-MESSAGE_HEADERS = ('Date', 'Edited', 'Forward Date', 'Direction', 'Sender Name', 'Chat Name', 'Text', 'Account Folder',
+MESSAGE_HEADERS = ('Date', 'Edited', 'Original Message Sent', 'Direction', 'Sender Name', 'Chat Name', 'Text', 'Account Folder',
                    'Android User', 'Chat ID', 'Chat Type', 'Message ID', 'Sender ID', 'Content Type', 'Forwarded From',
                    'Author Signature', 'Pinned', 'Send Failed', 'Decoding Note', 'Thread')
 
@@ -94,7 +94,7 @@ class TelegramX(unittest.TestCase):
 
         long_text = by_key[(-fixture.GROUP, utc(fixture.T0 + 300))]
         self.assertEqual(long_text[col('Text')], 'x' * 300)
-        self.assertEqual((long_text[col('Forwarded From')], long_text[col('Forward Date')]),
+        self.assertEqual((long_text[col('Forwarded From')], long_text[col('Original Message Sent')]),
                          ('Alice Example', utc(fixture.T0 + 300 - 3600)))
 
         hidden = by_key[(-fixture.GROUP, utc(fixture.T0 + 360))]

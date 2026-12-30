@@ -1,4 +1,4 @@
-"""Stored call types survive independently of the existing CASE labels and icons."""
+"""Stored call types survive independently of the existing CASE labels, and Type holds the label alone."""
 import ast
 import datetime
 import pathlib
@@ -10,7 +10,7 @@ import unittest
 from types import SimpleNamespace
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
-from scripts.artifacts.calllog import get_calllog, CALL_TYPE_ICONS, __artifacts_v2__  # pylint: disable=wrong-import-position
+from scripts.artifacts.calllog import get_calllog, __artifacts_v2__  # pylint: disable=wrong-import-position
 
 
 def without_user(result):
@@ -53,7 +53,7 @@ def make_database(root):
 
 
 class CalllogRawTypeTest(unittest.TestCase):
-    def test_native_types_case_mapping_icons_duplicates_and_old_cells(self):
+    def test_native_types_case_mapping_duplicates_and_old_cells(self):
         with tempfile.TemporaryDirectory() as root:
             path, inputs = make_database(root)
             context = SimpleNamespace(get_files_found=lambda:[str(path)],
@@ -67,18 +67,20 @@ class CalllogRawTypeTest(unittest.TestCase):
             self.assertEqual(headers[0],('Call Date','datetime'))
             self.assertEqual(headers[5:7],('Raw Call Type (as stored)','Type'))
             self.assertNotIn('Source File',headers)
-            self.assertEqual(__artifacts_v2__['get_calllog']['html_columns'],['Type'])
+            self.assertNotIn('html_columns',__artifacts_v2__['get_calllog'])
             for actual, sqlrow, original in zip(rows,selected,inputs):
                 self.assertEqual((type(actual[5]),actual[5]),(type(original[3]),original[3]))
                 date = datetime.datetime.fromtimestamp(int(sqlrow[0])/1000,datetime.timezone.utc) if sqlrow[0] else ''
-                old = (date,sqlrow[1],sqlrow[2],sqlrow[3]+CALL_TYPE_ICONS.get(sqlrow[3],''),
+                old = (date,sqlrow[1],sqlrow[2],sqlrow[3],
                        str(sqlrow[4]),sqlrow[5],sqlrow[6],sqlrow[7],sqlrow[8],sqlrow[9],str(sqlrow[10]))
                 self.assertEqual(actual[:2]+actual[4:5]+actual[6:7]+actual[9:],old)
                 self.assertEqual(actual[7:9],(None,''))  # No features column in this table.
                 self.assertEqual(actual[2:4],('',''))
             self.assertEqual(rows[0],rows[len(TYPES)])
             self.assertEqual(rows[11][6],'Unknown')  # Text '1' stays subject to existing SQL comparison.
-            self.assertEqual(rows[14][6],'Incoming'+CALL_TYPE_ICONS['Incoming'])  # Real 1.0.
+            self.assertEqual(rows[14][6],'Incoming')  # Real 1.0.
+            self.assertEqual([row[6] for row in rows[:7]],
+                             ['Incoming','Outgoing','Missed','Voicemail','Rejected','Blocked','Answered Externally'])
             self.assertEqual(rows[16][5],'<b>unknown</b>')
 
     def test_existing_alias_selection_and_independent_source_rows(self):

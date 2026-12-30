@@ -13,10 +13,11 @@ __artifacts_v2__ = {
         "description": "WhatsApp emoji reactions to messages (msgstore.db message_add_on_reaction)",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Each row is one entry in the message_add_on_reaction table joined to its "
+        "notes": "A stored time of 0 or less is shown blank. "
+                 "Each row is one entry in the message_add_on_reaction table joined to its "
                  "message_add_on record and the message it reacted to. In every tested image "
                  "the add-on record's message_add_on_type was 56 for all reaction rows; the "
                  "value is also reported as stored. In tested one-to-one chats the add-on's "
@@ -60,13 +61,14 @@ __artifacts_v2__ = {
         "description": "WhatsApp messages recorded as edited (msgstore.db message_edit_info)",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "message_edit_info holds a message row id (message_row_id), original_key_id, "
-                 "edited_timestamp and sender_timestamp; they are reported under Original Key "
-                 "ID, edited_timestamp and Sender Timestamp as stored, and what each marks is "
-                 "not sourced here. This artifact reads no pre-edit text from that table, and "
+        "notes": "A stored time of 0 or less is shown blank. "
+                 "message_edit_info holds a message row id (message_row_id), original_key_id, "
+                 "edited_timestamp and sender_timestamp. Original Key ID is original_key_id as "
+                 "stored. The two times are shown in UTC under edited_timestamp and Sender "
+                 "Timestamp. What each value marks is not sourced here. This artifact reads no pre-edit text from that table, and "
                  "the message table stores a single text_data value per row, so the Message "
                  "column shows the text as currently stored. Table and join layout informed by "
                  "WAInsight, https://github.com/akhil-dara/WAInsight (MIT); the commit read is "
@@ -105,10 +107,11 @@ __artifacts_v2__ = {
         "description": "WhatsApp message rows referenced by msgstore.db's message_revoked table",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows in message_revoked joined to the message row they reference. Across all "
+        "notes": "A stored time of 0 or less is shown blank. "
+                 "Rows in message_revoked joined to the message row they reference. Across all "
                  "tested images (283 rows) text_data on the referenced row was empty, and this "
                  "artifact reports text_data as currently stored, including any nonempty "
                  "value; the other fields are the timestamps, direction, parties and key id. "
@@ -154,10 +157,11 @@ __artifacts_v2__ = {
         "description": "WhatsApp poll questions and options with stored vote totals (msgstore.db)",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per poll option, joined to the poll's message row; the question is "
+        "notes": "A stored time of 0 or less is shown blank. "
+                 "One row per poll option, joined to the poll's message row; the question is "
                  "the message row's text_data. Vote Total is the integer stored in "
                  "message_poll_option.vote_total, as stored. The per-voter tables "
                  "(message_add_on_poll_vote and its options table) were empty or absent on "
@@ -199,10 +203,11 @@ __artifacts_v2__ = {
         "description": "Rows of msgstore.db's receipt_user table: one per recipient per message, with its receipt_timestamp, read_timestamp and played_timestamp",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "One row per recipient per message from the receipt_user table. The three "
+        "notes": "A stored time of 0 or less is shown blank. "
+                 "One row per recipient per message from the receipt_user table. The three "
                  "timestamp columns carry the table's own column names (receipt_timestamp, "
                  "read_timestamp, played_timestamp); the database does not document their "
                  "exact semantics and this artifact does not assert them. Receipt rows whose "
@@ -244,10 +249,11 @@ __artifacts_v2__ = {
         "description": "Rows of msgstore.db's message_system table with their message rows and companion tables",
         "author": "@AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-14",
-        "last_update_date": "2026-12-22",
+        "last_update_date": "2026-12-24",
         "requirements": "none",
         "category": "Messaging",
-        "notes": "Rows in message_system joined to the message row and to the companion tables "
+        "notes": "A stored time of 0 or less is shown blank. "
+                 "Rows in message_system joined to the message row and to the companion tables "
                  "that hold decoded details where present: affected participants "
                  "(message_system_chat_participant), old and new number "
                  "(message_system_number_change), and prior value "
@@ -363,7 +369,8 @@ def _run(cursor, msg_path, sql):
 
 
 def _ts(value):
-    if not value:
+    # 0 or less is no time: 0 is seen on images, -1 is in arxiv.org/abs/1507.07739, Table 3
+    if not value or (isinstance(value, (int, float)) and value < 0):
         return ''
     return convert_unix_ts_to_utc(value)
 

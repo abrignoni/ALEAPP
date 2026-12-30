@@ -65,13 +65,15 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | developerVerifierInstalls |
 | dhl |
 | discordServers |
+| downloads |
 | dropbox |
 | dust |
 | easyVoiceRecorder |
 | ebay |
-| elementX |
 | feeder |
 | fileCommander |
+| fileManagerPlus |
+| firefoxDownloads |
 | flipboard |
 | fossifyCalendar |
 | fossifyGallery |
@@ -141,6 +143,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | samsungBixbyRoutines |
 | samsungClock |
 | samsungContextEngine |
+| samsungEsim |
 | samsungFind |
 | samsungFinderSearchHistory |
 | samsungGalleryHistory |
@@ -157,6 +160,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | samsungSleepDetection |
 | samsungSmartSwitch |
 | samsungStoryService |
+| samsungTelephonyInfo |
 | samsungVisualVoicemail |
 | samsungVoiceRecorder |
 | samsungWifiDatabases |
@@ -224,9 +228,7 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | GarminActivities |
 | GarminChart |
 | GarminDailies |
-| GarminGcmJsonActivities |
 | GarminJson |
-| GarminNotifications |
 | GarminPolyline |
 | GarminResponse |
 | GarminSPo2 |
@@ -321,7 +323,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | discordChats |
 | disneyPlus |
 | dmss |
-| downloads |
 | emulatedSmeta |
 | etsy |
 | exoplayerCaches |
@@ -329,11 +330,6 @@ This document outlines LEAPP modules parsing SQLite databases using the new `get
 | firefox |
 | firefoxAddons |
 | firefoxCookies |
-| firefoxDownloads |
-| firefoxFormHistory |
-| firefoxPermissions |
-| firefoxRecentlyClosedTabs |
-| firefoxTopSites |
 | fitbit |
 | galleryTrash |
 | garmin |
