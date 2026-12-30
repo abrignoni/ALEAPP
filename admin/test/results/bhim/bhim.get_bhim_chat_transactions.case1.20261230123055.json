@@ -4,21 +4,21 @@
     "artifact_name": "BHIM Chat Transactions",
     "function_name": "get_bhim_chat_transactions",
     "case_number": "case1",
-    "number_of_columns": 27,
+    "number_of_columns": 26,
     "number_of_rows": 2,
-    "total_data_size_bytes": 460,
+    "total_data_size_bytes": 446,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/bhim/testdata.bhim.get_bhim_chat_transactions.case1.zip",
-    "start_time": "2026-12-23T03:05:44.280016+00:00",
-    "end_time": "2026-12-23T03:05:44.356334+00:00",
-    "run_time_seconds": 0.01046299934387207,
+    "start_time": "2026-12-30T12:30:55.810274+00:00",
+    "end_time": "2026-12-30T12:30:55.843810+00:00",
+    "run_time_seconds": 0.010492563247680664,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-23T08:35:44.339925",
-      "message": "File not yet committed to git"
+      "hash": "732e6c6d1c29129ad44a9c2fefbd32a2ce27b935",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:02:50+05:30",
+      "message": "Add transactions, people, account and app events for BHIM UPI app"
     }
   },
   "headers": [
@@ -47,7 +47,6 @@
     "Self Initiated (as stored)",
     "Created (as stored)",
     "Transaction ID",
-    "Copy",
     "Android User"
   ],
   "data": [
@@ -77,7 +76,6 @@
       "True",
       "2026-03-01T07:00:00.000Z",
       "SYNTHCHT0000000000000000000001",
-      "Current",
       "0"
     ],
     [
@@ -106,7 +104,6 @@
       "True",
       "1 March 2026",
       "SYNTHCHT0000000000000000000002",
-      "Current",
       "0"
     ]
   ]

@@ -18,7 +18,8 @@ does not decrypt. Cases a device did not show are built on purpose: a transactio
 list class, one held only by the details class, a details row whose payLoad is not JSON, a received
 payment, a bill payment, a transaction re-written after it was first stored and one deleted (so the
 embedded objects' keys stop matching their row positions), UPI Circle, chat and people rows, a
-MoEngage batch that is not JSON, one with no event list, and DATAPOINTS rows.
+MoEngage batch that is not JSON, one with no event list, and DATAPOINTS rows, one of them an event without a
+time of its own.
 
 The Realm SDK does not write the same bytes twice, so a rebuilt zip differs from the committed
 case zips in its two default.realm members while holding the same objects.
@@ -385,6 +386,8 @@ def build(realm_module):
         ], [
             (1768147200000, json.dumps(event('EVENT_ACTION_ACTIVITY_START', 1768147200000, '11:1:2026:21:30:0'))),
             (1768147201000, 'not json'),
+            # An event that carries no time of its own: only the table's gtime column has one.
+            (1768147202000, json.dumps({'EVENT_ACTION': 'SYNTH_EVENT_WITHOUT_TIME', 'EVENT_ATTRS': '{}'})),
         ])
         root = f'Dump/data/user/10/{PACKAGE}'
         files[f'{root}/files/default.realm'] = realm_file(two, realm_module, key_two, second_user_steps())

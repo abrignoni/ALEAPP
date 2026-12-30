@@ -4,21 +4,21 @@
     "artifact_name": "BHIM Transactions",
     "function_name": "get_bhim_transactions",
     "case_number": "case1",
-    "number_of_columns": 34,
+    "number_of_columns": 33,
     "number_of_rows": 9,
-    "total_data_size_bytes": 2491,
+    "total_data_size_bytes": 2428,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/bhim/testdata.bhim.get_bhim_transactions.case1.zip",
-    "start_time": "2026-12-23T03:05:43.979187+00:00",
-    "end_time": "2026-12-23T03:05:44.057794+00:00",
-    "run_time_seconds": 0.00922846794128418,
+    "start_time": "2026-12-30T12:30:55.716809+00:00",
+    "end_time": "2026-12-30T12:30:55.751304+00:00",
+    "run_time_seconds": 0.011996269226074219,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-23T08:35:44.038209",
-      "message": "File not yet committed to git"
+      "hash": "732e6c6d1c29129ad44a9c2fefbd32a2ce27b935",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:02:50+05:30",
+      "message": "Add transactions, people, account and app events for BHIM UPI app"
     }
   },
   "headers": [
@@ -54,7 +54,6 @@
     "UPI Request ID",
     "Transaction ID",
     "Stored In",
-    "Copy",
     "Android User"
   ],
   "data": [
@@ -91,7 +90,6 @@
       "SYNTHREQ0001",
       "SYNTHTXN0000000000000000000001",
       "TransactionSchema and TransactionDetailsV1",
-      "Current",
       "0"
     ],
     [
@@ -127,7 +125,6 @@
       "SYNTHREQ0002",
       "SYNTHTXN0000000000000000000002",
       "TransactionSchema and TransactionDetailsV1",
-      "Current",
       "0"
     ],
     [
@@ -163,7 +160,6 @@
       "SYNTHREQ0003",
       "SYNTHTXN0000000000000000000003",
       "TransactionSchema and TransactionDetailsV1",
-      "Current",
       "0"
     ],
     [
@@ -199,7 +195,6 @@
       "",
       "SYNTHTXN0000000000000000000004",
       "TransactionSchema",
-      "Current",
       "0"
     ],
     [
@@ -235,7 +230,6 @@
       "",
       "SYNTHTXN0000000000000000000006",
       "TransactionSchema and TransactionDetailsV1",
-      "Current",
       "0"
     ],
     [
@@ -271,7 +265,6 @@
       "",
       "SYNTHTXN0000000000000000000007",
       "TransactionSchema",
-      "Current",
       "0"
     ],
     [
@@ -307,7 +300,6 @@
       "",
       "SYNTHTXN0000000000000000000009",
       "TransactionSchema",
-      "Current",
       "0"
     ],
     [
@@ -343,7 +335,6 @@
       "SYNTHREQ0005",
       "SYNTHTXN0000000000000000000005",
       "TransactionDetailsV1",
-      "Current",
       "0"
     ],
     [
@@ -379,7 +370,6 @@
       "SYNTHREQ0101",
       "SYNTHTXN0000000000000000000101",
       "TransactionSchema and TransactionDetailsV1",
-      "Current",
       "10"
     ]
   ]

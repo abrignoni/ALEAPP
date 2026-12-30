@@ -5,20 +5,20 @@
     "function_name": "get_bhim_app_events",
     "case_number": "case1",
     "number_of_columns": 12,
-    "number_of_rows": 6,
-    "total_data_size_bytes": 713,
+    "number_of_rows": 7,
+    "total_data_size_bytes": 734,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/bhim/testdata.bhim.get_bhim_app_events.case1.zip",
-    "start_time": "2026-12-23T03:05:44.058477+00:00",
-    "end_time": "2026-12-23T03:05:44.126907+00:00",
-    "run_time_seconds": 0.0027816295623779297,
+    "start_time": "2026-12-30T12:30:55.785262+00:00",
+    "end_time": "2026-12-30T12:30:55.809596+00:00",
+    "run_time_seconds": 0.003030538558959961,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-23T08:35:44.119515",
-      "message": "File not yet committed to git"
+      "hash": "732e6c6d1c29129ad44a9c2fefbd32a2ce27b935",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:02:50+05:30",
+      "message": "Add transactions, people, account and app events for BHIM UPI app"
     }
   },
   "headers": [
@@ -31,8 +31,8 @@
     "Session ID",
     "Batch Request Time",
     "Retry Count (as stored)",
+    "DATAPOINTS gtime (as stored)",
     "Stored In",
-    "Copy",
     "Android User"
   ],
   "data": [
@@ -46,8 +46,8 @@
       "synthetic-session-1",
       1767587465,
       "3",
+      "",
       "BATCH_DATA",
-      "Current",
       "0"
     ],
     [
@@ -60,8 +60,8 @@
       "synthetic-session-1",
       1767587465,
       "3",
+      "",
       "BATCH_DATA",
-      "Current",
       "0"
     ],
     [
@@ -74,8 +74,8 @@
       "synthetic-session-1",
       1767587465,
       "3",
+      "",
       "BATCH_DATA",
-      "Current",
       "0"
     ],
     [
@@ -88,8 +88,8 @@
       "synthetic-session-2",
       1768143610,
       "0",
+      "",
       "BATCH_DATA",
-      "Current",
       "0"
     ],
     [
@@ -102,8 +102,22 @@
       "",
       "",
       "",
+      "1768147200000",
       "DATAPOINTS",
-      "Current",
+      "0"
+    ],
+    [
+      "",
+      "SYNTH_EVENT_WITHOUT_TIME",
+      "{}",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "1768147202000",
+      "DATAPOINTS",
       "0"
     ],
     [
@@ -116,8 +130,8 @@
       "synthetic-session-9",
       1775016030,
       "0",
+      "",
       "BATCH_DATA",
-      "Current",
       "10"
     ]
   ]

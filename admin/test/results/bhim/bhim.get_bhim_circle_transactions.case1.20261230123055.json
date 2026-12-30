@@ -4,21 +4,21 @@
     "artifact_name": "BHIM UPI Circle Transactions",
     "function_name": "get_bhim_circle_transactions",
     "case_number": "case1",
-    "number_of_columns": 37,
+    "number_of_columns": 36,
     "number_of_rows": 2,
-    "total_data_size_bytes": 672,
+    "total_data_size_bytes": 658,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/bhim/testdata.bhim.get_bhim_circle_transactions.case1.zip",
-    "start_time": "2026-12-23T03:05:43.890054+00:00",
-    "end_time": "2026-12-23T03:05:43.978446+00:00",
-    "run_time_seconds": 0.013053417205810547,
+    "start_time": "2026-12-30T12:30:55.752203+00:00",
+    "end_time": "2026-12-30T12:30:55.784627+00:00",
+    "run_time_seconds": 0.009763956069946289,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-23T08:35:43.951855",
-      "message": "File not yet committed to git"
+      "hash": "732e6c6d1c29129ad44a9c2fefbd32a2ce27b935",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:02:50+05:30",
+      "message": "Add transactions, people, account and app events for BHIM UPI app"
     }
   },
   "headers": [
@@ -57,7 +57,6 @@
     "UPI Request ID",
     "Transaction ID",
     "Stored In",
-    "Copy",
     "Android User"
   ],
   "data": [
@@ -97,7 +96,6 @@
       "SYNTHREQ0001",
       "SYNTHCIR0000000000000000000001",
       "UPICircleTransactionSchema and UpiCircle_Details",
-      "Current",
       "0"
     ],
     [
@@ -136,7 +134,6 @@
       "",
       "SYNTHCIR0000000000000000000002",
       "UPICircleTransactionSchema",
-      "Current",
       "0"
     ]
   ]

@@ -4,21 +4,21 @@
     "artifact_name": "BHIM Account",
     "function_name": "get_bhim_account",
     "case_number": "case1",
-    "number_of_columns": 18,
+    "number_of_columns": 17,
     "number_of_rows": 2,
-    "total_data_size_bytes": 252,
+    "total_data_size_bytes": 238,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/bhim/testdata.bhim.get_bhim_account.case1.zip",
-    "start_time": "2026-12-23T03:05:44.127517+00:00",
-    "end_time": "2026-12-23T03:05:44.193526+00:00",
-    "run_time_seconds": 0.0005259513854980469,
+    "start_time": "2026-12-30T12:30:55.651374+00:00",
+    "end_time": "2026-12-30T12:30:55.678244+00:00",
+    "run_time_seconds": 0.0007297992706298828,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-23T08:35:44.188714",
-      "message": "File not yet committed to git"
+      "hash": "732e6c6d1c29129ad44a9c2fefbd32a2ce27b935",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:02:50+05:30",
+      "message": "Add transactions, people, account and app events for BHIM UPI app"
     }
   },
   "headers": [
@@ -38,7 +38,6 @@
     "lastTransactionTimeStamp",
     "Direct Token Expiry",
     "User Unique ID",
-    "Copy",
     "Android User"
   ],
   "data": [
@@ -59,7 +58,6 @@
       1768143600,
       1768230000,
       "synthetic-unique-id-0001",
-      "Current",
       "0"
     ],
     [
@@ -79,7 +77,6 @@
       "",
       "",
       "",
-      "Current",
       "10"
     ]
   ]

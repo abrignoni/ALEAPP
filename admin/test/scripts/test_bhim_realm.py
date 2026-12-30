@@ -179,6 +179,9 @@ class TestBhimKeyPairing(unittest.TestCase):
     """Each default.realm is opened with the key from its own app data folder."""
 
     def _run(self, change):
+        return self._read(change)[:2]
+
+    def _read(self, change):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             with zipfile.ZipFile(CASE_ZIP) as archive:
@@ -186,14 +189,14 @@ class TestBhimKeyPairing(unittest.TestCase):
             change(root)
             files = sorted(str(path) for path in root.rglob('*') if path.is_file())
             with patch.object(bhim, 'logfunc') as log:
-                _headers, rows, _sources = bhim.get_bhim_transactions.__wrapped__(Context(root, files))
-        return rows, [call.args[0] for call in log.call_args_list]
+                _headers, rows, sources = bhim.get_bhim_transactions.__wrapped__(Context(root, files))
+            names = [pathlib.Path(path).relative_to(root).as_posix() for path in sources.split('\n')]
+        return rows, [call.args[0] for call in log.call_args_list], names
 
     def test_each_user_is_read_with_its_own_key(self):
         rows, messages = self._run(lambda root: None)
         self.assertEqual(sorted(set(row[-1] for row in rows)), ['0', '10'])
         self.assertEqual([row[-1] for row in rows].count('10'), 1)
-        self.assertEqual(set(row[-2] for row in rows), {'Current'})
         # The fixture's one payLoad that is not JSON is the only thing the run log has to say.
         self.assertEqual(len(messages), 1, messages)
         self.assertIn('payLoad value(s) are not a JSON object', messages[0])
@@ -257,7 +260,36 @@ class TestBhimKeyPairing(unittest.TestCase):
             shutil.rmtree(root / FIRST_USER)
         rows, _messages = self._run(snapshot_only)
         self.assertEqual(len(rows), len(live))
-        self.assertEqual(set(row[-2:] for row in rows), {('Rollback snapshot 77', '0'), ('Current', '10')})
+        self.assertEqual(set(row[-1] for row in rows), {'0 (rollback snapshot 77)', '10'})
+
+    def test_the_role_and_the_source_follow_the_key_that_opened_the_realm(self):
+        """A snapshot whose own preferences hold another key and UPI ID is opened with the live folder's."""
+        preferences = 'shared_prefs/BHIMPreferences.xml'
+
+        def change(root):
+            target = root / 'Dump/data/misc_ce/0/rollback/77/in.org.npci.upiapp'
+            shutil.copytree(root / FIRST_USER, target)
+            with open(target / 'files/default.realm', 'ab') as handle:
+                handle.write(bytes(100))
+            (root / FIRST_USER / 'files/default.realm').unlink()
+            shutil.copy(root / SECOND_USER / preferences, target / preferences)
+        rows, messages, sources = self._read(change)
+        snapshot = [row for row in rows if row[-1] == '0 (rollback snapshot 77)']
+        self.assertTrue(snapshot, messages)
+        roles = {row[6] for row in snapshot}
+        self.assertIn('Payer', roles)
+        for row in snapshot:
+            self.assertEqual(row[6] == 'Payer', row[8] == 'asha.synth@upi')
+        self.assertIn(f'{FIRST_USER}/{preferences}', sources)
+        self.assertNotIn(f'Dump/data/misc_ce/0/rollback/77/in.org.npci.upiapp/{preferences}', sources)
+
+    def test_a_key_without_a_upi_id_leaves_the_role_blank(self):
+        def change(root):
+            path = root / FIRST_USER / 'shared_prefs/BHIMPreferences.xml'
+            text = path.read_text(encoding='utf-8')
+            path.write_text(text.replace('name="vpa"', 'name="other"'), encoding='utf-8')
+        rows, _messages = self._run(change)
+        self.assertEqual({row[6] for row in rows if row[-1] == '0'}, {''})
 
 
 class TestBhimText(unittest.TestCase):
