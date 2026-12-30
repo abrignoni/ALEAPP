@@ -661,6 +661,14 @@ Imported as a module by 1 artifact module(s), whose uses of its names are not co
 | 0 | `namespace_of` | `namespace_of(file_name)` | ``secure``, ``global`` or ``system`` for a file name such as ``settings_secure.xml``, else ''. |
 | 0 | `tidy` | `tidy(value)` | A text with control characters shown as a space and cut to VALUE_CHARS. |
 
+## `scripts.artifacts.messageHtml`
+
+`scripts/artifacts/messageHtml.py`
+
+| Used by | Name | Signature | First docstring line |
+| ---: | --- | --- | --- |
+| 1 | `readable_text` | `readable_text(stored)` | The text of a message stored as HTML; anything else is returned as it is, and so is HTML |
+
 ## `scripts.content_query_reader`
 
 `scripts/content_query_reader.py`
