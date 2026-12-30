@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Stored Links",
+    "function_name": "get_swiggy_stored_links",
+    "case_number": "case1",
+    "number_of_columns": 8,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 509,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_stored_links.case1.zip",
+    "start_time": "2026-12-30T12:33:40.164749+00:00",
+    "end_time": "2026-12-30T12:33:40.190375+00:00",
+    "run_time_seconds": 0.0022809505462646484,
+    "last_commit": {
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Stored",
+    "Link Target",
+    "Query",
+    "Restaurant",
+    "Restaurant ID",
+    "Times Stored",
+    "Link",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772362800,
+      "swiggy://explore",
+      "paneer roll",
+      "",
+      "",
+      3,
+      "swiggy://explore?query=paneer%20roll&submitAction=SUGGESTION",
+      "0"
+    ],
+    [
+      1772362900,
+      "swiggy://menu",
+      "paneer roll",
+      "Example Rolls",
+      "1000002",
+      3,
+      "swiggy://menu?restaurant_id=1000002&query=paneer%20roll&source=SEARCH",
+      "0"
+    ],
+    [
+      1772363000,
+      "swiggy://menu",
+      "paneer roll",
+      "Example Rolls",
+      "1000002",
+      1,
+      "swiggy://menu?restaurant_id=1000002&query=paneer%20roll&source=SEARCH",
+      "0"
+    ],
+    [
+      1772363100,
+      "swiggydiners://details/1000004",
+      "",
+      "",
+      "",
+      1,
+      "swiggydiners://details/1000004",
+      "0"
+    ],
+    [
+      1772363200,
+      "swiggy://menu",
+      "",
+      "Example Biryani House",
+      "1000001",
+      2,
+      "swiggy://menu?restaurant_id=1000001",
+      "0"
+    ]
+  ]
+}

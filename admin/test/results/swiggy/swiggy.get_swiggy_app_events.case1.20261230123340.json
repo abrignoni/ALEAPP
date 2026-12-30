@@ -1,0 +1,92 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy App Events",
+    "function_name": "get_swiggy_app_events",
+    "case_number": "case1",
+    "number_of_columns": 9,
+    "number_of_rows": 5,
+    "total_data_size_bytes": 527,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_app_events.case1.zip",
+    "start_time": "2026-12-30T12:33:40.279405+00:00",
+    "end_time": "2026-12-30T12:33:40.305644+00:00",
+    "run_time_seconds": 0.002210855484008789,
+    "last_commit": {
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Event",
+    "Screen",
+    "Object",
+    "Object Value",
+    "Context",
+    "Referrer Screen",
+    "Session",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772366400,
+      "swiggy-screen-view",
+      "explore",
+      "example-object",
+      "",
+      "",
+      "ux4-home-page",
+      "00000000-0000-4000-8000-00000000a001",
+      "0"
+    ],
+    [
+      1772366409,
+      "click",
+      "menu",
+      "example-object",
+      "",
+      "",
+      "ux4-home-page",
+      "00000000-0000-4000-8000-00000000a001",
+      "0"
+    ],
+    [
+      1772367000,
+      "impression",
+      "im_track_v4",
+      "impression-status-widget",
+      "231336500111111",
+      "{\"order-status\": \"Synthetic delivered text\"}",
+      "ux4-home-page",
+      "00000000-0000-4000-8000-00000000a002",
+      "0"
+    ],
+    [
+      1772367010,
+      "swipe",
+      "DO-Detail",
+      "entity_image",
+      "1000002",
+      "",
+      "ux4-home-page",
+      "00000000-0000-4000-8000-00000000a002",
+      "0"
+    ],
+    [
+      1772370060,
+      "click",
+      "food-page",
+      "example-object",
+      "",
+      "",
+      "ux4-home-page",
+      "00000000-0000-4000-8000-00000000a002",
+      "0"
+    ]
+  ]
+}

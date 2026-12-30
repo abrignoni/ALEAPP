@@ -6,19 +6,19 @@
     "case_number": "case1",
     "number_of_columns": 22,
     "number_of_rows": 2,
-    "total_data_size_bytes": 535,
+    "total_data_size_bytes": 391,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_saved_addresses.case1.zip",
-    "start_time": "2026-12-04T20:02:13.646031+00:00",
-    "end_time": "2026-12-04T20:02:13.763463+00:00",
-    "run_time_seconds": 0.00066375732421875,
+    "start_time": "2026-12-30T12:33:40.256534+00:00",
+    "end_time": "2026-12-30T12:33:40.278628+00:00",
+    "run_time_seconds": 0.0003592967987060547,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-04T20:02:13.749520",
-      "message": "File not yet committed to git"
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
     }
   },
   "headers": [
@@ -43,7 +43,7 @@
     "Selected (as stored)",
     "Dormant (as stored)",
     "Address ID",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -68,7 +68,7 @@
       1,
       0,
       "addr0000000000000001",
-      "Dump/data/data/in.swiggy.android/shared_prefs/address_store_impl_pref.xml"
+      "0"
     ],
     [
       1771502400,
@@ -92,7 +92,7 @@
       1,
       0,
       "addr0000000000000002",
-      "Dump/data/data/in.swiggy.android/shared_prefs/address_store_impl_pref.xml"
+      "0"
     ]
   ]
 }

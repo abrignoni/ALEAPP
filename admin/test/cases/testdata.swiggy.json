@@ -1,6 +1,6 @@
 {
   "case1": {
-    "description": "Synthetic fixture: hand-built databases, two preferences files and two generated images, with the app's real table schemas and invented values (public landmarks, example names and numbers); some rows are left only in the -wal so the WAL read is exercised. One event row and one active-address entry are deliberately malformed. No device data.",
+    "description": "Synthetic fixture: hand-built databases, three preferences files, WebView cache entries, IndexedDB and Local Storage stores, and two generated images, with the app's real table schemas and invented values (public landmarks, example names and numbers); some rows are left only in the -wal so the WAL read is exercised. One event row and one active-address entry are deliberately malformed. No device data.",
     "maker": "@ganeshbs17, Claude",
     "os_name": "Android",
     "os_version": "16",
@@ -17,9 +17,73 @@
       }
     },
     "artifacts": {
+      "get_swiggy_orders": {
+        "search_patterns": [
+          "*/in.swiggy.android/databases/temp_storage*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_order_ids": {
+        "search_patterns": [
+          "*/in.swiggy.android/databases/temp_storage*",
+          "*/in.swiggy.android/databases/swiggylytics-database*",
+          "*/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml",
+          "*/in.swiggy.android/shared_prefs/core.plugin.data.storage.xml",
+          "*/in.swiggy.android/app_webview/Default/Local Storage/leveldb/*"
+        ],
+        "file_count": 9,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_dineout_orders": {
+        "search_patterns": [
+          "*/in.swiggy.android/cache/WebView/Default/HTTP Cache/Cache_Data/*_0"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_instamart_carts": {
+        "search_patterns": [
+          "*/in.swiggy.android/app_webview/Default/IndexedDB/https_stores.swiggy.com_0.indexeddb.leveldb/*"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_chat_channels": {
+        "search_patterns": [
+          "*/in.swiggy.android/app_webview/Default/IndexedDB/https_www.swiggy.com_0.indexeddb.leveldb/*"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
       "get_swiggy_recent_searches": {
         "search_patterns": [
           "*/in.swiggy.android/databases/recentsDB*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_stored_links": {
+        "search_patterns": [
+          "*/in.swiggy.android/databases/temp_storage*"
         ],
         "file_count": 2,
         "expected_output": {
@@ -54,6 +118,26 @@
           "*/in.swiggy.android/databases/analytics-database*"
         ],
         "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_app_events": {
+        "search_patterns": [
+          "*/in.swiggy.android/databases/swiggylytics-database*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_swiggy_app_event_totals": {
+        "search_patterns": [
+          "*/in.swiggy.android/databases/clevertap*"
+        ],
+        "file_count": 2,
         "expected_output": {
           "headers": [],
           "data": []

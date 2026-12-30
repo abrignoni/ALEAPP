@@ -6,19 +6,19 @@
     "case_number": "case1",
     "number_of_columns": 20,
     "number_of_rows": 1,
-    "total_data_size_bytes": 254,
+    "total_data_size_bytes": 176,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_account.case1.zip",
-    "start_time": "2026-12-04T20:02:14.195405+00:00",
-    "end_time": "2026-12-04T20:02:14.312966+00:00",
-    "run_time_seconds": 0.00067138671875,
+    "start_time": "2026-12-30T12:33:39.995815+00:00",
+    "end_time": "2026-12-30T12:33:40.018440+00:00",
+    "run_time_seconds": 0.0004448890686035156,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-04T20:02:14.304968",
-      "message": "File not yet committed to git"
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
     }
   },
   "headers": [
@@ -41,7 +41,7 @@
     "Last Order Category",
     "Last Order Business Line",
     "Version Code",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -64,7 +64,7 @@
       "regular",
       "FOOD",
       "1695",
-      "Dump/data/data/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml"
+      "0"
     ]
   ]
 }

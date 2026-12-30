@@ -5,20 +5,20 @@
     "function_name": "get_swiggy_push_messages",
     "case_number": "case1",
     "number_of_columns": 11,
-    "number_of_rows": 2,
-    "total_data_size_bytes": 360,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 352,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_push_messages.case1.zip",
-    "start_time": "2026-12-04T20:02:13.764541+00:00",
-    "end_time": "2026-12-04T20:02:13.869458+00:00",
-    "run_time_seconds": 0.0020699501037597656,
+    "start_time": "2026-12-30T12:33:40.306308+00:00",
+    "end_time": "2026-12-30T12:33:40.330512+00:00",
+    "run_time_seconds": 0.0020399093627929688,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-04T20:02:13.861051",
-      "message": "File not yet committed to git"
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
     }
   },
   "headers": [
@@ -32,7 +32,7 @@
     "Tag (as stored)",
     "Campaign ID",
     "ID",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -46,7 +46,7 @@
       "general",
       "campaign1001",
       1001,
-      "Dump/data/data/in.swiggy.android/databases/MOEInteractions"
+      "0"
     ],
     [
       1772362800,
@@ -59,7 +59,20 @@
       "general",
       "campaign1002",
       1002,
-      "Dump/data/data/in.swiggy.android/databases/MOEInteractions"
+      "0"
+    ],
+    [
+      1772364600,
+      1772451000,
+      "Dining offer",
+      "Tables near you",
+      0,
+      "normal notification",
+      "swiggy://offers",
+      "general",
+      "campaign1003",
+      1003,
+      "0"
     ]
   ]
 }

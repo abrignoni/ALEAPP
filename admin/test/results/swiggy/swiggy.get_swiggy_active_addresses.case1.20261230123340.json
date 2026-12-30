@@ -6,19 +6,19 @@
     "case_number": "case1",
     "number_of_columns": 7,
     "number_of_rows": 4,
-    "total_data_size_bytes": 533,
+    "total_data_size_bytes": 221,
     "media_checkins": 0,
     "media_embedded_checkins": 0,
     "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_active_addresses.case1.zip",
-    "start_time": "2026-12-04T20:02:14.314187+00:00",
-    "end_time": "2026-12-04T20:02:14.419810+00:00",
-    "run_time_seconds": 0.0005774497985839844,
+    "start_time": "2026-12-30T12:33:40.085121+00:00",
+    "end_time": "2026-12-30T12:33:40.111246+00:00",
+    "run_time_seconds": 0.0006453990936279297,
     "last_commit": {
-      "hash": "Uncommitted",
-      "author_name": "N/A",
-      "author_email": "N/A",
-      "date": "2026-12-04T20:02:14.414848",
-      "message": "File not yet committed to git"
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
     }
   },
   "headers": [
@@ -28,7 +28,7 @@
     "Address",
     "Latitude",
     "Longitude",
-    "Source File"
+    "Android User"
   ],
   "data": [
     [
@@ -38,7 +38,7 @@
       "",
       "",
       "",
-      "Dump/data/data/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml"
+      "0"
     ],
     [
       1771616710,
@@ -47,7 +47,7 @@
       "",
       "",
       "",
-      "Dump/data/data/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml"
+      "0"
     ],
     [
       1772181000,
@@ -56,7 +56,7 @@
       "Connaught Place, New Delhi, Delhi 110001",
       28.631451,
       77.216667,
-      "Dump/data/data/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml"
+      "0"
     ],
     [
       1772366405,
@@ -65,7 +65,7 @@
       "Lodhi Road, New Delhi, Delhi 110003",
       28.5933,
       77.2196,
-      "Dump/data/data/in.swiggy.android/shared_prefs/in.swiggy.android_preferences.xml"
+      "0"
     ]
   ]
 }
