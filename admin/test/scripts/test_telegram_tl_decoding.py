@@ -408,8 +408,8 @@ class TelegramMessageRowsTest(unittest.TestCase):
             _headers, data, source = telegramAndroid.get_telegramMessages.__wrapped__(Context)
         self.assertEqual(source, self.db_path)
         self.assertEqual(len(data), len(rows))
-        # Columns: 1 dialog id, 4 sender id, 6 message, 9 read state, 10 message id.
-        return {row[11]: row for row in data}, logged
+        # Columns: 1 direction, 4 message, 7 dialog id, 8 sender id, 11 read state, 12 message id.
+        return {row[12]: row for row in data}, logged
 
     def test_a_record_that_cannot_be_walked_is_still_reported(self):
         table, logged = self._run([
@@ -419,17 +419,17 @@ class TelegramMessageRowsTest(unittest.TestCase):
             (4, USER_DIALOG, 1, UNWALKABLE_SHORT),
             (5, USER_DIALOG, 0, text_message('after')),
         ])
-        self.assertEqual(table[1][6], 'before')
-        self.assertEqual(table[5][6], 'after')
+        self.assertEqual(table[1][4], 'before')
+        self.assertEqual(table[5][4], 'after')
         # The text is found after the row's own date value.
-        self.assertEqual(table[2][6], 'still readable')
-        self.assertEqual(table[2][4], USER_DIALOG)
-        self.assertEqual(table[3][6], '[Message not decoded]')
-        self.assertEqual(table[3][4], '')
-        self.assertEqual(table[4][6], '[Message not decoded]')
-        self.assertEqual(table[4][4], '')
+        self.assertEqual(table[2][4], 'still readable')
+        self.assertEqual(table[2][8], USER_DIALOG)
+        self.assertEqual(table[3][4], '[Message not decoded]')
+        self.assertEqual(table[3][8], '')
+        self.assertEqual(table[4][4], '[Message not decoded]')
+        self.assertEqual(table[4][8], '')
         for mid in (2, 3, 4):
-            self.assertEqual((table[mid][1], table[mid][3], table[mid][10]),
+            self.assertEqual((table[mid][7], table[mid][1], table[mid][11]),
                              (USER_DIALOG if mid != 3 else GROUP_DIALOG,
                               'Outgoing' if mid == 4 else 'Incoming', 3))
         # One log line per record that was not walked, and none for the others.
@@ -445,10 +445,10 @@ class TelegramMessageRowsTest(unittest.TestCase):
         table, logged = self._run([(1, USER_DIALOG, 0, drifted),
                                    (2, USER_DIALOG, 0, text_message(''))])
         self.assertEqual(logged, [])
-        self.assertEqual(table[1][6], '[Message text not recovered]')
-        self.assertEqual(table[1][4], USER_DIALOG)
+        self.assertEqual(table[1][4], '[Message text not recovered]')
+        self.assertEqual(table[1][8], USER_DIALOG)
         # A walked record whose text is empty stays empty.
-        self.assertEqual(table[2][6], '')
+        self.assertEqual(table[2][4], '')
 
     def test_unwalked_row_names_the_dialog_as_sender_only_when_it_is_a_user(self):
         table, logged = self._run([
@@ -460,12 +460,12 @@ class TelegramMessageRowsTest(unittest.TestCase):
         ])
         self.assertEqual(logged, [])
         for mid in table:
-            self.assertEqual(table[mid][6], '[Unrecognised message constructor 0xdeadbeef]')
-        self.assertEqual(table[1][4], USER_DIALOG)
-        self.assertEqual(table[2][4], '')
-        self.assertEqual(table[3][4], '')
-        self.assertEqual(table[4][4], '')
-        self.assertEqual(table[5][4], '')
+            self.assertEqual(table[mid][4], '[Unrecognised message constructor 0xdeadbeef]')
+        self.assertEqual(table[1][8], USER_DIALOG)
+        self.assertEqual(table[2][8], '')
+        self.assertEqual(table[3][8], '')
+        self.assertEqual(table[4][8], '')
+        self.assertEqual(table[5][8], '')
 
     def test_walked_rows_keep_the_dialog_as_sender(self):
         # A walked record with no from_id, message or service, reports the
@@ -476,9 +476,9 @@ class TelegramMessageRowsTest(unittest.TestCase):
             (3, GROUP_DIALOG, 0, ranked_message(0x7600B9D3, 'has from_id')),
         ])
         self.assertEqual(logged, [])
-        self.assertEqual(table[1][4], GROUP_DIALOG)
-        self.assertEqual(table[2][4], GROUP_DIALOG)
-        self.assertEqual(table[3][4], 111)
+        self.assertEqual(table[1][8], GROUP_DIALOG)
+        self.assertEqual(table[2][8], GROUP_DIALOG)
+        self.assertEqual(table[3][8], 111)
 
     def test_service_rows_report_the_from_id_of_the_record(self):
         head = u32(1 << 8) + i32(42) + peer_user(31337) + peer_user(555)
@@ -491,12 +491,12 @@ class TelegramMessageRowsTest(unittest.TestCase):
             (4, USER_DIALOG, 0, cut),
         ])
         self.assertEqual(logged, [])
-        self.assertEqual(table[1][4], 31337)          # not the group
-        self.assertEqual(table[2][4], 31337)          # outgoing rows too
-        self.assertEqual(table[1][6], '[Screenshot taken]')
-        self.assertEqual(table[3][4], '')             # slot not read, group dialog
-        self.assertEqual(table[4][4], USER_DIALOG)    # slot not read, user dialog
-        self.assertEqual(table[3][6], '[Service message]')
+        self.assertEqual(table[1][8], 31337)          # not the group
+        self.assertEqual(table[2][8], 31337)          # outgoing rows too
+        self.assertEqual(table[1][4], '[Screenshot taken]')
+        self.assertEqual(table[3][8], '')             # slot not read, group dialog
+        self.assertEqual(table[4][8], USER_DIALOG)    # slot not read, user dialog
+        self.assertEqual(table[3][4], '[Service message]')
 
     def test_a_walked_reply_or_forward_with_empty_text_stays_empty(self):
         reply = (u32(0x85D6CBE2) + u32(1 << 3) + i32(7) + peer_user(USER_DIALOG)
@@ -512,18 +512,18 @@ class TelegramMessageRowsTest(unittest.TestCase):
                                    (3, USER_DIALOG, 0, unwalked_reply),
                                    (4, USER_DIALOG, 0, unwalked_forward)])
         self.assertEqual(logged, [])
-        self.assertEqual(table[1][6], '')
-        self.assertEqual(table[2][6], '')
-        self.assertEqual(table[3][6], '[Reply, text not recovered]')
-        self.assertEqual(table[4][6], '[Forwarded message, text not recovered]')
+        self.assertEqual(table[1][4], '')
+        self.assertEqual(table[2][4], '')
+        self.assertEqual(table[3][4], '[Reply, text not recovered]')
+        self.assertEqual(table[4][4], '[Forwarded message, text not recovered]')
 
     def test_an_empty_message_record_is_named(self):
         table, logged = self._run([(1, USER_DIALOG, 0, u32(0x90A6CA84) + u32(0) + i32(7)),
                                    (2, GROUP_DIALOG, 0, u32(0x83E5DE54) + i32(7) + i32(0))])
         self.assertEqual(logged, [])
-        self.assertEqual(table[1][6], '[Empty message record]')
-        self.assertEqual(table[2][6], '[Empty message record]')
-        self.assertEqual(table[2][4], '')
+        self.assertEqual(table[1][4], '[Empty message record]')
+        self.assertEqual(table[2][4], '[Empty message record]')
+        self.assertEqual(table[2][8], '')
 
 
 class TelegramTextMessageTest(unittest.TestCase):

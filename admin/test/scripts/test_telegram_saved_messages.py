@@ -88,11 +88,11 @@ class TestTelegramSavedMessages(unittest.TestCase):
             prefs.write_text(_userconfing_xml(OWN_ID, 'Account Owner'))
 
             _, rows, _ = self.parse(root, [db, prefs])
-            by_dialog = {r[1]: r for r in rows}        # dialog id -> row
-            # Chat is column index 2, Direction index 3.
-            self.assertEqual(by_dialog[OWN_ID][2], 'Saved Messages')
-            self.assertEqual(by_dialog[OWN_ID][3], 'Incoming')      # out as stored
-            self.assertEqual(by_dialog[PEER_ID][2], 'Other Person (@other)')
+            by_dialog = {r[7]: r for r in rows}        # dialog id -> row
+            # Chat is column index 3, Direction index 1.
+            self.assertEqual(by_dialog[OWN_ID][3], 'Saved Messages')
+            self.assertEqual(by_dialog[OWN_ID][1], 'Incoming')      # out as stored
+            self.assertEqual(by_dialog[PEER_ID][3], 'Other Person (@other)')
 
     def test_chats_labels_self_dialog(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -118,8 +118,8 @@ class TestTelegramSavedMessages(unittest.TestCase):
             db = root / 'data/data/org.telegram.messenger/files/cache4.db'
             self.make_db(db)
             _, rows, _ = self.parse(root, [db])      # no prefs file
-            by_dialog = {r[1]: r for r in rows}
-            self.assertEqual(by_dialog[OWN_ID][2], 'Account Owner (@owner)')
+            by_dialog = {r[7]: r for r in rows}
+            self.assertEqual(by_dialog[OWN_ID][3], 'Account Owner (@owner)')
 
     def test_own_id_paired_per_container(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -133,7 +133,7 @@ class TestTelegramSavedMessages(unittest.TestCase):
             p1.write_text(_userconfing_xml(OWN_ID, 'Account Owner'))
             # Second tenant has no prefs file: its self chat must not be relabelled.
             headers, rows, _ = self.parse(root, [first, second, p1])
-            saved = [r for r in rows if r[2] == 'Saved Messages']
+            saved = [r for r in rows if r[3] == 'Saved Messages']
             # Only the container that carried a userconfing is labelled.
             self.assertEqual(len(saved), 1)
             self.assertIn('Source File', headers)
