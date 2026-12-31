@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "addressed to and the message text.",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-09-02",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-31",
         "requirements": "none",
         "category": "Calls & Contacts",
         "notes": "Read from class_RealmNote in the app's Realm store with the vendored "
@@ -36,10 +36,16 @@ __artifacts_v2__ = {
                  "The thread's archived and unread flags are in Houseparty - Conversations. "
                  "Conversation "
                  "names the other account in the exchange when Direction is known; when Direction "
-                 "is empty it names both the sender and the recipient, in account id order, "
+                 "is empty it names the sender and the recipient, or only the one that is stored, "
+                 "in account id order, "
                  "because neither is known to be the other party. Direction was filled on all 7 "
                  "rows of the tested extraction, where Conversation held one value; the "
-                 "empty-Direction case was not present there. Is Unread (as stored) holds the "
+                 "empty-Direction case was not present there. Conversation Account ID is the account "
+                 "id behind Conversation. Where Direction is empty it holds the sender and recipient "
+                 "ids, or only the one that is stored. The conversation view groups by it, so two "
+                 "accounts shown under the same name are two "
+                 "conversations. No two accounts had the same name on the tested extraction. "
+                 "Is Unread (as stored) holds the "
                  "store's isUnread value unchanged, which was False on all 7 rows of the tested "
                  "extraction; Hidden is isHidden as stored.",
         "paths": ('*/com.herzick.houseparty/files/default.realm',),
@@ -47,7 +53,7 @@ __artifacts_v2__ = {
         "artifact_icon": "message-circle",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation",
+                "conversationDiscriminatorColumn": "Conversation Account ID",
                 "conversationLabelColumn": "Conversation",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
@@ -360,6 +366,7 @@ def housepartyMessages(context):
         'Is Unread (as stored)',
         'Hidden',
         'Message ID',
+        'Conversation Account ID',
     )
     data_list = []
     sources = []
@@ -381,10 +388,10 @@ def housepartyMessages(context):
             # account id neither is known to be the other party, so both are
             # named, in id order, and one exchange stays one conversation.
             if direction:
-                conversation = _who(recipient_id if direction == 'Outgoing' else sender_id, names)
+                parties = [recipient_id if direction == 'Outgoing' else sender_id]
             else:
-                conversation = ' / '.join(
-                    _who(party, names) for party in sorted({sender_id, recipient_id}) if party)
+                parties = [party for party in sorted({sender_id, recipient_id}) if party]
+            conversation = ' / '.join(_who(party, names) for party in parties)
             media = _linked(facemails, row.get('facemail'))
             data_list.append((
                 _utc(row.get('sentAt')),
@@ -397,6 +404,7 @@ def housepartyMessages(context):
                 _text(row.get('isUnread')),
                 _text(row.get('isHidden')),
                 _text(row.get('id')),
+                ' / '.join(parties),
             ))
             read_any = True
         if read_any:

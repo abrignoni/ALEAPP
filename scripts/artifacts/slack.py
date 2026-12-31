@@ -6,7 +6,7 @@ __artifacts_v2__ = {
                        "file found in the app's image cache",
         "author": "@AlexisBrignoni, Claude",
         "creation_date": "2026-08-07",
-        "last_update_date": "2026-12-06",
+        "last_update_date": "2026-12-31",
         "requirements": "none",
         "category": "Messaging",
         "notes": "Read from the messages table of the per-workspace store databases/org_<team id> "
@@ -14,7 +14,13 @@ __artifacts_v2__ = {
                  "and conversation tables is read as a workspace store, the duplicate storage "
                  "paths of one file being read once; senders, conversations and file records are "
                  "resolved inside the store a row came from. A Workspace Store column, the store's "
-                 "file path, is added only when more than one store is read. The Record Source "
+                 "file path, is added only when more than one store is read. Conversation Key is the "
+                 "Android user, the team id in the store's file name and the Conversation ID, joined by "
+                 "colons. For a store in a rollback snapshot the user part also names the snapshot, so its "
+                 "messages are a separate conversation from those of the live store. The conversation "
+                 "view groups by this key, so channels with the same name in two workspaces are two "
+                 "conversations. pixel7a_a14, pixel3_a12 and hickman_a13 each hold one workspace store, "
+                 "so that case was not seen. The Record Source "
                  "column says which table a row came from, so a thread reply appears alongside the "
                  "message it replies to. The store on pixel3_a12 has no message_threads table.\n"
                  "The message text is taken from the text field of the message_json (or "
@@ -62,7 +68,8 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation",
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Conversation",
                 "textColumn": "Message",
                 "timeColumn": "Timestamp",
                 "senderColumn": "Sender Name",
@@ -215,7 +222,7 @@ import hashlib
 import json
 import os
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import store_user, unique_files
 from scripts.ilapfuncs import (artifact_processor, check_in_media, convert_unix_ts_to_utc,
                                does_table_exist_in_db, get_file_path, get_sqlite_db_records,
                                null_absent_columns, is_sqlite_sidecar)
@@ -347,7 +354,10 @@ def slack_messages(context):
     row_stores = []
     cache = _cache_by_key(files_found)
     for source_path in stores:
-        _store_messages(source_path, cache, data_list)
+        # org_<team id>, under the Android user whose storage holds it
+        relative = context.get_relative_path(source_path)
+        team = os.path.basename(source_path)[len('org_'):]
+        _store_messages(source_path, cache, data_list, f'{store_user(relative)}:{team}')
         row_stores.extend([source_path] * (len(data_list) - len(row_stores)))
 
     order = sorted(range(len(data_list)), key=lambda i: str(data_list[i][0]))
@@ -356,7 +366,7 @@ def slack_messages(context):
     return _with_store(context, _MESSAGE_HEADERS, data_list, row_stores, stores)
 
 
-def _store_messages(source_path, cache, data_list):
+def _store_messages(source_path, cache, data_list, workspace):
     """Append the message and thread rows of one workspace store to data_list."""
     users, conversations = _lookups(source_path)
 
@@ -384,9 +394,9 @@ def _store_messages(source_path, cache, data_list):
             _slack_ts(ts),
             _slack_ts(thread_ts),
             real_name or name or user_id,
+            conversation or channel_id,
             message.get('text', ''),
             attachment,
-            conversation or channel_id,
             ', '.join(n for n in attached_names if n),
             kind,
             subtype or message.get('subtype', '') or '',
@@ -396,6 +406,7 @@ def _store_messages(source_path, cache, data_list):
             user_id or '',
             channel_id or '',
             ts or '',
+            f"{workspace}:{channel_id or ''}",
         ))
 
     query = ('SELECT ts, channel_id, user_id, subtype, message_json, thread_ts '
@@ -416,9 +427,9 @@ _MESSAGE_HEADERS = (
     ('Timestamp', 'datetime'),
     ('Thread Parent Timestamp', 'datetime'),
     'Sender Name',
+    'Conversation',
     'Message',
     ('Attachment', 'media'),
-    'Conversation',
     'Attachment Names',
     'Conversation Kind',
     'Subtype (as stored)',
@@ -428,6 +439,7 @@ _MESSAGE_HEADERS = (
     'Sender User ID',
     'Conversation ID',
     'Raw Timestamp (as stored)',
+    'Conversation Key',
 )
 
 

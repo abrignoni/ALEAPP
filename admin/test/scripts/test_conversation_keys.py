@@ -1,0 +1,121 @@
+"""Conversations that share a name or a number stay apart in the conversation view.
+
+Every id, name and number is made up.
+"""
+import pathlib
+import sqlite3
+import sys
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
+
+from scripts.artifacts import burner, burnerMessages, houseparty, slack, tinder  # noqa: E402
+
+DATE = 1700000000000
+
+
+def _table(names, rows):
+    return {'column_names': names, 'row_count': len(rows),
+            'columns': {j: [row[j] for row in rows] for j in range(len(names))}}
+
+
+class ConversationKeys(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = pathlib.Path(temp.name)
+
+    def _make(self, path, script):
+        path = self.root / 'data/data' / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path)
+        db.executescript(script)
+        db.close()
+
+    def _conversations(self, module, artifact):
+        """{(key, label): messages} the way the view groups the rows, and the rows."""
+        files = [str(path) for path in sorted(self.root.rglob('*')) if path.is_file()]
+        context = SimpleNamespace(
+            get_files_found=lambda: files, get_seeker=lambda: None,
+            get_relative_path=lambda path: pathlib.Path(path).relative_to(self.root).as_posix())
+        headers, rows, _ = getattr(module, artifact).__wrapped__(context)
+        names = [header[0] if isinstance(header, tuple) else header for header in headers]
+        view = module.__artifacts_v2__[artifact]['data_views']['conversation']
+        rows = [dict(zip(names, row, strict=True)) for row in rows]
+        groups = {}
+        for row in rows:
+            key = (row[view['conversationDiscriminatorColumn']], row[view['conversationLabelColumn']])
+            groups.setdefault(key, []).append(row[view['textColumn']])
+        for column in view.get('extraColumns', []):
+            self.assertIn(column, names)
+        return groups
+
+    def test_two_tinder_matches_with_one_name(self):
+        self._make('com.tinder/databases/tinder-3.db', f'''
+            CREATE TABLE message (id, match_id, to_id, from_id, text, sent_date, is_liked, type,
+                                  delivery_status, is_seen, raw_message_data);
+            CREATE TABLE `match` (id, person_id);
+            CREATE TABLE match_person (id, name);
+            INSERT INTO match_person VALUES ('p1', 'Sam'), ('p2', 'Sam');
+            INSERT INTO `match` VALUES ('m1', 'p1'), ('m2', 'p2');
+            INSERT INTO message VALUES
+                ('1', 'm1', 'me', 'p1', 'one', {DATE}, 0, 't', 's', 0, ''),
+                ('2', 'm2', 'p2', 'me', 'two', {DATE}, 0, 't', 's', 0, ''),
+                ('3', 'm1', 'p1', 'me', 'three', {DATE + 1}, 0, 't', 's', 0, '');''')
+        self.assertEqual(self._conversations(tinder, 'tinderMessages'),
+                         {('m1', 'Sam'): ['one', 'three'], ('m2', 'Sam'): ['two']})
+
+    def test_two_houseparty_accounts_with_one_name(self):
+        note = ['sentAt', 'senderId', 'recipientId', 'content', 'id']
+        notes = [('', 'a', 'me', 'one', '1'), ('', 'me', 'b', 'two', '2'), ('', 'me', 'a', 'three', '3')]
+        for account, expected in (
+                ([('me',)], {('a', 'Sam'): ['one', 'three'], ('b', 'Sam'): ['two']}),
+                ([], {('a / me', 'Sam / me'): ['one', 'three'], ('b / me', 'Sam / me'): ['two']})):
+            tables = {'class_RealmUser': _table(['id'], account),
+                      'class_RealmPublicUser': _table(['id', 'userName'], [('a', 'Sam'), ('b', 'Sam')]),
+                      'class_RealmNote': _table(note, notes)}
+            with mock.patch.object(houseparty, '_stores', return_value=[('store.realm', tables)]):
+                self.assertEqual(self._conversations(houseparty, 'housepartyMessages'), expected)
+
+    def test_one_person_on_two_burner_numbers(self):
+        self._make('com.adhoclabs.burner/databases/burners.db', f'''
+            CREATE TABLE burners (burner_id, phone_number_id);
+            CREATE TABLE contacts (phone_number, name);
+            CREATE TABLE messages (date_created, direction, contact_phone_number, message, message_type,
+                                   state, send_status, asset_url, voice_url, duration, burner_id);
+            INSERT INTO burners VALUES ('b1', '+15550101'), ('b2', '+15550102');
+            INSERT INTO messages VALUES
+                ({DATE}, 1, '+15550199', 'one', 2, 1, 0, NULL, NULL, 0, 'b1'),
+                ({DATE + 1}, 1, '+15550199', 'two', 2, 1, 0, NULL, NULL, 0, 'b2'),
+                ({DATE + 2}, 2, '+15550199', 'three', 2, 1, 0, NULL, NULL, 0, 'b1');''')
+        self.assertEqual(self._conversations(burner, 'get_burner_communications'),
+                         {('b1:+15550199', '+15550199'): ['one', 'three'],
+                          ('b2:+15550199', '+15550199'): ['two']})
+
+    def test_one_contact_on_two_burner_numbers_in_the_newer_store(self):
+        self._make('com.adhoclabs.burner/databases/com.adhoclabs.burner.messages.db', f'''
+            CREATE TABLE DbMessage (id, burnerId, contactId, dateCreated, direction, type, state, isRead,
+                                    mediaUrl, text);
+            CREATE TABLE DbVoicemail (id, audioUrl, duration, transcription);
+            INSERT INTO DbMessage VALUES
+                ('1', 'b1', '+15550199', {DATE}, 'Inbound', 'Text', NULL, 1, NULL, 'one'),
+                ('2', 'b2', '+15550199', {DATE + 1}, 'Inbound', 'Text', NULL, 1, NULL, 'two');''')
+        self.assertEqual(self._conversations(burnerMessages, 'get_burnerMessages'),
+                         {('b1:+15550199', '+15550199'): ['one'], ('b2:+15550199', '+15550199'): ['two']})
+
+    def test_one_channel_name_in_two_slack_workspaces(self):
+        for team, text in (('T1', 'one'), ('T2', 'two')):
+            self._make(f'com.Slack/databases/org_{team}', f'''
+                CREATE TABLE messages (ts, channel_id, user_id, subtype, message_json, thread_ts);
+                CREATE TABLE conversation (conversation_id, name_or_user, type);
+                INSERT INTO conversation VALUES ('C1', 'general', 'PUBLIC');
+                INSERT INTO messages VALUES ('1700000000.1', 'C1', 'U1', NULL, '{{"text": "{text}"}}', NULL);''')
+        self.assertEqual(self._conversations(slack, 'slack_messages'),
+                         {('0:T1:C1', 'general'): ['one'], ('0:T2:C1', 'general'): ['two']})
+
+
+if __name__ == '__main__':
+    unittest.main()

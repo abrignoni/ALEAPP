@@ -5,7 +5,7 @@ __artifacts_v2__ = {
                        "with the direction, the matched person's name and the delivery fields",
         "author": "@AlexisBrignoni",
         "creation_date": "2026-08-16",
-        "last_update_date": "2026-08-16",
+        "last_update_date": "2026-12-31",
         "requirements": "none",
         "category": "Dating",
         "notes": "Direction is derived, not stored. The match_person table holds the profiles of "
@@ -16,6 +16,9 @@ __artifacts_v2__ = {
                  "exactly one of the two comparisons, and on Outgoing rows from_id equalled the "
                  "account identifier held in files/datastore/id. A row matching neither "
                  "comparison is reported with a blank Direction.\n"
+                 "The conversation view groups messages by Match ID and names each conversation by "
+                 "Matched Person, so two matches with the same name are two conversations. On the "
+                 "tested image no two matches had the same name.\n"
                  "Sender Name is the matched person's stored name on Incoming rows and the "
                  "profile name from files/datastore/user on Outgoing rows; it is blank when "
                  "those sources are absent. Timestamps are stored as epoch milliseconds. The "
@@ -53,7 +56,8 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Matched Person",
+                "conversationDiscriminatorColumn": "Match ID",
+                "conversationLabelColumn": "Matched Person",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
                 "directionSentValue": "Outgoing",
@@ -408,8 +412,8 @@ def tinderMessages(context):
                 _ms_to_utc(sent_date),
                 direction,
                 sender_name,
-                text,
                 person_name or '',
+                text,
                 content_type,
                 gif_description,
                 msg_type,
@@ -427,8 +431,8 @@ def tinderMessages(context):
         ('Sent Timestamp', 'datetime'),
         'Direction',
         'Sender Name',
-        'Message',
         'Matched Person',
+        'Message',
         'Content Type (as stored)',
         'GIF Description (as stored)',
         'Type (as stored)',

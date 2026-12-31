@@ -27,7 +27,7 @@ __artifacts_v2__ = {
                        "picture when its cached copy is on the device.",
         "author": "Josh Hickman (josh@thebinaryhick.blog), @AlexisBrignoni, Claude",
         "creation_date": "2021-02-05",
-        "last_update_date": "2026-12-20",
+        "last_update_date": "2026-12-31",
         "requirements": "None",
         "category": "Messaging",
         "notes": "Direction, type, state and send status labels are the constants in the Message class of the "
@@ -39,7 +39,10 @@ __artifacts_v2__ = {
                  "Duration was not found in the app. The app's Glide image cache names a cached download by "
                  "the SHA-256 of its address (SafeKeyGenerator in the app), so Attachment shows the cached "
                  "file named by the hash of the stored address. A blank Attachment beside an address means no "
-                 "such file was in the cache.",
+                 "such file was in the cache. Conversation Key is the stored burner_id and the other party's "
+                 "number joined by a colon, and the conversation view groups by it, so messages and "
+                 "calls with one number on two Burner numbers are two conversations. hickman_a13 and pixel3_a12 each hold "
+                 "one Burner number, so that case was not seen.",
         "paths": ('*/com.adhoclabs.burner/databases/burners.db*',
                   '*/com.adhoclabs.burner/cache/image_manager_disk_cache/*'),
         "output_types": "standard",
@@ -51,7 +54,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Other Party Number",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Other Party Number",
                 "textColumn": "Message",
                 "directionColumn": "Communication Direction",
@@ -59,7 +62,8 @@ __artifacts_v2__ = {
                 "timeColumn": "Communication Time",
                 "senderColumn": "Other Party Contact Name",
                 "mediaColumn": "Attachment",
-                "sentMessageStaticLabel": "Local User"
+                "sentMessageStaticLabel": "Local User",
+                "extraColumns": ["Burner Number"]
             }
         },
     }
@@ -168,7 +172,8 @@ def get_burner_communications(context):
             (SELECT group_concat(DISTINCT name) FROM contacts
              WHERE contacts.phone_number = messages.contact_phone_number),
             message, message_type, state, send_status, asset_url, voice_url, duration,
-            (SELECT phone_number_id FROM burners WHERE burners.burner_id = messages.burner_id)
+            (SELECT phone_number_id FROM burners WHERE burners.burner_id = messages.burner_id),
+            burner_id
             FROM messages
             ORDER BY date_created ASC
         '''):
@@ -179,9 +184,10 @@ def get_burner_communications(context):
             data_list.append((ms_to_utc(r[0]), _DIRECTIONS.get(r[1], r[1]), r[3] or '', r[2], r[4],
                               cached_attachment(context, database, url, images, source_paths),
                               _TYPES.get(r[5], r[5]), state, url or '',
-                              r[10], r[11] or ''))
+                              r[10], r[11] or '', f'{r[12]}:{r[2]}'))
     data_headers = (('Communication Time', 'datetime'), 'Communication Direction',
                     'Other Party Contact Name', ('Other Party Number', 'phonenumber'), 'Message',
                     ('Attachment', 'media'), 'Communication Type', 'State', 'Attachment URL',
-                    'Call Duration (as stored)', ('Burner Number', 'phonenumber'))
+                    'Call Duration (as stored)', ('Burner Number', 'phonenumber'),
+                    'Conversation Key')
     return data_headers, data_list, '\n'.join(source_paths)
