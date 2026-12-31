@@ -71,9 +71,10 @@ __artifacts_v2__ = {
             '0x05f46804); and the three secret chat classes (0x555555fa, 0x555555f9, 0x555555f8), which '
             'read a ttl integer after the message id. The two TL_messageEmpty constructors (0x90a6ca84, '
             '0x83e5de54) are reported as \'[Empty message record]\'. On samsung_a166u_a16_known_20261116 2 '
-            'records are stored under the secret chat class 0x555555fa; each was read and carried a '
-            'service action, 0x555555f7, that this parser has no reader for, reported as \'[Unrecognised '
-            'action 0x555555f7]\'. pixel3_a11 holds 27 records under 0x452c0e65, each walked to its text. '
+            'records are stored under the secret chat class 0x555555fa, each walked to its text, and 2 '
+            'service records (0x7a800e0a) of the same chat carry an action, 0x555555f7, that this parser '
+            'has no reader for, reported as \'[Unrecognised action 0x555555f7]\'. pixel3_a11 holds 27 '
+            'records under 0x452c0e65, each walked to its text. '
             'No image listed in sample_data holds a record under the other seventeen of those '
             'constructors, so they are verified against the client source and by round-trip tests, not '
             'against an image. Where a record\'s media object carries its own caption the client uses that '
@@ -101,9 +102,19 @@ __artifacts_v2__ = {
             'decoded]\'. Each such record is named in the run log. No record on the images listed in '
             'sample_data ended its walk that way, so this handling is exercised by tests on constructed '
             'records, not on an image. Sender ID is the from_id read from the record, for a service '
-            'message as for a message. Every from_id on the nine images listed in sample_data before '
-            'hickman_a13 was added is a user peer; a from_id that is a chat or channel peer is reported '
-            'by its bare id, without the sign a dialog id carries, and no image exercises that. On an '
+            'message as for a message. Every from_id read on the images listed in sample_data is a user; a '
+            'from_id that is a chat or channel peer is reported as the dialog id the client builds from '
+            'it, the stored id made negative, and was checked on constructed records only. Reference: '
+            'Telegram-Android, \'DialogObject.java (getPeerDialogId)\', '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/DialogObject.java#L71-L82. '
+            'The three secret chat message classes hold only the low 32 bits of the sender\'s user id. '
+            'Where those bits match the account\'s own id or the user id in the enc_chats row of that chat, '
+            'and only one of them, Sender ID is that full id. Otherwise it is the stored 32-bit value, '
+            'which can be negative and may not be the full user id, so it is not looked up and Sender '
+            'is blank. Reference: Telegram-Android, '
+            '\'TLRPC.java (TL_message_secret, from_id read and written as Int32)\', '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/tgnet/TLRPC.java#L61106-L61150. '
+            'On an '
             'incoming row whose record holds no from_id, Sender ID is the dialog id; in a group or '
             'channel dialog that is the id of the chat. On those images each incoming row in a user '
             'dialog whose record holds a from_id holds the dialog id there. On an incoming row where '
@@ -186,7 +197,8 @@ __artifacts_v2__ = {
             'quick_check passes. A Recovered row is reported once, as the newest committed state holding '
             'its key stored it, else the previous generation\'s newest left-over commit, else the frames '
             'after the last commit, and is decoded and named the same way as a Live row, with names '
-            'looked up in the current users and chats tables. Recovery Location names the committed '
+            'looked up in the current users, chats and enc_chats tables. Recovery Location names the '
+            'committed '
             'states the key was read in, with their first and last numbers, and the previous log '
             'generation with the first and last numbers of its left-over commits; for a key read only '
             'after the last commit it names the log\'s frames after the last commit. Recovery Method is '
@@ -203,9 +215,28 @@ __artifacts_v2__ = {
             'commits of one database were read, with no Recovered row); on '
             'samsung_a166u_a16_known_20261116 that database held 830 such frames, none of its 125 commits '
             'read, and the reader reported that the database file may already hold part of the current '
-            'log. Chat is the name the users or chats table of the same database holds for an id equal to '
-            'the dialog id as stored; a dialog id with no equal id there, a group or channel id among '
-            'them, which is stored negative, has a blank Chat. The dialog whose id equals the account '
+            'log. Chat is the name the same database holds for the dialog: from users for a user, from '
+            'chats for a group or channel, whose dialog id is the chats id made negative, and from '
+            'enc_chats for a secret chat, whose dialog id is the low 32 bits of the enc_chats id with '
+            'bit 62 set. users and enc_chats store a name and username as name;;;username, shown here as '
+            'name (@username), and this parser adds (secret chat) after a name from enc_chats. Sender '
+            'is looked up the same way '
+            'from Sender ID, so an incoming post with no from_id in a channel or group shows the '
+            'name of that channel or group; an outgoing one has a blank Sender. The cited client '
+            'writes the names in these three tables in lower case. '
+            'Chat is blank where the table has no row for the id or an empty name. Reference: '
+            'Telegram-Android, \'DialogObject.java (getDialogId, makeEncryptedDialogId)\', '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/DialogObject.java#L61-L69 '
+            'and '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/DialogObject.java#L113-L115. '
+            'Reference: Telegram-Android, \'MessagesStorage.java (the enc_chats write, '
+            'formatUserSearchName, the users write and the chats write)\', '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java#L10803-L10805, '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java#L10877-L10900, '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java#L10972-L10973 '
+            'and '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java#L11111-L11117. '
+            'The dialog whose id equals the account '
             'owner\'s own user id is the chat with the owner, which the client titles Saved Messages; this '
             'parser writes Saved Messages in the Chat column for it, a label and not a stored value. The '
             'own user id is read from the user record under the user key of the userconf* preference file '
@@ -584,20 +615,29 @@ __artifacts_v2__ = {
     "get_telegramChats": {
         "name": "Telegram - Chats",
         "description": (
-            "Parses the Telegram chat list from the dialogs table of cache4.db, including a chat name where the dialog id as stored equals an id in the users or chats table, the time of the last activity, unread counts and whether the chat is pinned or filed in the archive folder."
+            "Parses the Telegram chat list from the dialogs table of cache4.db, including the chat's name from the users, chats or enc_chats table where it has one, the time of the last activity, unread counts and whether the chat is pinned or filed in the archive folder."
         ),
         "author": "Alexis Brignoni, @AlexisBrignoni, Codex, Claude",
         "creation_date": "2026-08-03",
-        "last_update_date": "2026-12-19",
+        "last_update_date": "2026-12-31",
         "requirements": "none",
         "category": "Messaging",
         "notes": (
-            'The did column is the dialog peer id. It is looked up as stored in the users and chats '
-            'tables for a name; where an id is in both tables the chats name is used when it is not '
-            'empty. A group or channel dialog id is stored negative and gets no name here: on anne_a15 '
-            'the 1 row with a negative Dialog ID and on kevin_pocox7_a15 the 4 such rows have a blank '
-            'Chat, and each of those ids matches a chats row once its sign is dropped. No id was in both '
-            'the users and chats tables on those two images (counted on runs of 3 Oct 2026). A folder_id '
+            'The did column is the dialog id. A user\'s is the users id, a group\'s or channel\'s is the '
+            'chats id made negative, and a secret chat\'s is the low 32 bits of the enc_chats id with '
+            'bit 62 set, and Chat is the name from that table. users and enc_chats store a name and '
+            'username as name;;;username, shown here as name (@username), and this parser adds '
+            '(secret chat) after a name from enc_chats. A folder entry, whose id has bit 61 set, has no '
+            'name in these tables (makeFolderDialogId, '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/DialogObject.java#L30-L32). The '
+            'client writes these names in lower case (source in the notes of Telegram - Messages). '
+            'Chat is blank where the table has no row for the id or an empty name. On '
+            'anne_a15 the 1 row with a negative Dialog ID and on kevin_pocox7_a15 the 4 such rows have '
+            'a name from chats. Reference: Telegram-Android, \'DialogObject.java (getDialogId, '
+            'makeEncryptedDialogId)\', '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/DialogObject.java#L61-L69 '
+            'and '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/DialogObject.java#L113-L115. A folder_id '
             'of 1 is labelled Archived and any other value Main; that mapping is not sourced here. The '
             'message count is taken from the messages_v2 rows carrying the same dialog id, or from the '
             'messages rows in a database without a messages_v2 table. Each cache4.db'
@@ -890,7 +930,7 @@ __artifacts_v2__ = {
         ),
         "author": "Alexis Brignoni, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-05",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-31",
         "requirements": "none",
         "category": "Messaging",
         "notes": (
@@ -933,7 +973,7 @@ __artifacts_v2__ = {
         ),
         "author": "@AlexisBrignoni, Codex",
         "creation_date": "2026-08-05",
-        "last_update_date": "2026-10-09",
+        "last_update_date": "2026-12-31",
         "requirements": "none",
         "category": "Messaging",
         "notes": (
@@ -1276,6 +1316,16 @@ class _TLReader:
             return self.read_int32()
         raise ValueError(f'unexpected peer constructor {constructor:#x}')
 
+    def read_from_id(self):
+        """A from_id as the client's dialog id: negative for a group or channel peer."""
+        position = self.stream.tell()
+        constructor = self.read_uint32()
+        self.stream.seek(position)
+        value = self.read_peer()
+        if constructor in (_PEER_USER, _PEER_USER_LEGACY):
+            return value
+        return -value
+
 
 # Service message headers, as (reads_flags, steps) up to but excluding the
 # action. Layouts from the client's generated TL model.
@@ -1531,7 +1581,7 @@ def _decode_service(reader, constructor, result):
         elif kind == 'int32':
             value = reader.read_int32()
         elif kind == 'peer':
-            value = reader.read_peer()
+            value = reader.read_from_id() if position == sender_at else reader.read_peer()
         elif kind == 'reply':
             if not _skip_reply_header(reader):
                 return
@@ -1738,7 +1788,7 @@ def _decode_message_blob(blob, date=None):
         if constructor in _MSG_BARE_FROM_AND_REPLY:
             sender = reader.read_int32()                 # from_id, a bare user id
         else:
-            sender = reader.read_peer()
+            sender = reader.read_from_id()
     if constructor in _MSG_WITH_FROM_BOOSTS and flags & (1 << 29):
         reader.read_int32()                              # from_boosts_applied
     if constructor in _MSG_WITH_FROM_RANK and flags2 & (1 << 12):
@@ -1793,6 +1843,32 @@ def _decode_message_row(blob, date=None):
                 'text': _text_after_date(blob, 0, date)}
 
 
+_SECRET_CHAT_BIT = 0x4000000000000000
+
+
+_SECRET_MESSAGES = frozenset((0x555555FA, 0x555555F9, 0x555555F8))
+
+
+def _secret_chat_users(db_file):
+    """Map a secret chat's dialog id to the user id its enc_chats row names."""
+    if not does_table_exist_in_db(db_file, 'enc_chats'):
+        return {}
+    return {_SECRET_CHAT_BIT | (uid & 0xFFFFFFFF): user for uid, user in
+            get_sqlite_db_records(db_file, 'SELECT uid, user FROM enc_chats') or []}
+
+
+def _is_secret_message(blob):
+    """Whether a record is of a secret chat class, which cuts from_id to 32 bits."""
+    return bool(blob) and len(blob) >= 4 and struct.unpack_from('<I', blob)[0] in _SECRET_MESSAGES
+
+
+def _full_user_id(cut_id, candidates):
+    """The one candidate user id whose low 32 bits are cut_id, or None."""
+    matches = {user for user in candidates
+               if user is not None and user & 0xFFFFFFFF == cut_id & 0xFFFFFFFF}
+    return matches.pop() if len(matches) == 1 else None
+
+
 def _is_user_dialog(dialog_id):
     """Whether a dialog id names a user, as the client's DialogObject.isUserDialog.
 
@@ -1816,18 +1892,32 @@ def _split_user_name(name):
     return display, username
 
 
+def _user_label(name):
+    """'Display name (@username)' from a stored user name, or the display name alone."""
+    display, username = _split_user_name(name)
+    return f'{display} (@{username})' if username else display
+
+
 def _name_lookup(db_file):
-    """Map peer id to a display name using the users and chats tables."""
+    """Map a dialog id to a display name, using the users, chats and enc_chats tables.
+
+    The client names a user's dialog by the user id, a group's or channel's by its id made
+    negative, and a secret chat's by its id with bit 62 set (DialogObject.java, getDialogId and
+    makeEncryptedDialogId), while each table holds its own id without the sign or the bit. The
+    keys are the dialog ids, so a user and a group with the same number keep their own names.
+    """
     names = {}
     for uid, name in get_sqlite_db_records(db_file, 'SELECT uid, name FROM users') or []:
-        display, username = _split_user_name(name)
-        names[uid] = f'{display} (@{username})' if username else display
-    try:
+        names[uid] = _user_label(name)
+    if does_table_exist_in_db(db_file, 'chats'):
         for uid, name in get_sqlite_db_records(db_file, 'SELECT uid, name FROM chats') or []:
             if name:
-                names[uid] = name
-    except Exception:      # pylint: disable=broad-except
-        pass               # older databases may not carry a chats table
+                names[-uid] = name
+    if does_table_exist_in_db(db_file, 'enc_chats'):
+        for uid, name in get_sqlite_db_records(db_file, 'SELECT uid, name FROM enc_chats') or []:
+            label = _user_label(name)
+            if label:
+                names[_SECRET_CHAT_BIT | (uid & 0xFFFFFFFF)] = f'{label} (secret chat)'
     return names
 
 
@@ -2081,6 +2171,7 @@ def get_telegramMessages(context):
     def rows_of(db_file):
         data_list = []
         names = _name_lookup(db_file)
+        secret_users = _secret_chat_users(db_file)
         own_id = _own_id_for_db(db_file, own_ids)
         conversation_prefix = _conversation_prefix(context.get_relative_path(db_file))
         downloads = _downloads_by_message(db_file, device_index, context)
@@ -2141,6 +2232,13 @@ def get_telegramMessages(context):
                     note = 'Record not decoded'
                     text = '[Message not decoded]'
             sender_id = decoded.get('sender')
+            sender_known = True
+            if sender_id is not None and _is_secret_message(blob):
+                full_id = _full_user_id(sender_id, (own_id, secret_users.get(uid)))
+                # A cut id is not looked up: it can equal another user's or a group's id.
+                sender_known = full_id is not None
+                if sender_known:
+                    sender_id = full_id
             if sender_id is None and not out:
                 # The record gave no from_id. Where the walk read past the from_id
                 # slot the dialog id is used. Where it did not, the dialog id is
@@ -2166,7 +2264,7 @@ def get_telegramMessages(context):
             data_list.append((
                 convert_unix_ts_to_utc(date),
                 'Outgoing' if out else 'Incoming',
-                names.get(sender_id, '') if sender_id is not None else '',
+                names.get(sender_id, '') if sender_known else '',
                 chat_name,
                 text,
                 media_ref,
@@ -2852,7 +2950,7 @@ def get_telegramChannelMembers(context):
             data_list.append((
                 convert_unix_ts_to_utc(date) if date else '',
                 did,
-                names.get(did, '') or names.get(abs(did), ''),
+                names.get(did, ''),
                 uid,
                 names.get(uid, ''),
                 role,
@@ -2887,7 +2985,7 @@ def get_telegramChatHints(context):
             data_list.append((
                 timestamp,
                 did,
-                names.get(did, '') or names.get(abs(did), ''),
+                names.get(did, ''),
                 rating,
                 kind,
             ))
