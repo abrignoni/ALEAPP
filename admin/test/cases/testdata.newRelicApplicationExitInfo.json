@@ -1,0 +1,40 @@
+{
+  "casesanitized_android14": {
+    "description": "Seven sanitized Android 14 New Relic ApplicationExitInfo text records derived from observed app-written files. Covers Unicode narrow no-break spaces, absent closing parentheses, system kill reasons with subreasons 0 and 3, and memory values with and without units. See data/newRelicApplicationExitInfo/README.md for provenance and sanitization.",
+    "maker": "whaleees",
+    "make_data": {
+      "input_data_path": "newrelic-sanitized.zip",
+      "os": "Windows-11-10.0.26300-SP0",
+      "timestamp": "2026-12-16T09:38:18.743170",
+      "last_commit": {
+        "hash": "fe28c61e7ce997b007d8ec6b2bae0ee92ee4db6e",
+        "author_name": "Rafi Budiman",
+        "author_email": "m.rafi.budiman@gmail.com",
+        "date": "2026-12-15T21:20:50+07:00",
+        "message": "Add parser for New Relic's cached Android ApplicationExitInfo records"
+      }
+    },
+    "artifacts": {
+      "newRelicApplicationExitInfo": {
+        "search_patterns": [
+          "*/cache/newrelic/applicationExitInfo/aei-*.dat"
+        ],
+        "file_count": 7,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    },
+    "os_name": "Android",
+    "os_version": "14",
+    "sanitization": {
+      "package": "Replaced with com.example.newrelicdemo in content and paths.",
+      "timestamps": "Replaced with January 1-7, 2024 at 1:00 PM; original U+202F separator preserved.",
+      "process_ids": "Replaced with 1001-1007 in content and filenames.",
+      "uids": "Replaced realUid, packageUid and definingUid with 10123.",
+      "archive_timestamps": "Fixed to 2024-01-01 00:00:00.",
+      "unchanged": "Field order, user 0, reason/subreason codes and labels, status, importance, memory values, generic descriptions, state, null trace, and omitted final parenthesis."
+    }
+  }
+}
