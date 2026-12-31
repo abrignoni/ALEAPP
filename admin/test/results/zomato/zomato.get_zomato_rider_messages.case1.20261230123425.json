@@ -1,0 +1,44 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Rider Messages",
+    "function_name": "get_zomato_rider_messages",
+    "case_number": "case1",
+    "number_of_columns": 4,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 65,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_rider_messages.case1.zip",
+    "start_time": "2026-12-30T12:34:25.638697+00:00",
+    "end_time": "2026-12-30T12:34:25.668360+00:00",
+    "run_time_seconds": 0.0003833770751953125,
+    "last_commit": {
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
+    }
+  },
+  "headers": [
+    "Order ID",
+    "Text",
+    "Second Key ID (as stored)",
+    "Android User"
+  ],
+  "data": [
+    [
+      "7000000001",
+      "Example rider text",
+      "2000001",
+      "0"
+    ],
+    [
+      "7000000001",
+      "Second text",
+      "2000001",
+      "0"
+    ]
+  ]
+}

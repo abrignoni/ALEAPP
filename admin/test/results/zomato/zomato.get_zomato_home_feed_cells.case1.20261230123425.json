@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Home Feed Cells",
+    "function_name": "get_zomato_home_feed_cells",
+    "case_number": "case1",
+    "number_of_columns": 7,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 219,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_home_feed_cells.case1.zip",
+    "start_time": "2026-12-30T12:34:25.758283+00:00",
+    "end_time": "2026-12-30T12:34:25.797301+00:00",
+    "run_time_seconds": 0.003988742828369141,
+    "last_commit": {
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
+    }
+  },
+  "headers": [
+    "Updated",
+    "Cell ID",
+    "Latitude",
+    "Longitude",
+    "Cell Level",
+    "Feed Size",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772366400,
+      4110909989034393600,
+      28.61170906635306,
+      77.23045638357475,
+      15,
+      36,
+      "0"
+    ],
+    [
+      1772373600,
+      4110938608548970496,
+      28.655812613087026,
+      77.24195220102527,
+      15,
+      36,
+      "0"
+    ],
+    [
+      1772375400,
+      2,
+      "",
+      "",
+      "",
+      36,
+      "0"
+    ],
+    [
+      1772452800,
+      4110910066343804928,
+      28.59340739669682,
+      77.21895944620273,
+      15,
+      36,
+      "0"
+    ]
+  ]
+}

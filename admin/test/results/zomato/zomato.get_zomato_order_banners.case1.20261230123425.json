@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Order Banners",
+    "function_name": "get_zomato_order_banners",
+    "case_number": "case1",
+    "number_of_columns": 12,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 300,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_order_banners.case1.zip",
+    "start_time": "2026-12-30T12:34:25.669434+00:00",
+    "end_time": "2026-12-30T12:34:25.720119+00:00",
+    "run_time_seconds": 0.018578529357910156,
+    "last_commit": {
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
+    }
+  },
+  "headers": [
+    "Latest Time",
+    "Impression Time",
+    "Tap Time",
+    "Order ID",
+    "Banner ID",
+    "Impression Count",
+    "Tap Count",
+    "Session ID",
+    "Record Origin",
+    "Recovery Method",
+    "Recovery Location",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772286400,
+      1772286400,
+      "",
+      "7000000001",
+      "7000000001_6_4_delivered",
+      1,
+      0,
+      "session-1",
+      "Live",
+      "",
+      "",
+      "0"
+    ],
+    [
+      1772368160,
+      1772368160,
+      "",
+      "",
+      "SAVED_CART",
+      1,
+      0,
+      "session-1",
+      "Live",
+      "",
+      "",
+      "0"
+    ],
+    [
+      1772368300,
+      1772368300,
+      "",
+      "7000000002",
+      "7000000002_2_2",
+      1,
+      0,
+      "session-1",
+      "Earlier version",
+      "WAL committed states",
+      "aerobar_db-wal, committed state 1",
+      "0"
+    ],
+    [
+      1772368360,
+      "",
+      1772368360,
+      "7000000002",
+      "7000000002_2_2",
+      1,
+      1,
+      "session-1",
+      "Live",
+      "",
+      "",
+      "0"
+    ]
+  ]
+}

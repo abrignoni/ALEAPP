@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "module_name": "zomato",
+    "artifact_name": "Zomato Temp Chat Media",
+    "function_name": "get_zomato_chat_media",
+    "case_number": "case1",
+    "number_of_columns": 3,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 112,
+    "media_checkins": 2,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/zomato/testdata.zomato.get_zomato_chat_media.case1.zip",
+    "start_time": "2026-12-30T12:34:25.798153+00:00",
+    "end_time": "2026-12-30T12:34:25.827964+00:00",
+    "run_time_seconds": 0.00024271011352539062,
+    "last_commit": {
+      "hash": "f5b7dfa13ef167895c62b71e74a1b216d9cd1faa",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:58:22+05:30",
+      "message": "fixes to notes and banner column order"
+    }
+  },
+  "headers": [
+    "File Name",
+    "Media",
+    "Android User"
+  ],
+  "data": [
+    [
+      "0a0a0a0a0a0a0a0a.jpeg",
+      "mock_hash_for_0a0a0a0a0a0a0a0a.jpeg",
+      "0"
+    ],
+    [
+      "0b0b0b0b0b0b0b0b.png",
+      "mock_hash_for_0b0b0b0b0b0b0b0b.png",
+      "0"
+    ]
+  ]
+}
