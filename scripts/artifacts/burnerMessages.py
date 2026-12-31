@@ -7,7 +7,7 @@ __artifacts_v2__ = {
         "author": "Heather Charpentier (With Tons of Help from Alexis Brignoni!), @AlexisBrignoni, Claude",
         "version": "0.0.2",
         "creation_date": "2024-02-15",
-        "last_update_date": "2026-12-20",
+        "last_update_date": "2026-12-31",
         "requirements": "none",
         "category": "Messaging",
         "notes": "A message in both stores is matched on its message id and taken from DbMessage. On "
@@ -25,7 +25,15 @@ __artifacts_v2__ = {
                  " outbound) is still read. None of the three tested images has it. The app's Glide image "
                  "cache names a cached download by the SHA-256 of its address (SafeKeyGenerator in the app), "
                  "so Attachment shows the cached file named by the hash of the stored address. A blank "
-                 "Attachment beside an address means no such file was in the cache.",
+                 "Attachment beside an address means no such file was in the cache. "
+                 "Conversation Key is the Android user, the stored burnerId and the Contact value, joined by "
+                 "colons. For a "
+                 "store in a rollback snapshot the user part also names the snapshot, so its messages are a "
+                 "separate conversation from those of the live store. Where the path names no user, the "
+                 "store's folder takes its place. No tested image had such a store. The "
+                 "conversation view groups by the key, so messages with one contact on two Burner numbers are two "
+                 "conversations. The app's own schema refers a DbMessage row to its conversation by burnerId "
+                 "and contact id. pixel7a_a14 holds one Burner number, so that case was not seen.",
         "paths": ('*/com.adhoclabs.burner/databases/burnerDatabase.db*',
                   '*/com.adhoclabs.burner/databases/com.adhoclabs.burner.messages.db*',
                   '*/com.adhoclabs.burner/cache/image_manager_disk_cache/*'),
@@ -38,7 +46,7 @@ __artifacts_v2__ = {
         },
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Contact",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Contact",
                 "textColumn": "Message Text",
                 "directionColumn": "Direction",
@@ -46,7 +54,8 @@ __artifacts_v2__ = {
                 "timeColumn": "Timestamp",
                 "senderColumn": "Contact",
                 "mediaColumn": "Attachment",
-                "sentMessageStaticLabel": "Local User"
+                "sentMessageStaticLabel": "Local User",
+                "extraColumns": ["Burner Number"]
             }
         },
     }
@@ -55,7 +64,7 @@ __artifacts_v2__ = {
 import json
 
 from scripts.artifacts.burner import app_folder, cached_attachment, cached_images, databases, \
-    ms_to_utc, read_rows
+    ms_to_utc, owner, read_rows
 from scripts.artifacts.storagePathViews import unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 
@@ -133,11 +142,13 @@ def get_burnerMessages(context):
             row[6] or entity[6] or '',
             numbers.get((folder, row[1])) or '', _READ.get(row[7], ''), url or '',
             row[12] or '', '' if row[11] is None else row[11], entity[13] or '',
+            f"{owner(context, database)}:{row[1] or ''}:{row[2] or ''}",
         ))
     data_list.sort(key=lambda row: str(row[0]))
 
     data_headers = (('Timestamp', 'datetime'), 'Direction', ('Contact', 'phonenumber'), 'Message Text',
                     ('Attachment', 'media'), 'Contact Name', 'Type', 'State',
                     ('Burner Number', 'phonenumber'), 'Read Status', 'Attachment URL',
-                    'Voicemail Transcription', 'Voicemail Duration (seconds)', 'Group Sender')
+                    'Voicemail Transcription', 'Voicemail Duration (seconds)', 'Group Sender',
+                    'Conversation Key')
     return data_headers, data_list, '\n'.join(source_paths)
