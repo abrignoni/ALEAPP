@@ -1,0 +1,83 @@
+{
+  "metadata": {
+    "module_name": "bhim",
+    "artifact_name": "BHIM Account",
+    "function_name": "get_bhim_account",
+    "case_number": "case1",
+    "number_of_columns": 17,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 238,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bhim/testdata.bhim.get_bhim_account.case1.zip",
+    "start_time": "2026-12-30T12:30:55.651374+00:00",
+    "end_time": "2026-12-30T12:30:55.678244+00:00",
+    "run_time_seconds": 0.0007297992706298828,
+    "last_commit": {
+      "hash": "732e6c6d1c29129ad44a9c2fefbd32a2ce27b935",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:02:50+05:30",
+      "message": "Add transactions, people, account and app events for BHIM UPI app"
+    }
+  },
+  "headers": [
+    "Mobile Number",
+    "UPI ID",
+    "Customer ID",
+    "Bank Name",
+    "Bank Code",
+    "Device ID",
+    "App Version",
+    "Language",
+    "Referral Code",
+    "Passcode Set (as stored)",
+    "Biometric Set (as stored)",
+    "Location Permission Granted (as stored)",
+    "gdprCreatedAt (as stored)",
+    "lastTransactionTimeStamp",
+    "Direct Token Expiry",
+    "User Unique ID",
+    "Android User"
+  ],
+  "data": [
+    [
+      "910000000001",
+      "asha.synth@upi",
+      "SYNTHCUSTOMER000000000000000001",
+      "Synthetic Bank",
+      "999001",
+      "00000000synth001",
+      "4.0.17.1",
+      "en_US",
+      "SYNTH1",
+      "true",
+      "false",
+      "false",
+      "2026-01-05T10:00:30.000Z",
+      1768143600,
+      1768230000,
+      "synthetic-unique-id-0001",
+      "0"
+    ],
+    [
+      "910000000009",
+      "kiran.synth@upi",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "false",
+      "false",
+      "true",
+      "",
+      "",
+      "",
+      "",
+      "10"
+    ]
+  ]
+}

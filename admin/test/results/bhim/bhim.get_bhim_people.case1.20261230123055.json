@@ -1,0 +1,81 @@
+{
+  "metadata": {
+    "module_name": "bhim",
+    "artifact_name": "BHIM People",
+    "function_name": "get_bhim_people",
+    "case_number": "case1",
+    "number_of_columns": 9,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 186,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/bhim/testdata.bhim.get_bhim_people.case1.zip",
+    "start_time": "2026-12-30T12:30:55.678883+00:00",
+    "end_time": "2026-12-30T12:30:55.716069+00:00",
+    "run_time_seconds": 0.01438450813293457,
+    "last_commit": {
+      "hash": "732e6c6d1c29129ad44a9c2fefbd32a2ce27b935",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-28T23:02:50+05:30",
+      "message": "Add transactions, people, account and app events for BHIM UPI app"
+    }
+  },
+  "headers": [
+    "Registered Name",
+    "UPI ID",
+    "Number",
+    "Type (as stored)",
+    "Favourite (as stored)",
+    "Recent (as stored)",
+    "New UPI ID (as stored)",
+    "ID",
+    "Android User"
+  ],
+  "data": [
+    [
+      "RAVI SYNTHETIC",
+      "ravi.synth@upi",
+      "910000000002",
+      "VPA",
+      "True",
+      "True",
+      "False",
+      "SYNTHPPL0001",
+      "0"
+    ],
+    [
+      "MEENA SYNTHETIC",
+      "meena.synth@upi",
+      "",
+      "VPA",
+      "False",
+      "True",
+      "",
+      "SYNTHPPL0002",
+      "0"
+    ],
+    [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "SYNTHPPL0003",
+      "0"
+    ],
+    [
+      "ASHA SYNTHETIC",
+      "asha.synth@upi",
+      "",
+      "VPA",
+      "True",
+      "",
+      "",
+      "SYNTHPPL0101",
+      "10"
+    ]
+  ]
+}
