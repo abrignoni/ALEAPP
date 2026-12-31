@@ -2,6 +2,7 @@
 
 Every id, name and number is made up.
 """
+import os
 import pathlib
 import sqlite3
 import sys
@@ -29,7 +30,7 @@ class ConversationKeys(unittest.TestCase):
         self.root = pathlib.Path(temp.name)
 
     def _make(self, path, script):
-        path = self.root / 'data/data' / path
+        path = pathlib.Path(os.path.normpath(self.root / 'data/data' / path))
         path.parent.mkdir(parents=True, exist_ok=True)
         db = sqlite3.connect(path)
         db.executescript(script)
@@ -71,13 +72,14 @@ class ConversationKeys(unittest.TestCase):
     def test_two_houseparty_accounts_with_one_name(self):
         note = ['sentAt', 'senderId', 'recipientId', 'content', 'id']
         notes = [('', 'a', 'me', 'one', '1'), ('', 'me', 'b', 'two', '2'), ('', 'me', 'a', 'three', '3')]
+        store = str(self.root / 'data/data/com.herzick.houseparty/files/default.realm')
         for account, expected in (
-                ([('me',)], {('a', 'Sam'): ['one', 'three'], ('b', 'Sam'): ['two']}),
-                ([], {('a / me', 'Sam / me'): ['one', 'three'], ('b / me', 'Sam / me'): ['two']})):
+                ([('me',)], {('0:a', 'Sam'): ['one', 'three'], ('0:b', 'Sam'): ['two']}),
+                ([], {('0:a / me', 'Sam / me'): ['one', 'three'], ('0:b / me', 'Sam / me'): ['two']})):
             tables = {'class_RealmUser': _table(['id'], account),
                       'class_RealmPublicUser': _table(['id', 'userName'], [('a', 'Sam'), ('b', 'Sam')]),
                       'class_RealmNote': _table(note, notes)}
-            with mock.patch.object(houseparty, '_stores', return_value=[('store.realm', tables)]):
+            with mock.patch.object(houseparty, '_stores', return_value=[(store, tables)]):
                 self.assertEqual(self._conversations(houseparty, 'housepartyMessages'), expected)
 
     def test_one_person_on_two_burner_numbers(self):
@@ -94,10 +96,10 @@ class ConversationKeys(unittest.TestCase):
                 ({DATE + 3}, 1, '+15550199', 'no burner id', 2, 1, 0, NULL, NULL, 0, NULL),
                 ({DATE + 4}, 1, NULL, 'no number', 2, 1, 0, NULL, NULL, 0, 'b1');''')
         self.assertEqual(self._conversations(burner, 'get_burner_communications'),
-                         {('b1:+15550199', '+15550199'): ['one', 'three'],
-                          ('b2:+15550199', '+15550199'): ['two'],
-                          (':+15550199', '+15550199'): ['no burner id'],
-                          ('b1:', None): ['no number']})
+                         {('0:b1:+15550199', '+15550199'): ['one', 'three'],
+                          ('0:b2:+15550199', '+15550199'): ['two'],
+                          ('0::+15550199', '+15550199'): ['no burner id'],
+                          ('0:b1:', None): ['no number']})
 
     def test_one_contact_on_two_burner_numbers_in_the_newer_store(self):
         self._make('com.adhoclabs.burner/databases/com.adhoclabs.burner.messages.db', f'''
@@ -108,7 +110,8 @@ class ConversationKeys(unittest.TestCase):
                 ('1', 'b1', '+15550199', {DATE}, 'Inbound', 'Text', NULL, 1, NULL, 'one'),
                 ('2', 'b2', '+15550199', {DATE + 1}, 'Inbound', 'Text', NULL, 1, NULL, 'two');''')
         self.assertEqual(self._conversations(burnerMessages, 'get_burnerMessages'),
-                         {('b1:+15550199', '+15550199'): ['one'], ('b2:+15550199', '+15550199'): ['two']})
+                         {('0:b1:+15550199', '+15550199'): ['one'],
+                          ('0:b2:+15550199', '+15550199'): ['two']})
 
     def test_one_channel_name_in_two_slack_workspaces(self):
         for team, text in (('T1', 'one'), ('T2', 'two')):
@@ -119,6 +122,46 @@ class ConversationKeys(unittest.TestCase):
                 INSERT INTO messages VALUES ('1700000000.1', 'C1', 'U1', NULL, '{{"text": "{text}"}}', NULL);''')
         self.assertEqual(self._conversations(slack, 'slack_messages'),
                          {('0:T1:C1', 'general'): ['one'], ('0:T2:C1', 'general'): ['two']})
+
+    def test_two_android_users_with_the_same_ids(self):
+        for user in (0, 10):
+            folder = f'../user/{user}/com.adhoclabs.burner/databases'
+            self._make(f'{folder}/burners.db', f'''
+                CREATE TABLE burners (burner_id, phone_number_id);
+                CREATE TABLE contacts (phone_number, name);
+                CREATE TABLE messages (date_created, direction, contact_phone_number, message, message_type,
+                                       state, send_status, asset_url, voice_url, duration, burner_id);
+                INSERT INTO messages VALUES
+                    ({DATE}, 1, '+15550199', 'user {user}', 2, 1, 0, NULL, NULL, 0, 'b1');''')
+            self._make(f'{folder}/com.adhoclabs.burner.messages.db', f'''
+                CREATE TABLE DbMessage (id, burnerId, contactId, dateCreated, direction, type, state, isRead,
+                                        mediaUrl, text);
+                CREATE TABLE DbVoicemail (id, audioUrl, duration, transcription);
+                INSERT INTO DbMessage VALUES
+                    ('1', 'b1', '+15550199', {DATE}, 'Inbound', 'Text', NULL, 1, NULL, 'user {user}');''')
+        expected = {('0:b1:+15550199', '+15550199'): ['user 0'], ('10:b1:+15550199', '+15550199'): ['user 10']}
+        self.assertEqual(self._conversations(burner, 'get_burner_communications'), expected)
+        self.assertEqual(self._conversations(burnerMessages, 'get_burnerMessages'), expected)
+
+        stores = []
+        for user in (0, 10):
+            note = _table(['senderId', 'recipientId', 'content'], [('a', 'me', f'user {user}')])
+            stores.append((str(self.root / f'data/user/{user}/com.herzick.houseparty/files/default.realm'),
+                           {'class_RealmUser': _table(['id'], [('me',)]), 'class_RealmNote': note}))
+        with mock.patch.object(houseparty, '_stores', return_value=stores):
+            self.assertEqual(self._conversations(houseparty, 'housepartyMessages'),
+                             {('0:a', 'a'): ['user 0'], ('10:a', 'a'): ['user 10']})
+
+    def test_raw_image_snapshots_of_two_users_in_one_slack_workspace(self):
+        for user, snapshot in ((0, 7), (10, 9)):
+            self._make(f'../../lba0/misc_ce/{user}/rollback/{snapshot}/com.Slack/databases/org_T1', f'''
+                CREATE TABLE messages (ts, channel_id, user_id, subtype, message_json, thread_ts);
+                CREATE TABLE conversation (conversation_id, name_or_user, type);
+                INSERT INTO messages VALUES
+                    ('1700000000.1', 'C1', 'U1', NULL, '{{"text": "user {user}"}}', NULL);''')
+        self.assertEqual(self._conversations(slack, 'slack_messages'),
+                         {('lba0/misc_ce/0/rollback/7/com.Slack/databases:T1:C1', 'C1'): ['user 0'],
+                          ('lba0/misc_ce/10/rollback/9/com.Slack/databases:T1:C1', 'C1'): ['user 10']})
 
 
 if __name__ == '__main__':

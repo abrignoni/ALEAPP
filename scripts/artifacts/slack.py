@@ -17,7 +17,8 @@ __artifacts_v2__ = {
                  "file path, is added only when more than one store is read. Conversation Key is the "
                  "Android user, the team id in the store's file name and the Conversation ID, joined by "
                  "colons. For a store in a rollback snapshot the user part also names the snapshot, so its "
-                 "messages are a separate conversation from those of the live store. The conversation "
+                 "messages are a separate conversation from those of the live store. Where the path names no "
+                 "user, the store's folder takes its place. No tested image had such a store. The conversation "
                  "view groups by this key, so channels with the same name in two workspaces are two "
                  "conversations. pixel7a_a14, pixel3_a12 and hickman_a13 each hold one workspace store, "
                  "so that case was not seen. The Record Source "
@@ -32,7 +33,7 @@ __artifacts_v2__ = {
                  "are reported as stored rather than substituted. Where the store has a users "
                  "table, the Slack - Users artifact lists those ids with their names; the stores on "
                  "pixel3_a12 and hickman_a13 have none.\n"
-                 "Sender is resolved through users.id where the store has a users table. The older "
+                 "Sender is resolved through users.id where the store has a users table. The "
                  "stores on pixel3_a12 and hickman_a13 have none, and there Sender Name holds the stored "
                  "user id. "
                  "The conversation name is resolved through conversation.conversation_id. For a "
@@ -51,9 +52,9 @@ __artifacts_v2__ = {
                  "matching file is checked in as media. When a message carries more than one file, "
                  "Attachment shows the first one found in the cache and Attachment Names lists "
                  "them all. A cache file is matched only when its name is the SHA-256 of one of those "
-                 "URL fields. The older caches on pixel3_a12 and hickman_a13 name their files with 32 "
-                 "hexadecimal characters, not a SHA-256, and are not matched; on pixel3_a12 2 of the 4 "
-                 "file entries have "
+                 "URL fields. The caches on pixel3_a12 and hickman_a13 name their files with 32 "
+                 "hexadecimal characters, not a SHA-256, and are not matched. On pixel3_a12 2 of the 4 "
+                 "file entries, and on hickman_a13 all 4, have "
                  "a cache file named with the MD5 of a thumbnail URL, which this artifact does not "
                  "look up. So a file with no match does not show that no copy "
                  "is in the extraction, or that the file was never on the device. The matched file "
@@ -362,7 +363,8 @@ def slack_messages(context):
         # org_<team id>, under the Android user whose storage holds it
         relative = context.get_relative_path(source_path)
         team = os.path.basename(source_path)[len('org_'):]
-        _store_messages(source_path, cache, data_list, f'{store_user(relative)}:{team}')
+        user = store_user(relative) or os.path.dirname(relative)
+        _store_messages(source_path, cache, data_list, f'{user}:{team}')
         row_stores.extend([source_path] * (len(data_list) - len(row_stores)))
 
     order = sorted(range(len(data_list)), key=lambda i: str(data_list[i][0]))

@@ -39,10 +39,13 @@ __artifacts_v2__ = {
                  "Duration was not found in the app. The app's Glide image cache names a cached download by "
                  "the SHA-256 of its address (SafeKeyGenerator in the app), so Attachment shows the cached "
                  "file named by the hash of the stored address. A blank Attachment beside an address means no "
-                 "such file was in the cache. Conversation Key is the stored burner_id and the other party's "
-                 "number joined by a colon, and the conversation view groups by it, so messages and "
-                 "calls with one number on two Burner numbers are two conversations. hickman_a13 and pixel3_a12 each hold "
-                 "one Burner number, so that case was not seen.",
+                 "such file was in the cache. Conversation Key is the Android user, the stored burner_id and "
+                 "the other party's number, joined by colons. For a "
+                 "store in a rollback snapshot the user part also names the snapshot, so its messages are a "
+                 "separate conversation from those of the live store. Where the path names no user, the "
+                 "store's folder takes its place. No tested image had such a store. The conversation "
+                 "view groups by the key, so messages and calls with one number on two Burner numbers are "
+                 "two conversations. hickman_a13 and pixel3_a12 each hold one Burner number, so that case was not seen.",
         "paths": ('*/com.adhoclabs.burner/databases/burners.db*',
                   '*/com.adhoclabs.burner/cache/image_manager_disk_cache/*'),
         "output_types": "standard",
@@ -74,7 +77,7 @@ import hashlib
 import os
 import sqlite3
 
-from scripts.artifacts.storagePathViews import canonical_path, unique_files
+from scripts.artifacts.storagePathViews import canonical_path, store_user, unique_files
 from scripts.ilapfuncs import artifact_processor, check_in_media, logfunc, open_sqlite_db_readonly
 
 _DIRECTIONS = {1: 'Incoming', 2: 'Outgoing'}
@@ -98,6 +101,12 @@ def app_folder(context, file_path):
     key, _rank = canonical_path(context.get_relative_path(file_path))
     head, package, _ = key.rpartition('/com.adhoclabs.burner/')
     return head + package
+
+
+def owner(context, database):
+    """The Android user a store belongs to, or its folder where the path names none."""
+    relative = context.get_relative_path(database)
+    return store_user(relative) or os.path.dirname(relative)
 
 
 def cached_images(context, files_found):
@@ -167,6 +176,7 @@ def get_burner_communications(context):
     data_list = []
     source_paths = databases(files_found, 'burners.db')
     for database in list(source_paths):
+        user = owner(context, database)
         for r in read_rows(database, '''
             SELECT date_created, direction, contact_phone_number,
             (SELECT group_concat(DISTINCT name) FROM contacts
@@ -184,7 +194,7 @@ def get_burner_communications(context):
             data_list.append((ms_to_utc(r[0]), _DIRECTIONS.get(r[1], r[1]), r[3] or '', r[2], r[4],
                               cached_attachment(context, database, url, images, source_paths),
                               _TYPES.get(r[5], r[5]), state, url or '',
-                              r[10], r[11] or '', f"{r[12] or ''}:{r[2] or ''}"))
+                              r[10], r[11] or '', f"{user}:{r[12] or ''}:{r[2] or ''}"))
     data_headers = (('Communication Time', 'datetime'), 'Communication Direction',
                     'Other Party Contact Name', ('Other Party Number', 'phonenumber'), 'Message',
                     ('Attachment', 'media'), 'Communication Type', 'State', 'Attachment URL',

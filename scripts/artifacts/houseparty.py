@@ -40,10 +40,13 @@ __artifacts_v2__ = {
                  "in account id order, "
                  "because neither is known to be the other party. Direction was filled on all 7 "
                  "rows of the tested extraction, where Conversation held one value; the "
-                 "empty-Direction case was not present there. Conversation Account ID is the account "
-                 "id behind Conversation. Where Direction is empty it holds the sender and recipient "
-                 "ids, or only the one that is stored. The conversation view groups by it, so two "
-                 "accounts shown under the same name are two "
+                 "empty-Direction case was not present there. Conversation Key is the Android "
+                 "user and the account id behind Conversation, joined by a colon. Where Direction is "
+                 "empty it holds the sender and recipient ids, or only the one that is stored. For a "
+                 "store in a rollback snapshot the user part also names the snapshot, so its messages are a "
+                 "separate conversation from those of the live store. Where the path names no user, the "
+                 "store's folder takes its place. The tested extraction had no such store. The "
+                 "conversation view groups by the key, so two accounts shown under the same name are two "
                  "conversations. No two accounts had the same name on the tested extraction. "
                  "Is Unread (as stored) holds the "
                  "store's isUnread value unchanged, which was False on all 7 rows of the tested "
@@ -53,7 +56,7 @@ __artifacts_v2__ = {
         "artifact_icon": "message-circle",
         "data_views": {
             "conversation": {
-                "conversationDiscriminatorColumn": "Conversation Account ID",
+                "conversationDiscriminatorColumn": "Conversation Key",
                 "conversationLabelColumn": "Conversation",
                 "textColumn": "Message",
                 "directionColumn": "Direction",
@@ -245,7 +248,7 @@ __artifacts_v2__ = {
 import os
 from datetime import datetime, timezone
 
-from scripts.artifacts.storagePathViews import unique_files
+from scripts.artifacts.storagePathViews import store_user, unique_files
 from scripts.ilapfuncs import artifact_processor, logfunc
 from scripts.realm_parser import parse_realm_file
 
@@ -366,11 +369,13 @@ def housepartyMessages(context):
         'Is Unread (as stored)',
         'Hidden',
         'Message ID',
-        'Conversation Account ID',
+        'Conversation Key',
     )
     data_list = []
     sources = []
     for store, tables in _stores(context):
+        relative = context.get_relative_path(store)
+        user = store_user(relative) or os.path.dirname(relative)
         names = _name_map(tables)
         account = _rows(tables, 'class_RealmUser')
         account_id = str(account[0]['id']) if account and account[0].get('id') else ''
@@ -404,7 +409,7 @@ def housepartyMessages(context):
                 _text(row.get('isUnread')),
                 _text(row.get('isHidden')),
                 _text(row.get('id')),
-                ' / '.join(parties),
+                f"{user}:{' / '.join(parties)}",
             ))
             read_any = True
         if read_any:
