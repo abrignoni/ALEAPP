@@ -90,10 +90,14 @@ class ConversationKeys(unittest.TestCase):
             INSERT INTO messages VALUES
                 ({DATE}, 1, '+15550199', 'one', 2, 1, 0, NULL, NULL, 0, 'b1'),
                 ({DATE + 1}, 1, '+15550199', 'two', 2, 1, 0, NULL, NULL, 0, 'b2'),
-                ({DATE + 2}, 2, '+15550199', 'three', 2, 1, 0, NULL, NULL, 0, 'b1');''')
+                ({DATE + 2}, 2, '+15550199', 'three', 2, 1, 0, NULL, NULL, 0, 'b1'),
+                ({DATE + 3}, 1, '+15550199', 'no burner id', 2, 1, 0, NULL, NULL, 0, NULL),
+                ({DATE + 4}, 1, NULL, 'no number', 2, 1, 0, NULL, NULL, 0, 'b1');''')
         self.assertEqual(self._conversations(burner, 'get_burner_communications'),
                          {('b1:+15550199', '+15550199'): ['one', 'three'],
-                          ('b2:+15550199', '+15550199'): ['two']})
+                          ('b2:+15550199', '+15550199'): ['two'],
+                          (':+15550199', '+15550199'): ['no burner id'],
+                          ('b1:', None): ['no number']})
 
     def test_one_contact_on_two_burner_numbers_in_the_newer_store(self):
         self._make('com.adhoclabs.burner/databases/com.adhoclabs.burner.messages.db', f'''

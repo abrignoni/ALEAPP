@@ -184,7 +184,7 @@ def get_burner_communications(context):
             data_list.append((ms_to_utc(r[0]), _DIRECTIONS.get(r[1], r[1]), r[3] or '', r[2], r[4],
                               cached_attachment(context, database, url, images, source_paths),
                               _TYPES.get(r[5], r[5]), state, url or '',
-                              r[10], r[11] or '', f'{r[12]}:{r[2]}'))
+                              r[10], r[11] or '', f"{r[12] or ''}:{r[2] or ''}"))
     data_headers = (('Communication Time', 'datetime'), 'Communication Direction',
                     'Other Party Contact Name', ('Other Party Number', 'phonenumber'), 'Message',
                     ('Attachment', 'media'), 'Communication Type', 'State', 'Attachment URL',

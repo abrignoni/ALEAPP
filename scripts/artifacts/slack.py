@@ -22,21 +22,24 @@ __artifacts_v2__ = {
                  "conversations. pixel7a_a14, pixel3_a12 and hickman_a13 each hold one workspace store, "
                  "so that case was not seen. The Record Source "
                  "column says which table a row came from, so a thread reply appears alongside the "
-                 "message it replies to. The store on pixel3_a12 has no message_threads table.\n"
+                 "message it replies to. The stores on pixel3_a12 and "
+                 "hickman_a13 have no message_threads table.\n"
                  "The message text is taken from the text field of the message_json (or "
                  "message_blob) document on the row; the column itself holds a JSON document for "
                  "the whole message. User mentions appear in that text as <@Uxxxxxxxx> tokens, the "
                  "mention syntax Slack documents for message text (Reference: Slack, 'Formatting "
                  "message text', https://docs.slack.dev/messaging/formatting-message-text/); they "
                  "are reported as stored rather than substituted. Where the store has a users "
-                 "table, the Slack - Users artifact lists those ids with their names; the store on "
-                 "pixel3_a12 has none.\n"
+                 "table, the Slack - Users artifact lists those ids with their names; the stores on "
+                 "pixel3_a12 and hickman_a13 have none.\n"
                  "Sender is resolved through users.id where the store has a users table. The older "
-                 "store on pixel3_a12 has none, and there Sender Name holds the stored user id. "
+                 "stores on pixel3_a12 and hickman_a13 have none, and there Sender Name holds the stored "
+                 "user id. "
                  "The conversation name is resolved through conversation.conversation_id. For a "
                  "DM the stored name is a user id, shown as that user's name where the users table "
-                 "has it; on both tested images one DM held the account's own user id and the others "
-                 "held another user's. On pixel3_a12 a DM's Conversation shows the stored user id. Timestamps are the ts column, which is Unix epoch "
+                 "has it; on pixel7a_a14 and pixel3_a12 one DM held the account's own user id and the others "
+                 "held another user's. On pixel3_a12 and hickman_a13 a DM's Conversation shows the stored "
+                 "user id. Timestamps are the ts column, which is Unix epoch "
                  "seconds with a fractional part, held as text.\n"
                  "Subtype is reported as stored. Rows whose subtype is CHANNEL_JOIN and similar "
                  "are events the client recorded in the same table as ordinary messages, not text "
@@ -48,8 +51,9 @@ __artifacts_v2__ = {
                  "matching file is checked in as media. When a message carries more than one file, "
                  "Attachment shows the first one found in the cache and Attachment Names lists "
                  "them all. A cache file is matched only when its name is the SHA-256 of one of those "
-                 "URL fields. The older cache on pixel3_a12 names its files with 32 hexadecimal "
-                 "characters, not a SHA-256, and is not matched; there 2 of the 4 file entries have "
+                 "URL fields. The older caches on pixel3_a12 and hickman_a13 name their files with 32 "
+                 "hexadecimal characters, not a SHA-256, and are not matched; on pixel3_a12 2 of the 4 "
+                 "file entries have "
                  "a cache file named with the MD5 of a thumbnail URL, which this artifact does not "
                  "look up. So a file with no match does not show that no copy "
                  "is in the extraction, or that the file was never on the device. The matched file "
@@ -65,6 +69,7 @@ __artifacts_v2__ = {
         "sample_data": {
             "pixel7a_a14": "Android 14 | Slack | 33 rows",
             "pixel3_a12": "Android 12 | Slack | 18 rows",
+            "hickman_a13": "Android 13 | Slack | 44 rows",
         },
         "data_views": {
             "conversation": {
