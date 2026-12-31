@@ -1,0 +1,70 @@
+{
+    "casemagnet_ctf2022_a9": {
+        "description": "Magnet CTF 2022 Android image (Digital Corpora, 2022 CTF - Android-001.tar), Android 9, one Android user and one Google account. The Google app's podcast favorites, episode-queue and settings files, wernicke_player download_info and progress files, and the SqliteKeyValueCache databases with files/AccountData.pb used for the title lookup",
+        "maker": "@oceanite & @nabilasyalwani",
+        "make_data": {
+            "input_data_path": "android.tar",
+            "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+            "timestamp": "2026-12-15T13:02:37.617577",
+            "last_commit": {
+                "hash": "768c686c42339ba63eb96710ead42881f4daa7b6",
+                "author_name": "oceanite",
+                "author_email": "dkristinginting@gmail.com",
+                "date": "2026-12-14T16:43:05+07:00",
+                "message": "Add Google app podcast library, download, queue and progress artifacts"
+            }
+        },
+        "artifacts": {
+            "quicksearch_podcast_library": {
+                "search_patterns": [
+                    "*/com.google.android.googlequicksearchbox/files/podcasts/local_proto_storage/*_favorites"
+                ],
+                "file_count": 1,
+                "expected_output": {
+                    "headers": [],
+                    "data": []
+                }
+            },
+            "quicksearch_podcast_downloads": {
+                "search_patterns": [
+                    "*/com.google.android.googlequicksearchbox/files/velour/feature_data/wernicke_player/download_info"
+                ],
+                "file_count": 1,
+                "expected_output": {
+                    "headers": [],
+                    "data": []
+                }
+            },
+            "quicksearch_podcast_queue": {
+                "search_patterns": [
+                    "*/com.google.android.googlequicksearchbox/files/podcasts/local_proto_storage/*",
+                    "*/com.google.android.googlequicksearchbox/files/velour/feature_data/wernicke_player/download_info",
+                    "*/com.google.android.googlequicksearchbox/cache/accounts/*/SqliteKeyValueCache*.db*",
+                    "*/com.google.android.googlequicksearchbox/files/AccountData.pb"
+                ],
+                "file_count": 12,
+                "expected_output": {
+                    "headers": [],
+                    "data": []
+                }
+            },
+            "quicksearch_podcast_progress": {
+                "search_patterns": [
+                    "*/com.google.android.googlequicksearchbox/files/velour/feature_data/wernicke_player/*",
+                    "*/com.google.android.googlequicksearchbox/files/podcasts/local_proto_storage/*",
+                    "*/com.google.android.googlequicksearchbox/cache/accounts/*/SqliteKeyValueCache*.db*",
+                    "*/com.google.android.googlequicksearchbox/files/AccountData.pb"
+                ],
+                "file_count": 13,
+                "expected_output": {
+                    "headers": [],
+                    "data": []
+                }
+            }
+        },
+        "image_info": {
+            "os_name": "Android",
+            "os_version": "9"
+        }
+    }
+}

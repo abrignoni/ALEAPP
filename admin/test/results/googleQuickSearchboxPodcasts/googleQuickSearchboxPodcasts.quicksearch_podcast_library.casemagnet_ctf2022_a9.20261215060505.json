@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "module_name": "googleQuickSearchboxPodcasts",
+    "artifact_name": "Google Quick Search Box - Podcast Library Shows",
+    "function_name": "quicksearch_podcast_library",
+    "case_number": "casemagnet_ctf2022_a9",
+    "number_of_columns": 12,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 765,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/googleQuickSearchboxPodcasts/testdata.googleQuickSearchboxPodcasts.quicksearch_podcast_library.casemagnet_ctf2022_a9.zip",
+    "start_time": "2026-12-15T06:05:05.399842+00:00",
+    "end_time": "2026-12-15T06:05:05.403603+00:00",
+    "run_time_seconds": 0.00013065338134765625,
+    "last_commit": {
+      "hash": "768c686c42339ba63eb96710ead42881f4daa7b6",
+      "author_name": "oceanite",
+      "author_email": "dkristinginting@gmail.com",
+      "date": "2026-12-14T16:43:05+07:00",
+      "message": "Add Google app podcast library, download, queue and progress artifacts"
+    }
+  },
+  "headers": [
+    "Published",
+    "Show",
+    "Author",
+    "Episode Title",
+    "Duration (seconds)",
+    "Duration",
+    "Episode ID",
+    "Feed URL",
+    "Audio URL",
+    "Website",
+    "Account",
+    "Android User"
+  ],
+  "data": [
+    [
+      1644498000,
+      "Critical Role",
+      "Critical Role",
+      "C3E12 Make It Fashion",
+      16159,
+      "4:29:19",
+      "7002f2cb-3c05-42d1-b5b6-2a8ca8e3b615",
+      "https://feed.podbean.com/critrole/feed.xml",
+      "https://anchor.fm/s/91c7948/podcast/play/47453187/sponsor/a2ufu95,a7afnja/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fproduction%2Fexports%2F91c7948%2F47453187%2F00b3957252633f15bae937c03da7fded.m4a",
+      "https://critrole.com/",
+      "rafaelshell24@gmail.com",
+      "0"
+    ],
+    [
+      1641846253,
+      "The Insider",
+      "Vanishing Inc. Magic",
+      "Andi Gladwin | Fool Us Special",
+      1866,
+      "0:31:06",
+      "e7450809-3c9e-4135-a0eb-3b6320fd9443",
+      "https://anchor.fm/s/7137a48/podcast/rss",
+      "https://anchor.fm/s/7137a48/podcast/play/45967321/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2022-0-10%2F9ad8caba-78f5-8a40-fad6-f307ce22820e.m4a",
+      "https://www.vanishingincmagic.com/",
+      "rafaelshell24@gmail.com",
+      "0"
+    ]
+  ]
+}
