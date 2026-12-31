@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "module_name": "youtubeMusic",
+    "artifact_name": "YouTube Music Search Screen Items",
+    "function_name": "get_youtube_music_search_screen",
+    "case_number": "case1",
+    "number_of_columns": 10,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 161,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/youtubeMusic/testdata.youtubeMusic.get_youtube_music_search_screen.case1.zip",
+    "start_time": "2026-12-30T12:44:34.218679+00:00",
+    "end_time": "2026-12-30T12:44:34.394105+00:00",
+    "run_time_seconds": 0.0015544891357421875,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-30T12:44:34.387758",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Response Time (as stored)",
+    "File Modified",
+    "Shelf",
+    "Position",
+    "Title",
+    "Subtitle",
+    "Video ID",
+    "Playlist ID",
+    "Browse ID",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772367500,
+      "",
+      "Example heading",
+      1,
+      "Example song one",
+      "Song • Example Artist",
+      "synthTrk001",
+      "",
+      "",
+      "0"
+    ],
+    [
+      1772367500,
+      "",
+      "Example heading",
+      2,
+      "Example album",
+      "Album • Example Artist",
+      "",
+      "",
+      "MPREsyntheticAlbum01",
+      "0"
+    ]
+  ]
+}

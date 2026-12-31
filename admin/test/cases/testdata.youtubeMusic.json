@@ -1,0 +1,106 @@
+{
+  "case1": {
+    "description": "Synthetic fixture: hand-built offline and identity databases with the app's real table schemas, a preferences file, an account file, three streaming cache records encrypted with a made-up key, and the recently played, queue, player controls and search screen files built field by field. All values are invented (example names, ids and addresses). One video record and one playlist record are not protobuf, one video and its stream hold text where numbers belong, one stream has no video row and one no video id, playlist rows have empty and missing ids, one queue list and one queue state have no identity id, one cache record has a wrong checksum, and the protobuf files each hold an item the module does not read. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "synthetic (built by hand, no extraction)",
+      "os": "Windows-11",
+      "timestamp": "2026-12-05T00:00:00",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-05T00:00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_youtube_music_downloads": {
+        "search_patterns": [
+          "*/com.google.android.apps.youtube.music/databases/offline*.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_music_playlists": {
+        "search_patterns": [
+          "*/com.google.android.apps.youtube.music/databases/offline*.db*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_music_recently_played": {
+        "search_patterns": [
+          "*/com.google.android.apps.youtube.music/files/widgetpersistencemodule/shared/recentlyplayeditems.pb"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_music_queue": {
+        "search_patterns": [
+          "*/com.google.android.apps.youtube.music/files/queuemodule/shared/videolists.pb",
+          "*/com.google.android.apps.youtube.music/files/queuemodule/shared/queue.pb"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_music_last_track": {
+        "search_patterns": [
+          "*/com.google.android.apps.youtube.music/files/persistencemodule/shared/playercontrolsmodel.pb"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_music_search_screen": {
+        "search_patterns": [
+          "*/com.google.android.apps.youtube.music/cache/zeroprefixresponse.pbdata"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_music_streamed_tracks": {
+        "search_patterns": [
+          "*/com.google.android.apps.youtube.music/shared_prefs/youtube.xml",
+          "*/com.google.android.apps.youtube.music/files/media/cache/*"
+        ],
+        "file_count": 4,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_youtube_music_account": {
+        "search_patterns": [
+          "*/com.google.android.apps.youtube.music/databases/identity.db*",
+          "*/com.google.android.apps.youtube.music/files/account/shared/account.pb",
+          "*/com.google.android.apps.youtube.music/shared_prefs/youtube.xml"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

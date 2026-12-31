@@ -1,0 +1,78 @@
+{
+  "metadata": {
+    "module_name": "youtubeMusic",
+    "artifact_name": "YouTube Music Streamed Tracks",
+    "function_name": "get_youtube_music_streamed_tracks",
+    "case_number": "case1",
+    "number_of_columns": 11,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 230,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/youtubeMusic/testdata.youtubeMusic.get_youtube_music_streamed_tracks.case1.zip",
+    "start_time": "2026-12-30T12:44:34.761239+00:00",
+    "end_time": "2026-12-30T12:44:34.924403+00:00",
+    "run_time_seconds": 0.006032228469848633,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-30T12:44:34.907227",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Record Time (as stored)",
+    "Record File Modified",
+    "Video ID",
+    "Video Link (derived)",
+    "Formats (itag)",
+    "Segments",
+    "Media Listed To (seconds)",
+    "Bytes Listed",
+    "Record Decrypted",
+    "Cache Folder",
+    "Android User"
+  ],
+  "data": [
+    [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "no",
+      "hnM4sIFXZkC4g3mmhAMybQ",
+      "0"
+    ],
+    [
+      1772366500,
+      "",
+      "synthTrk101",
+      "https://music.youtube.com/watch?v=synthTrk101",
+      "774",
+      3,
+      20.0,
+      238600,
+      "yes",
+      "dZPBaJ9GBQQyOg0WNO1Trw",
+      "0"
+    ],
+    [
+      1772366600,
+      "",
+      "synthTrk001",
+      "https://music.youtube.com/watch?v=synthTrk001",
+      "774",
+      1,
+      "",
+      610,
+      "yes",
+      "bQGD3K8g36n790X4bWB0ZA",
+      "0"
+    ]
+  ]
+}
