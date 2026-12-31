@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Instamart Carts",
+    "function_name": "get_swiggy_instamart_carts",
+    "case_number": "case1",
+    "number_of_columns": 13,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 326,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_instamart_carts.case1.zip",
+    "start_time": "2026-12-30T12:33:40.331166+00:00",
+    "end_time": "2026-12-30T12:33:40.356655+00:00",
+    "run_time_seconds": 0.0018949508666992188,
+    "last_commit": {
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Write Order",
+    "Cart ID",
+    "Items",
+    "To Pay",
+    "Store Locality",
+    "Address Annotation",
+    "Address Name",
+    "Address Mobile",
+    "Flat No",
+    "Address",
+    "Latitude",
+    "Longitude",
+    "Android User"
+  ],
+  "data": [
+    [
+      6,
+      "00000000-0000-4000-8000-0000000000c1",
+      "2 x Example Milk, 500 ml (30)",
+      "110.0",
+      "Example Market",
+      "HOME",
+      "Asha E",
+      "9000000001",
+      "Flat 2",
+      "Lodhi Road, New Delhi",
+      28.5933,
+      77.2196,
+      "0"
+    ],
+    [
+      8,
+      "00000000-0000-4000-8000-0000000000c1",
+      "2 x Example Milk, 500 ml (30)\n1 x Example Bread, 400 g (45.5)",
+      "110.0",
+      "Example Market",
+      "HOME",
+      "Asha E",
+      "9000000001",
+      "Flat 2",
+      "Lodhi Road, New Delhi",
+      28.5933,
+      77.2196,
+      "0"
+    ]
+  ]
+}

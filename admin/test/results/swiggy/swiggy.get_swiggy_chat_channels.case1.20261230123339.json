@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Chat Channels",
+    "function_name": "get_swiggy_chat_channels",
+    "case_number": "case1",
+    "number_of_columns": 7,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 232,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_chat_channels.case1.zip",
+    "start_time": "2026-12-30T12:33:39.952076+00:00",
+    "end_time": "2026-12-30T12:33:39.994943+00:00",
+    "run_time_seconds": 0.003530263900756836,
+    "last_commit": {
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Change Log Token Time",
+    "Order Time (from ID)",
+    "Order ID",
+    "Channel Name (decoded)",
+    "Channel Name (as stored)",
+    "Chat User",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772368200,
+      1772366380,
+      "231335980555555",
+      "c-mk-decx-231335980555555",
+      "p-zx-qrpk-786880435000000",
+      "customer-100000001",
+      "0"
+    ],
+    [
+      "",
+      1772366380,
+      "231335980555555",
+      "c-sw-c-100000001-order-101-231335980555555",
+      "p-fj-p-655555556-beqre-656-786880435000000",
+      "customer-100000001",
+      "0"
+    ]
+  ]
+}

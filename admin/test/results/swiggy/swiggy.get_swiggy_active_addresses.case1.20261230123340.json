@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Recently Active Addresses",
+    "function_name": "get_swiggy_active_addresses",
+    "case_number": "case1",
+    "number_of_columns": 7,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 221,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_active_addresses.case1.zip",
+    "start_time": "2026-12-30T12:33:40.085121+00:00",
+    "end_time": "2026-12-30T12:33:40.111246+00:00",
+    "run_time_seconds": 0.0006453990936279297,
+    "last_commit": {
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Time",
+    "Address ID",
+    "Annotation",
+    "Address",
+    "Latitude",
+    "Longitude",
+    "Android User"
+  ],
+  "data": [
+    [
+      "",
+      "not an entry",
+      "",
+      "",
+      "",
+      "",
+      "0"
+    ],
+    [
+      1771616710,
+      "addr0000000000000009",
+      "",
+      "",
+      "",
+      "",
+      "0"
+    ],
+    [
+      1772181000,
+      "addr0000000000000002",
+      "Work",
+      "Connaught Place, New Delhi, Delhi 110001",
+      28.631451,
+      77.216667,
+      "0"
+    ],
+    [
+      1772366405,
+      "addr0000000000000001",
+      "Home",
+      "Lodhi Road, New Delhi, Delhi 110003",
+      28.5933,
+      77.2196,
+      "0"
+    ]
+  ]
+}

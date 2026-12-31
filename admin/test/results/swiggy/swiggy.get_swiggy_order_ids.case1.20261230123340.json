@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Order IDs",
+    "function_name": "get_swiggy_order_ids",
+    "case_number": "case1",
+    "number_of_columns": 8,
+    "number_of_rows": 6,
+    "total_data_size_bytes": 473,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_order_ids.case1.zip",
+    "start_time": "2026-12-30T12:33:40.190990+00:00",
+    "end_time": "2026-12-30T12:33:40.228108+00:00",
+    "run_time_seconds": 0.007317066192626953,
+    "last_commit": {
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Order Time (from ID)",
+    "Order ID",
+    "First Stored",
+    "Last Stored",
+    "In Swiggy Orders",
+    "Found In",
+    "IDs Stored With It",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772107200,
+      "231076800444444",
+      "",
+      "",
+      "no",
+      "core.plugin.data.storage.xml currentOrderId",
+      "",
+      "0"
+    ],
+    [
+      1772193600,
+      "231163200333333",
+      "",
+      "",
+      "no",
+      "in.swiggy.android_preferences.xml tooltip_shown_orders",
+      "231163200333999",
+      "0"
+    ],
+    [
+      1772280000,
+      "231249600555001",
+      "",
+      "",
+      "no",
+      "WebView Local Storage, order-detail link",
+      "",
+      "0"
+    ],
+    [
+      1772280000,
+      "231249600222222",
+      1772280010,
+      1772280010,
+      "no",
+      "temp_storage TempStorage",
+      "",
+      "0"
+    ],
+    [
+      1772366380,
+      "231335980555555",
+      1772366400,
+      1772373600,
+      "yes",
+      "temp_storage TempStorage",
+      "",
+      "0"
+    ],
+    [
+      1772366900,
+      "231336500111111",
+      1772367000,
+      1772367000,
+      "no",
+      "swiggylytics-database event, im_track screen",
+      "",
+      "0"
+    ]
+  ]
+}

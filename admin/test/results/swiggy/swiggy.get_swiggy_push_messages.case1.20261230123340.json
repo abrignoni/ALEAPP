@@ -1,0 +1,78 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Push Messages",
+    "function_name": "get_swiggy_push_messages",
+    "case_number": "case1",
+    "number_of_columns": 11,
+    "number_of_rows": 3,
+    "total_data_size_bytes": 352,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_push_messages.case1.zip",
+    "start_time": "2026-12-30T12:33:40.306308+00:00",
+    "end_time": "2026-12-30T12:33:40.330512+00:00",
+    "run_time_seconds": 0.0020399093627929688,
+    "last_commit": {
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Received",
+    "Expires",
+    "Title",
+    "Message",
+    "Clicked (as stored)",
+    "Notification Type (as stored)",
+    "Web URL",
+    "Tag (as stored)",
+    "Campaign ID",
+    "ID",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772359200,
+      1772445600,
+      "Lunch offer",
+      "Flat 20 off on your next order",
+      0,
+      "normal notification",
+      "swiggy://offers",
+      "general",
+      "campaign1001",
+      1001,
+      "0"
+    ],
+    [
+      1772362800,
+      1772449200,
+      "Your favourites are back",
+      "Order again in two taps",
+      1,
+      "normal notification",
+      "swiggy://offers",
+      "general",
+      "campaign1002",
+      1002,
+      "0"
+    ],
+    [
+      1772364600,
+      1772451000,
+      "Dining offer",
+      "Tables near you",
+      0,
+      "normal notification",
+      "swiggy://offers",
+      "general",
+      "campaign1003",
+      1003,
+      "0"
+    ]
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "metadata": {
+    "module_name": "swiggy",
+    "artifact_name": "Swiggy Help Attachments",
+    "function_name": "get_swiggy_help_attachments",
+    "case_number": "case1",
+    "number_of_columns": 4,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 122,
+    "media_checkins": 2,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/swiggy/testdata.swiggy.get_swiggy_help_attachments.case1.zip",
+    "start_time": "2026-12-30T12:33:40.357292+00:00",
+    "end_time": "2026-12-30T12:33:40.380592+00:00",
+    "run_time_seconds": 0.0002701282501220703,
+    "last_commit": {
+      "hash": "39bd9bc6a4ceaa5126d007db9c32dec4255dc5b2",
+      "author_name": "Ganesh",
+      "author_email": "65601315+ganeshbs17@users.noreply.github.com",
+      "date": "2026-12-05T08:45:44+05:30",
+      "message": "swiggy: source list before the guards; blank only the observed 0, 0 pair"
+    }
+  },
+  "headers": [
+    "Name Time",
+    "File Name",
+    "Media",
+    "Android User"
+  ],
+  "data": [
+    [
+      "",
+      "help_notanumber.png",
+      "mock_hash_for_help_notanumber.png",
+      "0"
+    ],
+    [
+      1772366402,
+      "help_1772366402000.png",
+      "mock_hash_for_help_1772366402000.png",
+      "0"
+    ]
+  ]
+}
