@@ -17,7 +17,7 @@ __artifacts_v2__ = {
         ),
         "author": "Alexis Brignoni, John Hyla, @AlexisBrignoni, Codex",
         "creation_date": "2026-08-03",
-        "last_update_date": "2026-11-29",
+        "last_update_date": "2026-12-31",
         "requirements": "none",
         "category": "Messaging",
         "notes": (
@@ -40,9 +40,9 @@ __artifacts_v2__ = {
             '0x7600b9d3 can carry a sender rank string ahead of the dialog peer, and the last two a '
             'further peer ahead of the reply header; both are stepped over. On '
             'samsung_a166u_a16_known_20261116 134 of the 138 rows are stored under 0x7600b9d3 and none '
-            'was logged as a walk that could not be completed; no image listed in sample_data holds a '
-            'message stored under 0x3ae56482 or 0x95ef6f2b, so those two are exercised by round-trip '
-            'tests only. Six older constructors differ in fields that sit ahead of the text, and are read '
+            'was logged as a walk that could not be completed. dragna_pixel9a_a16 holds 17 records under '
+            '0x3ae56482 and 320 under 0x95ef6f2b, and none of them was logged that way. Six '
+            'older constructors differ in fields that sit ahead of the text, and are read '
             'as the client\'s own readers read them. 0xbce383d2, 0x58ae39c9 and 0xf52e6b7f read via_bot_id '
             'as a 32-bit integer where the newer constructors this parser covers read 64 bits. 0xf52e6b7f '
             'also reads from_id as a bare 32-bit user id and reply_to as a bare 32-bit message id. '
@@ -267,7 +267,35 @@ __artifacts_v2__ = {
             'rows under 0x555555fa did. The deleted column of that client\'s messages table and the '
             'deleted flag its reader takes from bit 30 were 0 on every row of the test data and are not '
             'reported; the older table on pixel3_a11 has no deleted column. Source File names the '
-            'database when several are read.'
+            'database when several are read. '
+            'Conversation Key is the Android user, the package, the folder that held the database '
+            '(files for the first account, account1 to account3 for the others, and account4 where a '
+            'database is found there) and the Dialog ID, joined by colons. LAVA\'s conversation view '
+            'groups on it, so one dialog id held by two accounts or two Android users stays two '
+            'conversations. A database under data/data is given user 0. Where the path is not one of '
+            'the known app storage locations, the folders above the package stand in place of the '
+            'user. On every image listed in sample_data all rows came from one database, so this '
+            'separation was checked on constructed databases only. The view puts a row on the sent '
+            'side when Direction is Outgoing and on the received side otherwise. A Saved Messages row '
+            'whose out column is 0 is therefore shown as received, while the client\'s isOutOwner, '
+            'cited above, treats a row of that chat that is not a forward as the owner\'s own whatever '
+            'out holds. In the cited version, the client\'s handler for new message updates sets out to '
+            'true on a message of that chat that is not scheduled. The one row of that chat on '
+            'samsung_a166u_a16_known_20261116 held 0, and why was not established. Direction does not '
+            'show who wrote a row of that chat. Reference: Telegram-Android, \'MessagesController.java '
+            '(out set where dialog_id is the client user id)\', '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java#L18731-L18737. '
+            'Message Note says why a row has no message text. Message is then empty or holds a label '
+            'this parser wrote. The values are Service message, Text not recovered, Record not decoded, '
+            'Unrecognised record, Empty record, and No text read, where the record\'s text field is '
+            'empty or there is no record to read. A No text read record can still hold text this parser '
+            'does not read: a rich message, as on 17 rows of dragna_pixel9a_a16, or a caption inside a '
+            'media object. On the images listed in sample_data only Service message and No text read '
+            'occur; the other four were checked on constructed records. It is blank on a row with '
+            'message text. By default LAVA\'s conversation view shows it under the message, with '
+            'Recovery Method on Recovered rows. Reference: Telegram-Android, \'TLRPC.java (rich_message '
+            'read under flags2 bit 13)\', '
+            'https://github.com/DrKLO/Telegram/blob/21f7d109da6ab3506c9e9577f98c6a38771ab335/TMessagesProj/src/main/java/org/telegram/tgnet/TLRPC.java#L60305-L60307.'
         )
         ),
         "paths": ('*/files/cache4.db*',
@@ -295,6 +323,19 @@ __artifacts_v2__ = {
             "russell_pixel6a_a13": "3 rows",
             "samsung_a166u_a16_known_20261116": "16 | 138 rows, 1 in Saved Messages",
             "sharon_a14": "1 row",
+        },
+        "data_views": {
+            "conversation": {
+                "conversationDiscriminatorColumn": "Conversation Key",
+                "conversationLabelColumn": "Chat",
+                "textColumn": "Message",
+                "directionColumn": "Direction",
+                "directionSentValue": "Outgoing",
+                "timeColumn": "Timestamp",
+                "senderColumn": "Sender",
+                "mediaColumn": "Media File",
+                "extraColumns": ["Message Note", "Recovery Method"]
+            }
         },
     },
     "get_telegramPushMessages": {
@@ -1857,6 +1898,17 @@ def _cache4_mains(context, any_package=False):
     return mains
 
 
+def _conversation_prefix(relative):
+    """'<Android user>:<package>:<folder>' of a cache4.db that _cache4_mains admitted.
+
+    These are the three values _cache4_mains keeps databases apart by, so no two databases that
+    are read share a prefix. The folder is files, or account1 to account4.
+    """
+    parts = str(relative).replace('\\', '/').split('/')
+    package_at = len(parts) - (3 if parts[-2] == 'files' else 4)
+    return f'{_android_user(parts[:package_at])}:{parts[package_at]}:{parts[-2]}'
+
+
 def _own_user_ids(context):
     """Own user id per Telegram account, read from the userconf* preference files.
 
@@ -2006,20 +2058,22 @@ def _removed_messages(db_file, live_keys, query=_MESSAGES_SQL, key_columns=_MESS
 def get_telegramMessages(context):
     data_headers = (
         ('Timestamp', 'datetime'),
-        'Dialog ID',
-        'Chat',
         'Direction',
-        'Sender ID',
         'Sender',
+        'Chat',
         'Message',
+        ('Media File', 'media'),
+        'Message Note',
+        'Dialog ID',
+        'Sender ID',
         'Record Origin',
         'Recorded Media Path',
-        ('Media File', 'media'),
         'Read State',
         'Message ID',
         'Recovery Method',
         'Recovery Location',
         'Downloaded Files on Device',
+        'Conversation Key',
     )
     own_ids = _own_user_ids(context)
     device_index = _device_path_index(context)
@@ -2028,6 +2082,7 @@ def get_telegramMessages(context):
         data_list = []
         names = _name_lookup(db_file)
         own_id = _own_id_for_db(db_file, own_ids)
+        conversation_prefix = _conversation_prefix(context.get_relative_path(db_file))
         downloads = _downloads_by_message(db_file, device_index, context)
 
         # Basename index of whatever media directories the extraction carried.
@@ -2056,16 +2111,21 @@ def get_telegramMessages(context):
         for (mid, uid, date, out, read_state, blob), origin, method, location in records:
             decoded = _decode_message_row(blob, date)
             text = decoded.get('text') or ''
+            note = '' if text else 'No text read'
             if decoded.get('service'):
+                note = 'Service message'
                 action = decoded.get('action')
                 text = f'[{action}]' if action else '[Service message]'
             elif decoded.get('unknown') is not None:
+                note = 'Unrecognised record'
                 text = f"[Unrecognised message constructor {decoded['unknown']:#010x}]"
             elif decoded.get('empty'):
+                note = 'Empty record'
                 text = '[Empty message record]'
             elif 'sender' in decoded and not decoded.get('structural') and not text:
                 # The walk stopped before the text and the search after the date
                 # found none. A walked record whose text is empty stays empty.
+                note = 'Text not recovered'
                 if decoded.get('forwarded'):
                     text = '[Forwarded message, text not recovered]'
                 elif decoded.get('reply'):
@@ -2078,6 +2138,7 @@ def get_telegramMessages(context):
                         'table columns'
                         + (', with the text found after its date' if text else ''))
                 if not text:
+                    note = 'Record not decoded'
                     text = '[Message not decoded]'
             sender_id = decoded.get('sender')
             if sender_id is None and not out:
@@ -2104,21 +2165,23 @@ def get_telegramMessages(context):
                          else names.get(uid, ''))
             data_list.append((
                 convert_unix_ts_to_utc(date),
-                uid,
-                chat_name,
                 'Outgoing' if out else 'Incoming',
-                sender_id if sender_id is not None else '',
                 names.get(sender_id, '') if sender_id is not None else '',
+                chat_name,
                 text,
+                media_ref,
+                note,
+                uid,
+                sender_id if sender_id is not None else '',
                 origin,
                 attach,
-                media_ref,
                 read_state,
                 mid,
                 method,
                 location,
                 '\n'.join(relative + ('' if size else ' (0 bytes)')
                           for _, relative, size in downloaded),
+                f'{conversation_prefix}:{uid}',
             ))
         return data_list
 
