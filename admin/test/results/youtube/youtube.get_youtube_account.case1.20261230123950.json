@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "module_name": "youtube",
+    "artifact_name": "YouTube Account",
+    "function_name": "get_youtube_account",
+    "case_number": "case1",
+    "number_of_columns": 13,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 285,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/youtube/testdata.youtube.get_youtube_account.case1.zip",
+    "start_time": "2026-12-30T12:39:50.304760+00:00",
+    "end_time": "2026-12-30T12:39:50.608690+00:00",
+    "run_time_seconds": 0.007729768753051758,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-30T12:39:50.584661",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Account File Time (as stored)",
+    "Account",
+    "Display Name",
+    "Display Email",
+    "Identity ID",
+    "Page ID",
+    "Datasync ID",
+    "Delegation Type (as stored)",
+    "Delegation Context (as stored)",
+    "Photo URL",
+    "Current Identity",
+    "Signed Out (as stored)",
+    "Android User"
+  ],
+  "data": [
+    [
+      1772280000,
+      "first.user@example.com",
+      "First User",
+      "",
+      "SyntheticIdentity0001A",
+      "",
+      "100000000000000000001||",
+      "example_delegation_type",
+      "no_delegation_context",
+      "https://example.com/photo.jpg",
+      "yes",
+      "false",
+      "0"
+    ],
+    [
+      "",
+      "second.user@example.com",
+      "Second User",
+      "second.user@example.com",
+      "SyntheticIdentity0002B",
+      "examplepage",
+      "100000000000000000002||",
+      "",
+      "",
+      "",
+      "no",
+      "",
+      "0"
+    ]
+  ]
+}

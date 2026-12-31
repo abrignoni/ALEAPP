@@ -1,0 +1,96 @@
+{
+  "metadata": {
+    "module_name": "youtube",
+    "artifact_name": "YouTube Streamed Videos",
+    "function_name": "get_youtube_streamed_videos",
+    "case_number": "case1",
+    "number_of_columns": 12,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 334,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/youtube/testdata.youtube.get_youtube_streamed_videos.case1.zip",
+    "start_time": "2026-12-30T12:39:51.281905+00:00",
+    "end_time": "2026-12-30T12:39:51.617661+00:00",
+    "run_time_seconds": 0.01076960563659668,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2026-12-30T12:39:51.586476",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Record Time (as stored)",
+    "Record File Modified",
+    "Video ID",
+    "Video Link (derived)",
+    "Formats (itag)",
+    "Segments",
+    "Media Listed To (seconds)",
+    "Bytes Listed",
+    "Record Decrypted",
+    "Account Folder",
+    "Cache Folder",
+    "Android User"
+  ],
+  "data": [
+    [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "no",
+      "1",
+      "aYepfsFIzQQcKAuY25ysfA",
+      "0"
+    ],
+    [
+      1772365900,
+      "",
+      "synthVid001",
+      "https://www.youtube.com/watch?v=synthVid001",
+      "18",
+      2,
+      "",
+      400800,
+      "yes",
+      "",
+      "Si4uApPxf4ZWgxBur_0a0A",
+      "0"
+    ],
+    [
+      1772366500,
+      "",
+      "synthVid101",
+      "https://www.youtube.com/watch?v=synthVid101",
+      "251, 247",
+      5,
+      20.0,
+      1139300,
+      "yes",
+      "1",
+      "Gk6Wd7liLRuiU2FjxZ04KQ",
+      "0"
+    ],
+    [
+      1772366600,
+      "",
+      "synthVid102",
+      "https://www.youtube.com/watch?v=synthVid102",
+      "251",
+      1,
+      "",
+      610,
+      "yes",
+      "1",
+      "ztzKqm_B-MSm0NrMTIwRWQ",
+      "0"
+    ]
+  ]
+}
