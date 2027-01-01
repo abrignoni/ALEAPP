@@ -1,0 +1,164 @@
+{
+  "case1": {
+    "description": "Synthetic fixture: hand-built OkHttp cache entries (URL and headers in <md5>.0, a gzip or plain JSON body in <md5>.1), three databases with the app's real table schemas, and three generated PNG images named as the app names them, all with invented values (public landmarks, example names and numbers). One transaction is held by a detail, a spend list and the passbook, one by two spend lists, one only by the passbook, one only by two polls of a bill status, and one spend list entry stores no id. Two cache entries cannot be read (a body that is not gzip, an entry with no body file). spartadata.db and sliceAnalyticsEvents.db keep a row of each reported table only in the -wal; two stored positions are not usable coordinates, and one image name holds no valid date. The CleverTap store holds two App Launched events, a stored profile and three profile updates, with one row that is not JSON in each table. Malformed records are planted to show that the rest is still read: a detail whose summary is not an object, whose time is not ISO 8601 and whose position is not a number, a cache entry whose URL does not parse, list entries whose id is an object, list entries with nothing in them, and a contact row whose created_at is not a number. No device data.",
+    "maker": "@ganeshbs17, Claude",
+    "os_name": "Android",
+    "os_version": "16",
+    "make_data": {
+      "input_data_path": "synthetic (built by hand, no extraction)",
+      "os": "Windows-11",
+      "timestamp": "2026-12-05T00:00:00",
+      "last_commit": {
+        "hash": "Uncommitted",
+        "author_name": "N/A",
+        "author_email": "N/A",
+        "date": "2026-12-05T00:00:00",
+        "message": "File not yet committed to git"
+      }
+    },
+    "artifacts": {
+      "get_slice_transactions": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/cache/http-cache/*.[01]"
+        ],
+        "file_count": 59,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_rewards": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/cache/http-cache/*.[01]"
+        ],
+        "file_count": 59,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_spend_summaries": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/cache/http-cache/*.[01]"
+        ],
+        "file_count": 59,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_accounts": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/cache/http-cache/*.[01]"
+        ],
+        "file_count": 59,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_balances": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/cache/http-cache/*.[01]"
+        ],
+        "file_count": 59,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_account_screens": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/cache/http-cache/*.[01]"
+        ],
+        "file_count": 59,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_saved_payees": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/cache/http-cache/*.[01]"
+        ],
+        "file_count": 59,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_subscriptions": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/cache/http-cache/*.[01]"
+        ],
+        "file_count": 59,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_locations": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/databases/spartadata.db*",
+          "*/indwin.c3.shareapp/databases/clevertap*",
+          "*/indwin.c3.shareapp/databases/sliceAnalyticsEvents.db*"
+        ],
+        "file_count": 5,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_app_launches": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/databases/clevertap*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_clevertap_profile": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/databases/clevertap*"
+        ],
+        "file_count": 1,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_installed_apps": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/databases/spartadata.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_contacts": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/databases/spartadata.db*"
+        ],
+        "file_count": 2,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      },
+      "get_slice_saved_images": {
+        "search_patterns": [
+          "*/indwin.c3.shareapp/files/JPEG_*.jpg"
+        ],
+        "file_count": 3,
+        "expected_output": {
+          "headers": [],
+          "data": []
+        }
+      }
+    }
+  }
+}

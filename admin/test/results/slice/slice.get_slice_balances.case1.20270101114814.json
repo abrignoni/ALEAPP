@@ -1,0 +1,81 @@
+{
+  "metadata": {
+    "module_name": "slice",
+    "artifact_name": "Slice Balance Snapshots",
+    "function_name": "get_slice_balances",
+    "case_number": "case1",
+    "number_of_columns": 9,
+    "number_of_rows": 4,
+    "total_data_size_bytes": 416,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/slice/testdata.slice.get_slice_balances.case1.zip",
+    "start_time": "2027-01-01T11:48:14.389961+00:00",
+    "end_time": "2027-01-01T11:48:14.582224+00:00",
+    "run_time_seconds": 0.013132572174072266,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2027-01-01T11:48:14.529011",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Cached",
+    "Balance",
+    "Balance Text",
+    "Balance Of",
+    "Gateway (as stored)",
+    "Bank Account Number",
+    "Pay Button Text",
+    "Cache Entry",
+    "Android User"
+  ],
+  "data": [
+    [
+      1773138600,
+      12345.67,
+      "Balance: ₹12,345.67",
+      "slice savings account",
+      "BANK_ACCOUNT",
+      "XXXX0002",
+      "Pay ₹250",
+      "8e8362f51e7ff603c3f4f9da5c4da29d",
+      "0"
+    ],
+    [
+      1773138900,
+      12345.67,
+      "₹12k",
+      "bottomNavData.savingsAccount",
+      "",
+      "",
+      "",
+      "69467cf8d74254bd086569f1a1560b58",
+      "0"
+    ],
+    [
+      1773139800,
+      11846.67,
+      "₹11k",
+      "bottomNavData.savingsAccount",
+      "",
+      "",
+      "",
+      "8d6d5b6a8060d0ad31091aee8215981a",
+      "0"
+    ],
+    [
+      1773139920,
+      11846.67,
+      "Balance: ₹11,846.67",
+      "slice savings account",
+      "BANK_ACCOUNT",
+      "XXXX0002",
+      "Pay ₹499",
+      "c91a7eca832eb6ab8a86baf6542e8c41",
+      "0"
+    ]
+  ]
+}

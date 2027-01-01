@@ -1,0 +1,50 @@
+{
+  "metadata": {
+    "module_name": "slice",
+    "artifact_name": "Slice Cached Account Screens",
+    "function_name": "get_slice_account_screens",
+    "case_number": "case1",
+    "number_of_columns": 6,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 376,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/slice/testdata.slice.get_slice_account_screens.case1.zip",
+    "start_time": "2027-01-01T11:48:16.178996+00:00",
+    "end_time": "2027-01-01T11:48:16.373272+00:00",
+    "run_time_seconds": 0.008869171142578125,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2027-01-01T11:48:16.324752",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Cached",
+    "Screen",
+    "URL Query",
+    "Screen Text",
+    "Cache Entry",
+    "Android User"
+  ],
+  "data": [
+    [
+      1773139980,
+      "/banking/druid/api/v1/savings/details",
+      "theme=dark",
+      "Savings account\nExample Bank\nAccount number: 000000000000002\nBranch code: EXMP0000001\nBalance\n₹12,345.67\n*****\nDownload statement",
+      "405246bb3339a4b60d4c945813be5a08",
+      "0"
+    ],
+    [
+      1773140040,
+      "/banking/druid/api/v1/deposits/900000009",
+      "theme=dark",
+      "Fixed deposit\nCreated on: 1 Jan 2026\nInterest rate: 7.00% p.a.",
+      "80022eb8a4b161f02d9d124b24b84a50",
+      "0"
+    ]
+  ]
+}
