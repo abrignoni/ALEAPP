@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "module_name": "slice",
+    "artifact_name": "Slice App Launches",
+    "function_name": "get_slice_app_launches",
+    "case_number": "case1",
+    "number_of_columns": 9,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 47,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/slice/testdata.slice.get_slice_app_launches.case1.zip",
+    "start_time": "2027-01-01T11:48:15.242361+00:00",
+    "end_time": "2027-01-01T11:48:15.386685+00:00",
+    "run_time_seconds": 0.0018939971923828125,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2027-01-01T11:48:15.378991",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Timestamp",
+    "Latitude",
+    "Longitude",
+    "wifi (as stored)",
+    "BluetoothEnabled (as stored)",
+    "Radio (as stored)",
+    "Carrier (as stored)",
+    "Version (as stored)",
+    "Android User"
+  ],
+  "data": [
+    [
+      1775620800,
+      28.5933,
+      77.2196,
+      "true",
+      "",
+      "",
+      "",
+      "18.13.0",
+      "0"
+    ],
+    [
+      1775620880,
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "0"
+    ]
+  ]
+}

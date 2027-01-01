@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "module_name": "slice",
+    "artifact_name": "Slice Autopay",
+    "function_name": "get_slice_subscriptions",
+    "case_number": "case1",
+    "number_of_columns": 9,
+    "number_of_rows": 2,
+    "total_data_size_bytes": 186,
+    "media_checkins": 0,
+    "media_embedded_checkins": 0,
+    "input_zip_path": "admin/test/cases/data/slice/testdata.slice.get_slice_subscriptions.case1.zip",
+    "start_time": "2027-01-01T11:48:15.387545+00:00",
+    "end_time": "2027-01-01T11:48:15.562515+00:00",
+    "run_time_seconds": 0.007166624069213867,
+    "last_commit": {
+      "hash": "Uncommitted",
+      "author_name": "N/A",
+      "author_email": "N/A",
+      "date": "2027-01-01T11:48:15.519981",
+      "message": "File not yet committed to git"
+    }
+  },
+  "headers": [
+    "Cached",
+    "Title",
+    "Amount",
+    "Amount Text",
+    "Next Execution",
+    "Subscription ID",
+    "Page Title",
+    "Cache Entry",
+    "Android User"
+  ],
+  "data": [
+    [
+      1773140160,
+      "Example Stream",
+      199.0,
+      "₹199",
+      "5 Apr 2026",
+      "SUB0001",
+      "autopay",
+      "952cb5f039239b7c8ca1aa0dd8e00f80",
+      "0"
+    ],
+    [
+      1773140160,
+      "Example Power",
+      "",
+      "As presented",
+      "As presented",
+      "SUB0002",
+      "autopay",
+      "952cb5f039239b7c8ca1aa0dd8e00f80",
+      "0"
+    ]
+  ]
+}
