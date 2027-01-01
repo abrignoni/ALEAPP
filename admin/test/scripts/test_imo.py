@@ -384,6 +384,86 @@ class ImoMediaTests(unittest.TestCase):
         self.assertTrue(any('could not open' in line for line in logged))
 
 
+def _attachment_rows(root):
+    headers, rows, source = imo.get_imo_attachments.__wrapped__(EvidenceContext(root))
+    names = [h[0] if isinstance(h, tuple) else h for h in headers]
+    return [dict(zip(names, row)) for row in rows], source
+
+
+class ImoAttachmentTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / 'evidence'
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def rows(self):
+        with mock.patch.object(imo, 'check_in_media',
+                               side_effect=lambda p, n: Path(p).read_bytes().decode()):
+            return _attachment_rows(self.root)
+
+    def test_orphan_without_any_database_gets_a_row(self):
+        pkg = 'com.imo.android.imous'
+        _cache_file(self.root / f'data/data/{pkg}/cache/ORPHAN.webp', b'ORPHAN')
+        rows, source = self.rows()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['Attachment Media'], 'ORPHAN')
+        self.assertEqual((rows[0]['File Name'], rows[0]['File Type']), ('ORPHAN.webp', 'webp'))
+        self.assertEqual(rows[0]['Package'], pkg)
+        self.assertEqual(rows[0]['Path Below Package'], 'cache/ORPHAN.webp')
+        self.assertTrue(source.endswith('cache/ORPHAN.webp'))
+
+    def test_both_packages_and_several_files(self):
+        _cache_file(self.root / 'data/data/com.imo.android.imous/cache/A.jpg', b'A')
+        _cache_file(self.root / 'data/data/com.imo.android.imous/cache/B.mp4', b'B')
+        _cache_file(self.root / 'data/data/com.imo.android.imoim/cache/C.png', b'C')
+        rows, source = self.rows()
+        self.assertEqual(sorted((r['Package'], r['File Name']) for r in rows), [
+            ('com.imo.android.imoim', 'C.png'),
+            ('com.imo.android.imous', 'A.jpg'),
+            ('com.imo.android.imous', 'B.mp4')])
+        self.assertEqual(len(source.split('\n')), 3)
+
+    def test_duplicate_storage_spellings_collapse_to_preferred_copy(self):
+        pkg = 'com.imo.android.imous'
+        _cache_file(self.root / f'data/user/0/{pkg}/cache/IMG.webp', b'NONPREFERRED')
+        _cache_file(self.root / f'data/data/{pkg}/cache/IMG.webp', b'PREFERRED')
+        rows, _source = self.rows()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['Attachment Media'], 'PREFERRED')
+        self.assertEqual(rows[0]['Source File'], f'data/data/{pkg}/cache/IMG.webp')
+
+    def test_second_user_and_snapshot_keep_their_own_rows(self):
+        pkg = 'com.imo.android.imous'
+        _cache_file(self.root / f'data/data/{pkg}/cache/IMG.webp', b'USER0')
+        _cache_file(self.root / f'data/user/10/{pkg}/cache/IMG.webp', b'USER10')
+        _cache_file(self.root / f'data/misc_ce/0/rollback/1/{pkg}/cache/IMG.webp', b'SNAP')
+        rows, _source = self.rows()
+        self.assertEqual(sorted(r['Attachment Media'] for r in rows), ['SNAP', 'USER0', 'USER10'])
+        self.assertEqual(len({r['Store'] for r in rows}), 3)
+
+    def test_non_media_and_nested_files_are_not_reported(self):
+        pkg = 'com.imo.android.imous'
+        _cache_file(self.root / f'data/data/{pkg}/cache/notes.txt', b'x')
+        _cache_file(self.root / f'data/data/{pkg}/cache/sub/IMG.webp', b'x')
+        _cache_file(self.root / f'data/data/{pkg}/files/IMG.webp', b'x')
+        _cache_file(self.root / f'data/data/{pkg}/cache/OK.gif', b'OK')
+        rows, _source = self.rows()
+        self.assertEqual([r['File Name'] for r in rows], ['OK.gif'])
+        # The seeker patterns collect cache media only (a nested file may be collected by
+        # the glob, but the artifact above does not report it).
+        patterns = imo.__artifacts_v2__['get_imo_attachments']['paths']
+        context = EvidenceContext(self.root)
+        matched = [context.get_relative_path(p) for p in context.get_files_found()
+                   if any(fnmatch.fnmatch('root/' + context.get_relative_path(p), pattern)
+                          for pattern in patterns)]
+        self.assertNotIn(f'data/data/{pkg}/cache/notes.txt', matched)
+        self.assertNotIn(f'data/data/{pkg}/files/IMG.webp', matched)
+        self.assertIn(f'data/data/{pkg}/cache/OK.gif', matched)
+
+
+
 if __name__ == '__main__':
     unittest.main()
 
