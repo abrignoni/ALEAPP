@@ -200,6 +200,43 @@ __artifacts_v2__ = {
                 "sentMessageStaticLabel": "Local User"
             }
         },
+    },
+    "get_imo_attachments": {
+        "name": "IMO - Attachments",
+        "description": "Reports the media files (.webp, .jpg, .jpeg, .png, .mp4 or .gif) held under the IMO cache folder of com.imo.android.imous or com.imo.android.imoim, one row per file, with the file shown in the media column. No message database is read, so a cached file no message points at (an orphan) still gets a row, and rows are produced when no message database can be read.",
+        "author": "@azizrahaman",
+        "creation_date": "2027-01-01",
+        "last_update_date": "2027-01-01",
+        "requirements": "none",
+        "category": "Messaging",
+        "notes": ("One row per cached media file. The IMO Messages artifact shows a cached file "
+                  "inline on the message whose imdata.local_path names it; this artifact covers "
+                  "every such file on disk, including one no message points at, and does not "
+                  "depend on a message database being present or readable. Which message, chat "
+                  "or account a file belongs to is not reported: nothing here reads imdata, so a "
+                  "row does not show who sent or received the file, or when.\n"
+                  "Store names the Android user, or the rollback snapshot, the file sits in, as "
+                  "the messages artifact resolves it. The same file under several storage "
+                  "spellings of one store is reported once, from the spelling the messages "
+                  "artifact would prefer; a second Android user and a rollback snapshot each "
+                  "keep their own row, so a snapshot file is not merged with the live one.\n"
+                  "The cache folder and the six extensions are the ones the messages artifact "
+                  "matches local_path against; a cached file of another type, or in a subfolder "
+                  "of cache, is not reported. On the tested images (pixel7a_a14, pixel3_a11, "
+                  "pixel3_a12, hickman_a13) one row each of the messages artifact had a cached "
+                  ".webp; this artifact has not been run against those images, and no sample "
+                  "data is recorded for it. It was exercised only on made-up files in unit "
+                  "tests, including an orphan with no database, both packages, two Android "
+                  "users, a rollback snapshot and duplicate storage spellings."),
+        "paths": ('*/com.imo.android.imo*/cache/*.webp',
+                  '*/com.imo.android.imo*/cache/*.jpg',
+                  '*/com.imo.android.imo*/cache/*.jpeg',
+                  '*/com.imo.android.imo*/cache/*.png',
+                  '*/com.imo.android.imo*/cache/*.mp4',
+                  '*/com.imo.android.imo*/cache/*.gif'),
+        "output_types": "standard",
+        "artifact_icon": "image",
+        "sample_data": {},
     }
 }
 
@@ -526,5 +563,56 @@ def get_imo_calls(context):
         'Initiator Name',
         'Conversation ID',
         'Database',
+    )
+    return data_headers, data_list, '\n'.join(sources)
+
+
+# The media types the app records under its cache folder, as matched by the messages artifact.
+_CACHE_MEDIA = ('.webp', '.jpg', '.jpeg', '.png', '.mp4', '.gif')
+
+
+@artifact_processor
+def get_imo_attachments(context):
+    data_list = []
+    sources = []
+    # One row per cached media file, orphans included; no database is read, so rows appear
+    # even when no message database can be. Files are keyed by (store, package, path below
+    # the package), as in the messages artifact's media index: several storage spellings of
+    # one file in one store collapse to the preferred copy (lowest canonical rank), while a
+    # second Android user and a rollback snapshot keep their own row.
+    seen = {}
+    for file_found in sorted(context.get_files_found(),
+                             key=lambda f: canonical_path(context.get_relative_path(str(f)))[1]):
+        file_name = str(file_found)
+        rel = context.get_relative_path(file_name)
+        split = _imo_split(rel)
+        if not split:
+            continue
+        package, below = split
+        if not below.startswith('cache/') or '/' in below[len('cache/'):]:
+            continue
+        if not below.lower().endswith(_CACHE_MEDIA):
+            continue
+        seen.setdefault((_imo_owner(rel), package, below), file_name)
+    for (owner, package, below), file_name in sorted(seen.items()):
+        sources.append(file_name)
+        data_list.append((
+            check_in_media(file_name, os.path.basename(below)) or '',
+            os.path.basename(below),
+            os.path.splitext(below)[1].lstrip('.').lower(),
+            package,
+            owner,
+            below,
+            context.get_relative_path(file_name),
+        ))
+
+    data_headers = (
+        ('Attachment Media', 'media'),
+        'File Name',
+        'File Type',
+        'Package',
+        'Store',
+        'Path Below Package',
+        'Source File',
     )
     return data_headers, data_list, '\n'.join(sources)
